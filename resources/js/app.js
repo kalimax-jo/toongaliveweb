@@ -1,0 +1,161 @@
+import './bootstrap';
+import './bootstrap-welcome';
+import { createApp, h } from 'vue';
+import axios from 'axios';
+import router from './router';
+
+// Configure axios to include CSRF token in all requests
+const token = document.head.querySelector('meta[name="csrf-token"]');
+if (token) {
+    axios.defaults.headers.common['X-CSRF-TOKEN'] = token.content;
+} else {
+    console.error('CSRF token not found: https://laravel.com/docs/csrf#csrf-x-csrf-token');
+}
+
+// Capture auth token returned as a query parameter (e.g., from Google OAuth)
+(function captureAuthTokenFromQuery() {
+    try {
+        const url = new URL(window.location.href);
+        const t = url.searchParams.get('token');
+        if (!t) return;
+        // Persist and set default header for API calls
+        localStorage.setItem('auth_token', t);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${t}`;
+        // Clean URL
+        url.searchParams.delete('token');
+        window.history.replaceState({}, document.title, url.toString());
+        // Redirect user to their account dashboard if not already there
+        if (window.location.pathname === '/' || window.location.pathname === '/login') {
+            window.location.href = '/account';
+        }
+    } catch (_) { /* noop */ }
+})();
+
+// Set auth token from localStorage if exists
+const authToken = localStorage.getItem('auth_token');
+if (authToken) {
+    axios.defaults.headers.common['Authorization'] = `Bearer ${authToken}`;
+}
+
+// Import your Vue components here
+import ExampleComponent from './components/ExampleComponent.vue';
+import AdminDashboard from './components/AdminDashboard.vue';
+import AdminLayout from './components/AdminLayout.vue';
+import CategoryManagement from './components/CategoryManagement.vue';
+import VendorManagementNew from './components/VendorManagementNew.vue';
+import VendorForm from './components/VendorForm.vue';
+import VendorProducts from './components/VendorProducts.vue';
+import ContractManagement from './components/ContractManagement.vue';
+import ContractSettings from './components/ContractSettings.vue';
+import UserManagement from './components/UserManagement.vue';
+import TermsManagement from './components/TermsManagement.vue';
+import LoginForm from './components/LoginForm.vue';
+import SystemSettings from './components/SystemSettings.vue';
+import ProductManagement from './components/ProductManagement.vue';
+import ProductEditManagement from './components/ProductEditManagement.vue';
+import ProductCreateManagement from './components/ProductCreateManagement.vue';
+import AdminOrders from './components/AdminOrders.vue';
+import AdminReelPreview from './components/AdminReelPreview.vue';
+import RewardsManagement from './components/RewardsManagement.vue';
+import NightlifeManagement from './components/NightlifeManagement.vue';
+import PartnerManagement from './components/PartnerManagement.vue';
+import PartnerManagementFocused from './components/PartnerManagementFocused.vue';
+import OfferManagement from './components/OfferManagement.vue';
+import PartnerCreate from './components/PartnerCreate.vue';
+import OfferCreate from './components/OfferCreate.vue';
+import OfferEdit from './components/OfferEdit.vue';
+import OfferHistory from './components/OfferHistory.vue';
+import PaymentManagement from './components/PaymentManagement.vue';
+import AdsManagement from './components/AdsManagement.vue';
+import AdsForm from './components/AdsForm.vue';
+import CategoryForm from './components/CategoryForm.vue';
+import CategoryCreateManagement from './components/CategoryCreateManagement.vue';
+import CategoryEditManagement from './components/CategoryEditManagement.vue';
+import SubcategoryManagement from './components/SubcategoryManagement.vue';
+import AttributeManagement from './components/AttributeManagement.vue';
+import VendorDashboard from './components/VendorDashboard.vue';
+import UserDashboard from './components/UserDashboard.vue';
+import VendorOrders from './components/VendorOrders.vue';
+
+// Public Pages
+import PublicLayout from './layouts/PublicLayout.vue';
+import ReelsLayout from './layouts/ReelsLayout.vue';
+import ReelsPage from './pages/Categories/Nightlife/ReelsPage.vue';
+import ReelVideo from './pages/Categories/Nightlife/components/ReelVideo.vue';
+
+const app = createApp({});
+
+// Register components
+app.component('example-component', ExampleComponent);
+app.component('admin-dashboard', AdminDashboard);
+app.component('admin-layout', AdminLayout);
+app.component('category-management', CategoryManagement);
+app.component('vendor-management-new', VendorManagementNew);
+app.component('vendor-form', VendorForm);
+app.component('vendor-products', VendorProducts);
+app.component('contract-management', ContractManagement);
+app.component('contract-settings', ContractSettings);
+app.component('user-management', UserManagement);
+app.component('terms-management', TermsManagement);
+app.component('product-management', ProductManagement);
+app.component('product-edit-management', ProductEditManagement);
+app.component('product-create-management', ProductCreateManagement);
+app.component('admin-orders', AdminOrders);
+app.component('admin-reel-preview', AdminReelPreview);
+app.component('rewards-management', RewardsManagement);
+app.component('nightlife-management', NightlifeManagement);
+app.component('partner-management', PartnerManagement);
+app.component('partner-management-focused', PartnerManagementFocused);
+app.component('offer-management', OfferManagement);
+app.component('partner-create', PartnerCreate);
+app.component('offer-create', OfferCreate);
+app.component('offer-edit', OfferEdit);
+app.component('offer-history', OfferHistory);
+app.component('payment-management', PaymentManagement);
+app.component('ads-management', AdsManagement);
+app.component('ads-form', AdsForm);
+app.component('category-form', CategoryForm);
+app.component('category-create-management', CategoryCreateManagement);
+app.component('category-edit-management', CategoryEditManagement);
+app.component('login-form', LoginForm);
+app.component('system-settings', SystemSettings);
+app.component('subcategory-management', SubcategoryManagement);
+app.component('attribute-management', AttributeManagement);
+app.component('vendor-dashboard', VendorDashboard);
+app.component('user-dashboard', UserDashboard);
+app.component('vendor-orders', VendorOrders);
+
+// Public components
+app.component('public-layout', PublicLayout);
+app.component('reels-layout', ReelsLayout);
+app.component('reels-page', ReelsPage);
+app.component('reel-video', ReelVideo);
+
+// Check if #app element exists and if it's empty (auth pages)
+const appElement = document.getElementById('app');
+
+if (appElement && appElement.innerHTML.trim() === '') {
+    // This is an SPA page (auth pages) - use router
+    const routerApp = createApp({
+        render: () => h('router-view')
+    });
+    routerApp.use(router);
+    routerApp.mount('#app');
+} else if (appElement) {
+    // This is a blade template page with components
+    app.mount('#app');
+}
+
+// Mount standalone category form if present on dedicated pages
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('category-form-root')
+    if (!root) return
+    const page = root.closest('[data-page]')?.getAttribute('data-page') || ''
+    const idAttr = root.closest('[data-id]')?.getAttribute('data-id') || null
+    const categoryId = idAttr ? Number(idAttr) : null
+    const formApp = createApp({
+        render() { return h(CategoryForm, { categoryId }) }
+    })
+    formApp.component('category-form', CategoryForm)
+    formApp.mount('#category-form-root')
+})

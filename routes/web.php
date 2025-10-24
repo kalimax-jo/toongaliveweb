@@ -1,0 +1,311 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\PublicController;
+use App\Http\Controllers\Api\AuthController as ApiAuthController;
+
+Route::get('/', [PublicController::class, 'welcome']);
+
+// Public Reels Page
+Route::get('/reels', [PublicController::class, 'reels']);
+
+Route::get('/vue', function () {
+    return view('welcome-vue');
+});
+
+
+Route::get('/test-delete', function () {
+    return view('test-product-delete');
+});
+
+// Test PDF generation
+Route::get('/test-pdf', function () {
+    try {
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<h1>Test PDF</h1><p>This is a test PDF generation.</p>');
+        return $pdf->download('test.pdf');
+    } catch (Exception $e) {
+        return 'Error: ' . $e->getMessage();
+    }
+});
+
+// OAuth routes that require session (web middleware)
+Route::get('/auth/google', [ApiAuthController::class, 'redirectToGoogle']);
+Route::get('/auth/google/callback', [ApiAuthController::class, 'handleGoogleCallback']);
+
+// Authentication Routes
+// Prefer classic Blade login to avoid blank SPA when assets aren't built
+Route::get('/login', function () { return view('auth.login'); })->name('login');
+// Register: serve classic lightweight Blade to avoid SPA blank screens
+Route::get('/register', function () { return view('auth.register'); });
+Route::get('/profile', function () { return view('auth'); });
+Route::get('/build/login', function () { return redirect('/login'); });
+
+// Legacy Admin Login
+Route::post('/login', [LoginController::class, 'login']);
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+// Role-specific auth groups
+use App\Http\Controllers\Auth\VendorAuthController;
+use App\Http\Controllers\Auth\SalesAuthController;
+use App\Http\Controllers\Auth\UserAuthController;
+use App\Http\Controllers\Auth\AccountantAuthController;
+use App\Http\Controllers\Auth\AdsManagerAuthController;
+
+Route::prefix('vendor')->group(function () {
+    Route::get('/login', [VendorAuthController::class, 'showLoginForm'])->name('vendor.login');
+    Route::post('/login', [VendorAuthController::class, 'login'])->name('vendor.login.submit');
+    Route::post('/logout', [VendorAuthController::class, 'logout'])->name('vendor.logout');
+    // Vendor dashboard (requires vendor role)
+    Route::middleware(['ensure.vendor'])->group(function () {
+        Route::get('/dashboard', [\App\Http\Controllers\Vendor\VendorDashboardController::class, 'index'])->name('vendor.dashboard');
+        Route::get('/products', function () {
+            return view('vendor.products.index');
+        })->name('vendor.products');
+        Route::get('/products/create', function () {
+            return view('vendor.products.create');
+        })->name('vendor.products.create');
+        Route::get('/products/{id}/edit', function ($id) {
+            return view('vendor.products.edit', ['id' => $id]);
+        })->where('id','[0-9]+')->name('vendor.products.edit');
+        Route::get('/orders', function () {
+            return view('vendor.orders.index');
+        })->name('vendor.orders');
+    });
+});
+
+Route::prefix('sales')->group(function () {
+    Route::get('/login', [SalesAuthController::class, 'showLoginForm'])->name('sales.login');
+    Route::post('/login', [SalesAuthController::class, 'login'])->name('sales.login.submit');
+    Route::post('/logout', [SalesAuthController::class, 'logout'])->name('sales.logout');
+});
+
+Route::prefix('user')->group(function () {
+    Route::get('/login', [UserAuthController::class, 'showLoginForm'])->name('user.login');
+    Route::post('/login', [UserAuthController::class, 'login'])->name('user.login.submit');
+    Route::post('/logout', [UserAuthController::class, 'logout'])->name('user.logout');
+});
+
+// Authenticated user dashboard
+Route::middleware(['auth'])->group(function () {
+    Route::get('/account', function () {
+        return view('user.dashboard');
+    })->name('user.account');
+});
+
+Route::prefix('accountant')->group(function () {
+    Route::get('/login', [AccountantAuthController::class, 'showLoginForm'])->name('accountant.login');
+    Route::post('/login', [AccountantAuthController::class, 'login'])->name('accountant.login.submit');
+    Route::post('/logout', [AccountantAuthController::class, 'logout'])->name('accountant.logout');
+});
+
+Route::prefix('ads')->group(function () {
+    Route::get('/login', [AdsManagerAuthController::class, 'showLoginForm'])->name('ads.login');
+    Route::post('/login', [AdsManagerAuthController::class, 'login'])->name('ads.login.submit');
+    Route::post('/logout', [AdsManagerAuthController::class, 'logout'])->name('ads.logout');
+});
+
+// Protected Admin Routes
+Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
+    Route::get('/admin', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.dashboard', compact('siteSettings'));
+    })->name('admin.dashboard');
+
+    Route::get('/admin/categories', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.categories', compact('siteSettings'));
+    })->name('admin.categories');
+
+    // Placeholder routes for other admin sections
+    Route::get('/admin/vendors', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.vendors-new', compact('siteSettings'));
+    })->name('admin.vendors');
+
+    Route::get('/admin/vendors/create', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.vendor-form', compact('siteSettings'));
+    })->name('admin.vendors.create');
+
+    Route::get('/admin/vendors/{id}/edit', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.vendor-form', compact('siteSettings', 'id'));
+    })->name('admin.vendors.edit');
+
+    Route::get('/admin/vendors-new', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.vendors-new', compact('siteSettings'));
+    })->name('admin.vendors-new');
+
+    // Product Management Routes
+    Route::get('/admin/products', function () {
+        return view('admin.products.management-vue');
+    })->name('admin.products');
+    
+    Route::get('/admin/products/create', function () {
+        return view('admin.products.create-vue');
+    })->name('admin.products.create');
+    
+    Route::get('/admin/products/{id}/edit', function ($id) {
+        return view('admin.products.edit-vue', ['id' => $id]);
+    })->name('admin.products.edit');
+
+    // Category dedicated pages (create / edit)
+    Route::get('/admin/categories/create', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.categories.create', compact('siteSettings'));
+    })->name('admin.categories.create');
+
+    Route::get('/admin/categories/{id}/edit', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.categories.edit', compact('siteSettings', 'id'));
+    })->name('admin.categories.edit');
+
+    Route::get('/admin/subcategories', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.subcategories', compact('siteSettings'));
+    })->name('admin.subcategories');
+
+    Route::get('/admin/attributes', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.attributes', compact('siteSettings'));
+    })->name('admin.attributes');
+    
+    // Frontend product routes
+    Route::get('/products/{slug}', [App\Http\Controllers\ProductController::class, 'show'])->name('product.show');
+
+    Route::get('/admin/partners', [App\Http\Controllers\Admin\PartnerController::class, 'index'])->name('admin.partners');
+    Route::get('/admin/partners/create', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.partner-create', compact('siteSettings'));
+    })->name('admin.partners.create');
+
+    Route::get('/admin/offers', [App\Http\Controllers\Admin\OfferController::class, 'index'])->name('admin.offers');
+    Route::get('/admin/offers/create', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.offer-create', compact('siteSettings'));
+    })->name('admin.offers.create');
+    Route::get('/admin/offers/history', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.offer-history', compact('siteSettings'));
+    })->name('admin.offers.history');
+    Route::get('/admin/offers/{id}/edit', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.offer-edit', compact('siteSettings', 'id'));
+    })->name('admin.offers.edit');
+
+    Route::get('/admin/payments', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.payments', compact('siteSettings'));
+    })->name('admin.payments');
+
+    Route::get('/admin/orders', function () {
+        return view('admin.orders.index');
+    })->name('admin.orders');
+
+    Route::get('/admin/contracts', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.contracts', compact('siteSettings'));
+    })->name('admin.contracts');
+
+    // Ads management page
+    Route::get('/admin/ads', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.ads', compact('siteSettings'));
+    })->name('admin.ads');
+
+    // Nightlife management (placeholder)
+    Route::get('/admin/nightlife', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.nightlife', compact('siteSettings'));
+    })->name('admin.nightlife');
+
+    // Provide a convenience admin login path that redirects to the standard login
+    Route::get('/admin/login', function () {
+        return redirect('/login');
+    })->name('admin.login');
+
+    // Admin reel preview page
+    Route::get('/admin/reels/{id}/preview', [\App\Http\Controllers\Admin\ReelAdminPageController::class, 'preview'])->name('admin.reels.preview');
+
+    // Dedicated pages for creating and editing ads (page-based forms)
+    Route::get('/admin/ads/create', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.ads-create', compact('siteSettings'));
+    })->name('admin.ads.create');
+
+    Route::get('/admin/ads/{id}/edit', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.ads-edit', compact('siteSettings', 'id'));
+    })->name('admin.ads.edit');
+    // Accept PUT from admin page for toggling ads (same controller as API)
+    Route::put('/admin/ads/{ad}', [\App\Http\Controllers\Admin\AdsController::class, 'update']);
+
+    // Admin route to download signed contracts
+    Route::get('/admin/download-signed-contract/{id}', [App\Http\Controllers\ContractController::class, 'downloadSignedContractById'])->name('admin.download-signed-contract');
+    
+    // Debug route to check contract
+    Route::get('/admin/debug-contract/{id}', function($id) {
+        try {
+            $contract = \App\Models\VendorContract::find($id);
+            if (!$contract) {
+                return response()->json(['error' => "Contract {$id} not found"]);
+            }
+            
+            $data = [
+                'id' => $contract->id,
+                'status' => $contract->status,
+                'signed_pdf_path' => $contract->signed_pdf_path,
+                'vendor_id' => $contract->vendor_id,
+                'vendor_name' => $contract->vendor ? $contract->vendor->business_name : 'No vendor'
+            ];
+            
+            if ($contract->signed_pdf_path) {
+                $fullPath = storage_path('app/' . $contract->signed_pdf_path);
+                $data['full_path'] = $fullPath;
+                $data['file_exists'] = file_exists($fullPath);
+                if (file_exists($fullPath)) {
+                    $data['file_size'] = filesize($fullPath);
+                }
+            }
+            
+            return response()->json($data);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()]);
+        }
+    });
+
+    Route::get('/admin/contract-settings', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.contract-settings', compact('siteSettings'));
+    })->name('admin.contract-settings');
+
+    Route::get('/admin/terms', [App\Http\Controllers\TermsController::class, 'show'])->name('admin.terms');
+
+    Route::get('/admin/rewards', [App\Http\Controllers\Admin\RewardsController::class, 'index'])->name('admin.rewards');
+
+    Route::get('/admin/analytics', function () {
+        return view('admin.placeholder', ['title' => 'Analytics & Reports', 'description' => 'View detailed analytics and generate reports']);
+    })->name('admin.analytics');
+
+    Route::get('/admin/users', [App\Http\Controllers\Admin\UserController::class, 'index'])->name('admin.users');
+
+    Route::get('/admin/settings', [SettingsController::class, 'index'])->name('admin.settings');
+
+    Route::get('/admin/sales', [App\Http\Controllers\Admin\SalesController::class, 'index'])->name('admin.sales');
+
+    // Admin API Routes
+    
+    
+    // Add standalone route for product deletion outside the prefix group
+});
+
+
+// Categories SPA (serves Vue router for /categories/*)
+Route::get('/categories/{any?}', function () {
+    return view('spa');
+})->where('any', '.*');
+

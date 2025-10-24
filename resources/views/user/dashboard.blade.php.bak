@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>My Account - Toonga</title>
+  @include('partials.vite', ['assets' => ['resources/css/app.css','resources/js/app.js']])
+</head>
+<body class="bg-gray-50">
+  <script>
+    window.__USER_DASHBOARD__ = @json([
+      'user' => [
+        'name' => auth()->user()->name,
+        'email' => auth()->user()->email,
+        'phone' => auth()->user()->phone ?? null,
+        'created_at' => optional(auth()->user()->created_at)->toISOString()
+      ],
+      'miles' => optional(\App\Models\UserMiles::where('user_id', auth()->id())->first(), function($m){
+          return [
+            'available_miles' => (float)$m->available_miles,
+            'total_miles' => (float)$m->total_miles,
+            'expired_miles' => (float)$m->expired_miles,
+          ];
+      }) ?? ['available_miles' => 0, 'total_miles' => 0, 'expired_miles' => 0],
+      'stats' => (function(){
+          $orders = \App\Models\Order::where('user_id', auth()->id())->get(['id','total_amount','status','payment_status']);
+          return [
+            'total_orders' => $orders->count(),
+            'paid_orders' => $orders->where('payment_status','paid')->count(),
+            'cashback' => 0,
+          ];
+      })(),
+      'orders' => \App\Models\Order::where('user_id', auth()->id())
+          ->latest()
+          ->take(5)
+          ->get(['id','order_number','total_amount','status','payment_status','created_at'])
+          ->map(function($o){
+              return [
+                'id' => $o->id,
+                'order_number' => $o->order_number,
+                'total_amount' => (float)$o->total_amount,
+                'status' => $o->status,
+                'payment_status' => $o->payment_status,
+                'created_at' => optional($o->created_at)->toISOString(),
+              ];
+          })
+    ]);
+  </script>
+  <div id="app">
+    <user-dashboard></user-dashboard>
+  </div>
+</body>
+</html>
+
+

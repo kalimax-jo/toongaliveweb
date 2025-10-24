@@ -1,0 +1,612 @@
+<template>
+  <AdminLayout 
+    :pageTitle="pageTitle"
+    :pageDescription="pageDescription"
+    activePage="Vendor Management"
+    @page-changed="handlePageChange"
+  >
+    <!-- Header Actions Slot -->
+    <template #headerActions>
+      <button 
+        @click="goToCreatePage"
+        class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 mr-2 transition-colors duration-200"
+      >
+        <i class="fas fa-plus mr-2"></i>Add Vendor
+      </button>
+      <button 
+        class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200"
+        @click="refreshData"
+      >
+        <i class="fas fa-sync-alt mr-2"></i>Refresh
+      </button>
+    </template>
+
+    <!-- Loading State -->
+    <div v-if="isLoading" class="flex justify-center items-center py-12">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
+    <!-- Main Content -->
+    <div v-else>
+      <!-- Statistics Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="text-2xl font-bold text-blue-600 mb-1">{{ statistics.total_vendors }}</div>
+          <div class="text-sm text-gray-600">Total Vendors</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="text-2xl font-bold text-orange-600 mb-1">{{ statistics.pending_vendors }}</div>
+          <div class="text-sm text-gray-600">Pending Approval</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="text-2xl font-bold text-green-600 mb-1">{{ statistics.approved_vendors }}</div>
+          <div class="text-sm text-gray-600">Approved</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="text-2xl font-bold text-red-600 mb-1">{{ statistics.rejected_vendors }}</div>
+          <div class="text-sm text-gray-600">Rejected</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="text-2xl font-bold text-purple-600 mb-1">{{ formatCurrency(statistics.total_revenue) }}</div>
+          <div class="text-sm text-gray-600">Total Revenue</div>
+        </div>
+        <div class="bg-white rounded-lg shadow p-6">
+          <div class="text-2xl font-bold text-indigo-600 mb-1">{{ formatCurrency(statistics.total_commission) }}</div>
+          <div class="text-sm text-gray-600">Total Commission</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="bg-white rounded-lg shadow mb-6 p-6">
+        <div class="flex flex-wrap gap-4 items-center">
+          <div class="flex-1 min-w-64">
+            <input
+              type="text"
+              v-model="filters.search"
+              @input="debouncedSearch"
+              placeholder="Search by name, email, or business..."
+              class="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <div>
+            <select 
+              v-model="filters.status"
+              @change="applyFilters"
+              class="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          <div>
+            <select 
+              v-model="filters.category"
+              @change="applyFilters"
+              class="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">All Categories</option>
+              <option v-for="category in categories" :key="category.id" :value="category.id">
+                {{ category.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vendors Table -->
+      <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vendor</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contract</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Commission</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Revenue</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr v-for="vendor in vendors" :key="vendor.id" class="hover:bg-gray-50">
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center">
+                    <div>
+                      <div class="text-sm font-medium text-gray-900">{{ vendor.business_name }}</div>
+                      <div class="text-sm text-gray-500">{{ vendor.contact_name }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900">{{ vendor.email }}</div>
+                  <div class="text-sm text-gray-500">{{ vendor.phone }}</div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900">
+                    <!-- Primary category -->
+                    <span v-if="vendor.category?.name" class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full mr-1 mb-1">
+                      {{ vendor.category.name }} (Primary)
+                    </span>
+                    <!-- Additional categories -->
+                    <span 
+                      v-for="cat in vendor.categories?.filter(c => c.id !== vendor.category_id)" 
+                      :key="cat.id"
+                      class="inline-block bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full mr-1 mb-1"
+                    >
+                      {{ cat.name }}
+                    </span>
+                    <!-- Fallback if no categories -->
+                    <span v-if="!vendor.category?.name && (!vendor.categories || vendor.categories.length === 0)" class="text-gray-500">
+                      N/A
+                    </span>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span :class="getStatusClass(vendor.status)" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full">
+                    {{ vendor.status.charAt(0).toUpperCase() + vendor.status.slice(1) }}
+                  </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center space-x-2">
+                    <div>
+                      <template v-if="vendor.contract">
+                        <span :class="getContractStatusClass(vendor.contract.status)" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full">
+                          {{ getContractStatusText(vendor.contract.status) }}
+                        </span>
+                      </template>
+                      <template v-else>
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">No Contract</span>
+                      </template>
+                    </div>
+
+                    <!-- Download buttons based on contract status -->
+                    <div v-if="vendor.contract" class="flex space-x-1">
+                      <!-- Download unsigned PDF (available after terms accepted) -->
+                      <template v-if="vendor.contract.status === 'terms_accepted' || vendor.contract.status === 'uploaded' || vendor.contract.status === 'under_review' || vendor.contract.status === 'approved'">
+                        <a :href="`/contract/${vendor.contract.contract_token}/download-pdf`" 
+                           target="_blank" 
+                           class="text-xs text-blue-600 hover:text-blue-900 bg-blue-50 px-2 py-1 rounded"
+                           title="Download unsigned contract PDF">
+                          📄 PDF
+                        </a>
+                      </template>
+                      
+                      <!-- Download signed contract (available when uploaded) -->
+                      <template v-if="vendor.contract.signed_pdf_path">
+                        <a :href="`/admin/download-signed-contract/${vendor.contract.id}`" 
+                           target="_blank" 
+                           class="text-xs text-green-600 hover:text-green-900 bg-green-50 px-2 py-1 rounded"
+                           title="Download signed contract">
+                          ✓ Signed
+                        </a>
+                      </template>
+                      
+                      <!-- Contract link for pending contracts -->
+                      <template v-if="vendor.contract.status === 'pending'">
+                        <button @click="copyContractUrl(vendor.contract.contract_token)"
+                                class="text-xs text-purple-600 hover:text-purple-900 bg-purple-50 px-2 py-1 rounded"
+                                title="Copy contract link">
+                          🔗 Link
+                        </button>
+                      </template>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {{ vendor.commission_rate }}%
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {{ formatCurrency(vendor.total_sales || 0) }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {{ formatDate(vendor.created_at) }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                  <div class="flex space-x-2">
+                    <button @click="viewVendor(vendor)" class="text-blue-600 hover:text-blue-900">View</button>
+                    <button @click="goToEditPage(vendor)" class="text-indigo-600 hover:text-indigo-900">Edit</button>
+                    <button v-if="vendor.status === 'pending'" @click="approveVendor(vendor)" class="text-green-600 hover:text-green-900">Approve</button>
+                    <button v-if="vendor.status === 'pending'" @click="rejectVendor(vendor)" class="text-red-600 hover:text-red-900">Reject</button>
+                    <button @click="deleteVendor(vendor)" class="text-red-600 hover:text-red-900">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+          <div class="flex-1 flex justify-between sm:hidden">
+            <button
+              @click="changePage(pagination.current_page - 1)"
+              :disabled="pagination.current_page <= 1"
+              class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <button
+              @click="changePage(pagination.current_page + 1)"
+              :disabled="pagination.current_page >= pagination.last_page"
+              class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
+          <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+              <p class="text-sm text-gray-700">
+                Showing
+                <span class="font-medium">{{ ((pagination.current_page - 1) * pagination.per_page) + 1 }}</span>
+                to
+                <span class="font-medium">{{ Math.min(pagination.current_page * pagination.per_page, pagination.total) }}</span>
+                of
+                <span class="font-medium">{{ pagination.total }}</span>
+                results
+              </p>
+            </div>
+            <div>
+              <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                <button
+                  @click="changePage(pagination.current_page - 1)"
+                  :disabled="pagination.current_page <= 1"
+                  class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <i class="fas fa-chevron-left"></i>
+                </button>
+                <template v-for="page in Array.from({length: Math.min(5, pagination.last_page)}, (_, i) => i + Math.max(1, pagination.current_page - 2))" :key="page">
+                  <button
+                    v-if="page <= pagination.last_page"
+                    @click="changePage(page)"
+                    :class="[
+                      'relative inline-flex items-center px-4 py-2 border text-sm font-medium',
+                      page === pagination.current_page
+                        ? 'z-10 bg-blue-50 border-blue-500 text-blue-600'
+                        : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                    ]"
+                  >
+                    {{ page }}
+                  </button>
+                </template>
+                <button
+                  @click="changePage(pagination.current_page + 1)"
+                  :disabled="pagination.current_page >= pagination.last_page"
+                  class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <i class="fas fa-chevron-right"></i>
+                </button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </AdminLayout>
+</template>
+
+<script>
+import { ref, onMounted, computed } from 'vue'
+import AdminLayout from './AdminLayout.vue'
+import { useSettings } from '../composables/useSettings.js'
+
+export default {
+  name: 'VendorManagementNew',
+  components: {
+    AdminLayout
+  },
+  setup() {
+    const { siteSettings, fetchSettings, formatCurrency } = useSettings()
+
+    // Computed properties for dynamic titles
+    const pageTitle = computed(() => `Vendor Management - ${siteSettings.value.name || 'Toonga'}`)
+    const pageDescription = computed(() => `Manage vendors and partnerships - ${siteSettings.value.description || 'Toonga Marketplace Admin'}`)
+    
+    const isLoading = ref(true)
+    const vendors = ref([])
+    const categories = ref([])
+    const statistics = ref({
+      total_vendors: 0,
+      pending_vendors: 0,
+      approved_vendors: 0,
+      rejected_vendors: 0,
+      total_revenue: 0,
+      total_commission: 0
+    })
+    
+    const pagination = ref({
+      current_page: 1,
+      last_page: 1,
+      per_page: 15,
+      total: 0
+    })
+
+    const filters = ref({
+      search: '',
+      status: '',
+      category: ''
+    })
+
+    let searchTimeout = null
+
+    // Fetch vendors
+    const fetchVendors = async (page = 1) => {
+      try {
+        isLoading.value = true
+
+        const response = await fetch('/api/admin/vendors-simple', {
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+          },
+          credentials: 'same-origin'
+        })
+
+        if (response.ok) {
+          const data = await response.json()
+          vendors.value = data.vendors || []
+          
+          // Set simple statistics
+          statistics.value = {
+            total_vendors: data.vendors?.length || 0,
+            pending_vendors: data.vendors?.filter(v => v.status === 'pending').length || 0,
+            approved_vendors: data.vendors?.filter(v => v.status === 'approved').length || 0,
+            rejected_vendors: data.vendors?.filter(v => v.status === 'rejected').length || 0,
+            total_revenue: data.vendors?.reduce((sum, v) => sum + parseFloat(v.total_sales || 0), 0) || 0,
+            total_commission: data.vendors?.reduce((sum, v) => sum + parseFloat(v.total_commission || 0), 0) || 0
+          }
+          
+          // Simple pagination for all results
+          pagination.value = {
+            current_page: 1,
+            last_page: 1,
+            per_page: data.vendors?.length || 0,
+            total: data.vendors?.length || 0
+          }
+        } else {
+          console.error('Failed to fetch vendors:', response.status)
+        }
+      } catch (error) {
+        console.error('Failed to fetch vendors:', error)
+      } finally {
+        isLoading.value = false
+      }
+    }
+
+    // Debounced search
+    const debouncedSearch = () => {
+      clearTimeout(searchTimeout)
+      searchTimeout = setTimeout(() => {
+        applyFilters()
+      }, 500)
+    }
+
+    // Apply filters
+    const applyFilters = () => {
+      fetchVendors(1)
+    }
+
+    // Change page
+    const changePage = (page) => {
+      if (page >= 1 && page <= pagination.value.last_page) {
+        fetchVendors(page)
+      }
+    }
+
+    // Navigation functions
+    const goToCreatePage = () => {
+      window.location.href = '/admin/vendors/create'
+    }
+
+    const goToEditPage = (vendor) => {
+      window.location.href = `/admin/vendors/${vendor.id}/edit`
+    }
+
+    // View vendor details
+    const viewVendor = (vendor) => {
+      // Navigate to vendor details page or open detailed modal
+    }
+
+    // Approve vendor
+    const approveVendor = async (vendor) => {
+      try {
+        const response = await fetch(`/api/admin/vendors/${vendor.id}/approve`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          credentials: 'same-origin'
+        })
+
+        if (response.ok) {
+          fetchVendors()
+        } else {
+          const errorText = await response.text()
+          alert('Failed to approve vendor: ' + errorText)
+        }
+      } catch (error) {
+        console.error('Failed to approve vendor:', error)
+        alert('Failed to approve vendor: ' + error.message)
+      }
+    }
+
+    // Reject vendor
+    const rejectVendor = async (vendor) => {
+      try {
+        const response = await fetch(`/api/admin/vendors/${vendor.id}/reject`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          credentials: 'same-origin'
+        })
+
+        if (response.ok) {
+          fetchVendors()
+        } else {
+          const errorText = await response.text()
+          alert('Failed to reject vendor: ' + errorText)
+        }
+      } catch (error) {
+        console.error('Failed to reject vendor:', error)
+        alert('Failed to reject vendor: ' + error.message)
+      }
+    }
+
+    // Delete vendor
+    const deleteVendor = async (vendor) => {
+      if (!confirm(`Are you sure you want to delete ${vendor.business_name}?`)) return
+      
+      try {
+        const response = await fetch(`/api/admin/vendors/${vendor.id}`, {
+          method: 'DELETE',
+          headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          credentials: 'same-origin'
+        })
+
+        if (response.ok) {
+          fetchVendors()
+        } else {
+          const errorText = await response.text()
+          alert('Failed to delete vendor: ' + errorText)
+        }
+      } catch (error) {
+        console.error('Failed to delete vendor:', error)
+        alert('Failed to delete vendor: ' + error.message)
+      }
+    }
+
+    const copyContractUrl = async (token) => {
+      const url = `${window.location.origin}/contract/${token}`
+      try {
+        await navigator.clipboard.writeText(url)
+        alert('Contract URL copied to clipboard!')
+      } catch (error) {
+        console.error('Failed to copy URL:', error)
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea')
+        textArea.value = url
+        document.body.appendChild(textArea)
+        textArea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textArea)
+        alert('Contract URL copied to clipboard!')
+      }
+    }
+
+    // Utility functions
+    const getStatusClass = (status) => {
+      switch (status) {
+        case 'approved':
+          return 'bg-green-100 text-green-800'
+        case 'rejected':
+          return 'bg-red-100 text-red-800'
+        case 'pending':
+          return 'bg-yellow-100 text-yellow-800'
+        default:
+          return 'bg-gray-100 text-gray-800'
+      }
+    }
+
+    const getContractStatusClass = (status) => {
+      switch (status) {
+        case 'approved':
+          return 'bg-green-100 text-green-800'
+        case 'rejected':
+          return 'bg-red-100 text-red-800'
+        case 'under_review':
+          return 'bg-orange-100 text-orange-800'
+        case 'uploaded':
+          return 'bg-purple-100 text-purple-800'
+        case 'terms_accepted':
+          return 'bg-blue-100 text-blue-800'
+        case 'pending':
+          return 'bg-yellow-100 text-yellow-800'
+        default:
+          return 'bg-gray-100 text-gray-800'
+      }
+    }
+
+    const getContractStatusText = (status) => {
+      switch (status) {
+        case 'pending':
+          return 'Contract Sent'
+        case 'terms_accepted':
+          return 'Terms Accepted'
+        case 'uploaded':
+          return 'Contract Uploaded'
+        case 'under_review':
+          return 'Under Review'
+        case 'approved':
+          return 'Approved'
+        case 'rejected':
+          return 'Rejected'
+        default:
+          return status
+      }
+    }
+
+    const formatDate = (dateString) => {
+      return new Date(dateString).toLocaleDateString()
+    }
+
+    const refreshData = () => {
+      fetchVendors()
+    }
+
+    const handlePageChange = (pageName) => {
+      // Handle page navigation if needed
+    }
+
+    // Load data on mount
+    onMounted(async () => {
+      await fetchSettings()
+      fetchVendors()
+    })
+
+    return {
+      pageTitle,
+      pageDescription,
+      isLoading,
+      vendors,
+      categories,
+      statistics,
+      pagination,
+      filters,
+      handlePageChange,
+      fetchVendors,
+      debouncedSearch,
+      applyFilters,
+      changePage,
+      goToCreatePage,
+      goToEditPage,
+      viewVendor,
+      approveVendor,
+      rejectVendor,
+      deleteVendor,
+      getStatusClass,
+      getContractStatusClass,
+      getContractStatusText,
+      copyContractUrl,
+      formatDate,
+      formatCurrency,
+      refreshData
+    }
+  }
+}
+</script>

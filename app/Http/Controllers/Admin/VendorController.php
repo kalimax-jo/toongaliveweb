@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\Vendor;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+class VendorController extends Controller
+{
+    public function show($id)
+    {
+        $vendor = Vendor::with(['category','categories','contract'])->findOrFail($id);
+        return response()->json(['vendor' => $vendor]);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'business_name' => 'required|string|max:255',
+            'contact_name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:vendors',
+            'phone' => 'nullable|string|max:255',
+            'category_id' => 'required|exists:categories,id',
+            'category_ids' => 'nullable|array',
+            'category_ids.*' => 'exists:categories,id',
+            'primary_category_id' => 'nullable|exists:categories,id',
+            'address' => 'nullable|string',
+            'description' => 'nullable|string',
+            'website' => 'nullable|string',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'status' => 'nullable|in:pending,approved,rejected,suspended',
+            // assignment
+            'user_id' => 'nullable|exists:users,id',
+            // inline user fields
+            'new_user_name' => 'nullable|string|max:255',
+            'new_user_email' => 'nullable|email|max:255|unique:users,email',
+            'new_user_password' => 'nullable|string|min:8',
+        ]);
+
+        $userId = $validated['user_id'] ?? null;
+        if (!$userId) {
+            // Require inline user creation when user_id not provided
+            $request->validate([
+                'new_user_name' => 'required|string|max:255',
+                'new_user_email' => 'required|email|max:255|unique:users,email',
+                'new_user_password' => 'required|string|min:8',
+            ]);
+            $user = User::create([
+                'name' => $request->input('new_user_name'),
+                'email' => $request->input('new_user_email'),
+                'password' => Hash::make($request->input('new_user_password')),
+                'role' => 'vendor',
+                'is_active' => true,
+            ]);
+            $userId = $user->id;
+        }
+
+        // Ensure user has vendor role
+        if ($userId) {
+            $user = User::find($userId);
+            if ($user && $user->role !== 'vendor') {
+                $user->role = 'vendor';
+                $user->save();
+            }
+        }
+
+        $vendor = Vendor::create([
+            'business_name' => $validated['business_name'],
+            'contact_name' => $validated['contact_name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'category_id' => $validated['category_id'],
+            'address' => $validated['address'] ?? null,
+            'description' => $validated['description'] ?? null,
+            'website' => $validated['website'] ?? null,
+            'commission_rate' => $validated['commission_rate'] ?? null,
+            'status' => $validated['status'] ?? 'pending',
+            'user_id' => $userId,
+        ]);
+
+        // Handle many-to-many categories if pivot exists
+        if (method_exists($vendor, 'categories') && !empty($validated['category_ids'])) {
+            $attach = [];
+            foreach ($validated['category_ids'] as $cid) {
+                $attach[$cid] = [ 'is_primary' => ($validated['primary_category_id'] ?? null) == $cid ];
+            }
+            try { $vendor->categories()->sync($attach); } catch (\Throwable $e) {}
+        }
+
+        return response()->json(['message' => 'Vendor created', 'vendor' => $vendor], 201);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $vendor = Vendor::findOrFail($id);
+
+        $validated = $request->validate([
+            'business_name' => 'sometimes|required|string|max:255',
+            'contact_name' => 'sometimes|required|string|max:255',
+            'email' => 'sometimes|required|email|max:255|unique:vendors,email,' . $vendor->id,
+            'phone' => 'nullable|string|max:255',
+            'category_id' => 'sometimes|required|exists:categories,id',
+            'category_ids' => 'nullable|array',
+            'category_ids.*' => 'exists:categories,id',
+            'primary_category_id' => 'nullable|exists:categories,id',
+            'address' => 'nullable|string',
+            'description' => 'nullable|string',
+            'website' => 'nullable|string',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'status' => 'nullable|in:pending,approved,rejected,suspended',
+            'user_id' => 'nullable|exists:users,id',
+            'new_user_name' => 'nullable|string|max:255',
+            'new_user_email' => 'nullable|email|max:255|unique:users,email',
+            'new_user_password' => 'nullable|string|min:8',
+        ]);
+
+        $userId = $validated['user_id'] ?? $vendor->user_id;
+        if (!$userId && $request->filled('new_user_email')) {
+            $request->validate([
+                'new_user_name' => 'required|string|max:255',
+                'new_user_email' => 'required|email|max:255|unique:users,email',
+                'new_user_password' => 'required|string|min:8',
+            ]);
+            $user = User::create([
+                'name' => $request->input('new_user_name'),
+                'email' => $request->input('new_user_email'),
+                'password' => Hash::make($request->input('new_user_password')),
+                'role' => 'vendor',
+                'is_active' => true,
+            ]);
+            $userId = $user->id;
+        }
+
+        if (!$userId) {
+            return response()->json(['message' => 'user_id is required (or provide new_user_* fields)'], 422);
+        }
+
+        // Ensure user role vendor
+        $user = User::find($userId);
+        if ($user && $user->role !== 'vendor') { $user->role = 'vendor'; $user->save(); }
+
+        $vendor->update(array_merge($validated, ['user_id' => $userId]));
+
+        if (method_exists($vendor, 'categories') && isset($validated['category_ids'])) {
+            $attach = [];
+            foreach ($validated['category_ids'] as $cid) {
+                $attach[$cid] = [ 'is_primary' => ($validated['primary_category_id'] ?? null) == $cid ];
+            }
+            try { $vendor->categories()->sync($attach); } catch (\Throwable $e) {}
+        }
+
+        return response()->json(['message' => 'Vendor updated', 'vendor' => $vendor->fresh(['category','categories'])]);
+    }
+}
+
