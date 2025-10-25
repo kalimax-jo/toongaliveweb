@@ -378,6 +378,22 @@ export default {
       }
     }
 
+    // Fetch categories for filter dropdown
+    const fetchCategories = async () => {
+      try {
+        const resp = await fetch('/api/admin/categories', {
+          headers: { 'Accept': 'application/json' },
+          credentials: 'same-origin'
+        })
+        if (resp.ok) {
+          const data = await resp.json()
+          categories.value = Array.isArray(data.categories) ? data.categories : []
+        }
+      } catch (e) {
+        console.error('Failed to load categories', e)
+      }
+    }
+
     // Debounced search
     const debouncedSearch = () => {
       clearTimeout(searchTimeout)
@@ -576,6 +592,7 @@ export default {
     // Load data on mount
     onMounted(async () => {
       await fetchSettings()
+      fetchCategories()
       fetchVendors()
     })
 
@@ -590,6 +607,7 @@ export default {
       filters,
       handlePageChange,
       fetchVendors,
+      fetchCategories,
       debouncedSearch,
       applyFilters,
       changePage,

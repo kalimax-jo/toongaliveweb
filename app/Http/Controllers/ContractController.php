@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Vendor;
+use App\Models\User;
 use App\Models\VendorContract;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Cache;
 
 class ContractController extends Controller
 {
@@ -253,14 +257,55 @@ class ContractController extends Controller
      */
     private function generateVendorCredentials(Vendor $vendor)
     {
-        // Create vendor user account
-        $password = Str::random(10);
-        
-        // Here you would create a user account for the vendor
-        // and send them login credentials via email
-        
-        // For now, we'll just log it
-        logger("Vendor credentials generated for {$vendor->business_name}: Email: {$vendor->email}, Password: {$password}");
+        // Ensure vendor has a linked user; create or reset password
+        if (!$vendor->email) {
+            logger('Vendor email missing; cannot send credentials', ['vendor_id' => $vendor->id]);
+            return;
+        }
+
+        $user = $vendor->user ?: User::where('email', $vendor->email)->first();
+        if (!$user) {
+            $user = User::create([
+                'name' => $vendor->contact_name ?: $vendor->business_name,
+                'email' => $vendor->email,
+                'password' => Hash::make(Str::random(16)), // placeholder until set via link
+                'role' => 'vendor',
+                'is_active' => true,
+            ]);
+            $vendor->user()->associate($user);
+            $vendor->save();
+        } else {
+            // Ensure role and activation
+            if ($user->role !== 'vendor') { $user->role = 'vendor'; }
+            $user->is_active = true;
+            if (!$user->name) { $user->name = $vendor->contact_name ?: $vendor->business_name; }
+            $user->save();
+        }
+
+        // Build a one-time password setup link using cache-backed token
+        $token = Str::random(64);
+        Cache::put('password_setup:' . $token, ['user_id' => $user->id], now()->addDay());
+        $setupUrl = url('/vendor/password/setup/' . $token);
+        $loginUrl = url('/vendor/login');
+
+        // Build optional logo URL from settings or env
+        $logoUrl = env('MAIL_LOGO_URL');
+        try {
+            if (!$logoUrl) {
+                $logoSet = \App\Models\Setting::get('site_logo');
+                if ($logoSet) {
+                    $appUrl = rtrim((string) config('app.url', url('/')), '/');
+                    $logoUrl = str_starts_with($logoSet, 'http') ? $logoSet : ($appUrl . '/storage/' . ltrim($logoSet, '/'));
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        try {
+            Mail::to($user->email)->send(new \App\Mail\VendorCredentialsMail($vendor, $user, null, $loginUrl, $logoUrl, $setupUrl));
+            logger('Vendor credentials email sent', ['vendor_id' => $vendor->id, 'user_id' => $user->id]);
+        } catch (\Throwable $e) {
+            logger('Failed to send vendor credentials email: '.$e->getMessage(), ['vendor_id' => $vendor->id, 'user_id' => $user->id]);
+        }
     }
 
     /**

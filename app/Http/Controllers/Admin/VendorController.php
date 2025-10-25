@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use App\Models\Vendor;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Mail;
 
 class VendorController extends Controller
 {
@@ -80,6 +82,37 @@ class VendorController extends Controller
             'status' => $validated['status'] ?? 'pending',
             'user_id' => $userId,
         ]);
+
+        // Create initial vendor contract so it appears in admin/contracts
+        try {
+            $contract = $vendor->contracts()->create([
+                'contract_token' => Str::random(64),
+                'status' => 'pending',
+                'contract_data' => [
+                    'vendor_name' => $vendor->business_name,
+                    'contact_name' => $vendor->contact_name,
+                    'email' => $vendor->email,
+                    'commission_rate' => $vendor->commission_rate,
+                ],
+                'expires_at' => now()->addDays(7),
+            ]);
+            \Log::info('Vendor contract created', [
+                'vendor_id' => $vendor->id,
+                'contract_url' => url('/contract/' . $contract->contract_token),
+            ]);
+
+            // Send welcome/contract email to vendor
+            try {
+                Mail::to($vendor->email)->send(new \App\Mail\VendorContractMail($vendor, $contract));
+            } catch (\Throwable $e) {
+                \Log::error('Failed sending vendor contract email', ['error' => $e->getMessage()]);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Failed to create initial vendor contract', [
+                'vendor_id' => $vendor->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         // Handle many-to-many categories if pivot exists
         if (method_exists($vendor, 'categories') && !empty($validated['category_ids'])) {
@@ -155,4 +188,3 @@ class VendorController extends Controller
         return response()->json(['message' => 'Vendor updated', 'vendor' => $vendor->fresh(['category','categories'])]);
     }
 }
-

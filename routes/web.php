@@ -49,6 +49,8 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // Role-specific auth groups
 use App\Http\Controllers\Auth\VendorAuthController;
+use App\Http\Controllers\ContractController;
+use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\SalesAuthController;
 use App\Http\Controllers\Auth\UserAuthController;
 use App\Http\Controllers\Auth\AccountantAuthController;
@@ -73,8 +75,23 @@ Route::prefix('vendor')->group(function () {
         Route::get('/orders', function () {
             return view('vendor.orders.index');
         })->name('vendor.orders');
+
+        Route::get('/profile', function () {
+            return view('vendor.profile');
+        })->name('vendor.profile');
     });
 });
+
+// Public contract routes (token-based access for vendors)
+Route::get('/contract/{token}', [ContractController::class, 'showContract'])->name('contract.show');
+Route::get('/contract/{token}/download-pdf', [ContractController::class, 'downloadPdf'])->name('contract.download-pdf');
+Route::post('/contract/{token}/accept-terms', [ContractController::class, 'acceptTerms'])->name('contract.accept-terms');
+Route::post('/contract/{token}/upload-signed', [ContractController::class, 'uploadSignedContract'])->name('contract.upload-signed');
+Route::post('/contract/{token}/submit-for-review', [ContractController::class, 'submitForReview'])->name('contract.submit-for-review');
+
+// One-time password setup links for vendors
+Route::get('/vendor/password/setup/{token}', [PasswordSetupController::class, 'show'])->name('vendor.password.setup');
+Route::post('/vendor/password/setup/{token}', [PasswordSetupController::class, 'store']);
 
 Route::prefix('sales')->group(function () {
     Route::get('/login', [SalesAuthController::class, 'showLoginForm'])->name('sales.login');
@@ -296,6 +313,45 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     Route::get('/admin/settings', [SettingsController::class, 'index'])->name('admin.settings');
 
     Route::get('/admin/sales', [App\Http\Controllers\Admin\SalesController::class, 'index'])->name('admin.sales');
+
+    // Admin utility: test email sending
+    Route::get('/admin/test-email', function (\Illuminate\Http\Request $request) {
+        $to = $request->query('to', auth()->user()->email ?? env('MAIL_FROM_ADDRESS'));
+        try {
+            \Illuminate\Support\Facades\Mail::raw('This is a test email from Toonga at ' . now()->toDateTimeString(), function ($message) use ($to) {
+                $message->to($to)->subject('Toonga Email Test');
+            });
+            return response()->json(['success' => true, 'to' => $to]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+        }
+    })->name('admin.test-email');
+
+    // Admin utility: test VendorContractMail using latest vendor+contract
+    Route::get('/admin/test-vendor-contract-email', function(\Illuminate\Http\Request $request) {
+        $to = $request->query('to');
+        $vendorId = $request->query('vendor_id');
+        $vendor = $vendorId ? \App\Models\Vendor::with('contracts')->find($vendorId) : \App\Models\Vendor::with('contracts')->latest()->first();
+        if (!$vendor) {
+            return response()->json(['success' => false, 'error' => 'No vendor found']);
+        }
+        $contract = $vendor->contracts()->latest()->first();
+        if (!$contract) {
+            // Create a temporary contract if missing
+            $contract = $vendor->contracts()->create([
+                'contract_token' => \Illuminate\Support\Str::random(64),
+                'status' => 'pending',
+                'expires_at' => now()->addDays(7),
+            ]);
+        }
+        try {
+            \Illuminate\Support\Facades\Mail::to($to ?: $vendor->email)
+                ->send(new \App\Mail\VendorContractMail($vendor, $contract));
+            return response()->json(['success' => true, 'to' => $to ?: $vendor->email, 'vendor_id' => $vendor->id, 'contract_id' => $contract->id]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+        }
+    })->name('admin.test-vendor-contract-email');
 
     // Admin API Routes
     

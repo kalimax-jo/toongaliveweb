@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('alt')->nullable();
             $table->integer('sort_order')->default(0);
             $table->boolean('is_featured')->default(false);
+            $table->boolean('is_external')->default(false);
             $table->timestamps();
         });
     }

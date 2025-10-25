@@ -54,6 +54,11 @@ Route::prefix('admin')->middleware(['web','ensure.admin'])->group(function () {
     Route::post('/settings', [\App\Http\Controllers\Admin\SettingsController::class, 'updateSettings']);
     Route::post('/settings/reset', [\App\Http\Controllers\Admin\SettingsController::class, 'resetSettings']);
 
+    // Terms & Conditions (admin)
+    Route::get('/terms', [\App\Http\Controllers\TermsController::class, 'index']);
+    Route::post('/terms', [\App\Http\Controllers\TermsController::class, 'update']);
+    Route::put('/terms', [\App\Http\Controllers\TermsController::class, 'update']);
+
     // Categories (for dashboard toggles)
     Route::get('/categories', [\App\Http\Controllers\Admin\AdminController::class, 'categories']);
     Route::put('/categories/{category}', [\App\Http\Controllers\Admin\AdminController::class, 'updateCategory']);
@@ -77,6 +82,10 @@ Route::prefix('admin')->middleware(['web','ensure.admin'])->group(function () {
     Route::post('/vendors', [\App\Http\Controllers\Admin\VendorController::class, 'store']);
     Route::get('/vendors/{id}', [\App\Http\Controllers\Admin\VendorController::class, 'show'])->where('id','[0-9]+');
     Route::put('/vendors/{id}', [\App\Http\Controllers\Admin\VendorController::class, 'update'])->where('id','[0-9]+');
+    // Vendor moderation actions (used by VendorManagementNew.vue)
+    Route::put('/vendors/{vendor}/approve', [\App\Http\Controllers\Admin\AdminController::class, 'approveVendor']);
+    Route::put('/vendors/{vendor}/reject', [\App\Http\Controllers\Admin\AdminController::class, 'rejectVendor']);
+    Route::delete('/vendors/{vendor}', [\App\Http\Controllers\Admin\AdminController::class, 'deleteVendor']);
 
     // Contracts
     Route::get('/contracts', [\App\Http\Controllers\ContractController::class, 'adminIndex']);
@@ -284,6 +293,9 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::prefix('vendor')->middleware(['web','ensure.vendor'])->group(function () {
     Route::get('/me', [\App\Http\Controllers\Api\VendorPortalController::class, 'me']);
     Route::get('/overview', [\App\Http\Controllers\Api\VendorPortalController::class, 'overview']);
+    // Vendor profile
+    Route::get('/profile', [\App\Http\Controllers\Api\VendorPortalController::class, 'profile']);
+    Route::post('/profile', [\App\Http\Controllers\Api\VendorPortalController::class, 'updateProfile']);
     Route::get('/products', [\App\Http\Controllers\Api\VendorProductController::class, 'index']);
     // Vendor helper endpoints for cascading selects
     Route::get('/subcategories', [\App\Http\Controllers\Api\VendorPortalController::class, 'subcategories']);

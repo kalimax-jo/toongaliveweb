@@ -26,6 +26,58 @@ class VendorPortalController extends Controller
         return response()->json(['vendor' => $vendor]);
     }
 
+    public function profile()
+    {
+        $vendor = $this->currentVendor();
+        return response()->json([
+            'vendor' => $vendor->only([
+                'id','business_name','contact_name','email','phone','address','description','website','logo',
+                'commission_rate','reward_type','bank_details'
+            ])
+        ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $vendor = $this->currentVendor();
+
+        $validated = $request->validate([
+            'business_name' => 'sometimes|required|string|max:255',
+            'contact_name' => 'sometimes|required|string|max:255',
+            'email' => 'sometimes|required|email|max:255',
+            'phone' => 'nullable|string|max:50',
+            'address' => 'nullable|string|max:1000',
+            'description' => 'nullable|string',
+            'website' => 'nullable|url',
+            'commission_rate' => 'nullable|numeric|min:0|max:100',
+            'reward_type' => 'nullable|in:miles,cashback,none',
+            'bank_details' => 'nullable', // JSON or array
+            'logo' => 'nullable|image|max:4096',
+        ]);
+
+        // Handle logo upload
+        if ($request->hasFile('logo')) {
+            $path = $request->file('logo')->store('vendors/logos', 'public');
+            $validated['logo'] = $path;
+        }
+
+        // Normalize bank_details
+        if ($request->has('bank_details')) {
+            $val = $request->input('bank_details');
+            if (is_string($val)) {
+                $decoded = json_decode($val, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $validated['bank_details'] = $decoded;
+                }
+            }
+        }
+
+        $vendor->fill($validated);
+        $vendor->save();
+
+        return response()->json(['message' => 'Profile updated', 'vendor' => $vendor->fresh()]);
+    }
+
     public function overview()
     {
         $vendor = $this->currentVendor();

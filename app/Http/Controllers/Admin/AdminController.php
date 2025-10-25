@@ -891,14 +891,18 @@ class AdminController extends Controller
 
     private function sendContractEmail($vendor, $contract)
     {
-        // For now, just log the contract URL - you can implement email later
+        // Log + send email with contract link
         \Log::info("Contract email for vendor {$vendor->business_name}", [
             'contract_url' => $contract->getContractUrl(),
             'vendor_email' => $vendor->email,
             'expires_at' => $contract->expires_at
         ]);
 
-        // TODO: Implement actual email sending
-        // Mail::to($vendor->email)->send(new VendorContractMail($vendor, $contract));
+        try {
+            \Illuminate\Support\Facades\Mail::to($vendor->email)
+                ->send(new \App\Mail\VendorContractMail($vendor, $contract));
+        } catch (\Throwable $e) {
+            \Log::error('Failed to send contract email', ['error' => $e->getMessage()]);
+        }
     }
 }

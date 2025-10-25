@@ -13,6 +13,10 @@ return new class extends Migration
      */
     public function up()
     {
+        if (Schema::hasTable('product_attribute_values')) {
+            return; // Table already exists from earlier migration; skip
+        }
+
         Schema::create('product_attribute_values', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->unsignedBigInteger('product_id')->index();

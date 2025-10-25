@@ -124,6 +124,7 @@ app.component('attribute-management', AttributeManagement);
 app.component('vendor-dashboard', VendorDashboard);
 app.component('user-dashboard', UserDashboard);
 app.component('vendor-orders', VendorOrders);
+app.component('vendor-profile', (await import('./components/VendorProfile.vue')).default);
 
 // Public components
 app.component('public-layout', PublicLayout);
@@ -159,3 +160,4 @@ document.addEventListener('DOMContentLoaded', () => {
     formApp.component('category-form', CategoryForm)
     formApp.mount('#category-form-root')
 })
+
