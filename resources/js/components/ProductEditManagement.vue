@@ -536,6 +536,8 @@ export default {
     const imageUrl = ref('');
     const imageUrls = ref([]);
     
+
+    
     const getProduct = async () => {
       try {
         const base = props.vendorMode ? '/api/vendor/products' : '/api/admin/products'
@@ -544,8 +546,13 @@ export default {
 
         // Populate form with direct product fields
         Object.keys(productForm).forEach(key => {
-          if (key in response.data && response.data[key] !== null && response.data[key] !== undefined) {
-            productForm[key] = response.data[key];
+          if (key in response.data) {
+            // Handle SKU specially to avoid 'N/A' display
+            if (key === 'sku') {
+              productForm[key] = response.data[key] || '';
+            } else {
+              productForm[key] = response.data[key] !== null && response.data[key] !== undefined ? response.data[key] : '';
+            }
           }
         });
 
@@ -725,6 +732,9 @@ export default {
         // Append payload fields, normalizing values
         Object.keys(payload).forEach(key => {
           const val = payload[key];
+          if (val !== undefined && val !== null) {
+            formData.set(key, String(val));
+          }
           if (val === null || val === undefined) return;
           if (typeof val === 'boolean') {
             formData.append(key, val ? '1' : '0');
@@ -766,7 +776,34 @@ export default {
         // the request to be sent without the boundary and Laravel won't parse
         // multipart form data correctly (often causing a 500). See Axios docs.
         const base = props.vendorMode ? '/api/vendor/products' : '/api/admin/products'
-        const res = await axios.post(`${base}/${props.productId}?_method=PUT`, formData);
+        
+        // Set up the config for multipart form data
+        const config = {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+          }
+        };
+
+        // Ensure required fields and SKU are present explicitly
+        const fieldsToInclude = {
+          name: productForm.name,
+          description: productForm.description,
+          category_id: productForm.category_id,
+          status: productForm.status,
+          sku: productForm.sku || '',  // Ensure SKU is always included, even if empty
+          price: productForm.price,
+          sale_price: productForm.sale_price,
+          quantity: productForm.quantity
+        };
+
+        // Add all fields to form data
+        Object.entries(fieldsToInclude).forEach(([key, value]) => {
+          formData.set(key, String(value ?? ''));
+        });
+        
+        formData.append('_method', 'PUT')
+        const res = await axios.post(`${base}/${props.productId}`, formData, config);
         // capture debug info (if any) and show in UI
         if (res.data && res.data.debug) {
           debugInfo.value = res.data.debug;
@@ -803,10 +840,29 @@ export default {
       }
     };
     
-    const addImageUrl = () => {
-      if (imageUrl.value && !imageUrls.value.includes(imageUrl.value)) {
-        imageUrls.value.push(imageUrl.value);
-        imageUrl.value = ''; // Clear the input
+    const addImageUrl = async () => {
+      if (!imageUrl.value) return;
+      
+      try {
+        const formData = new FormData();
+        formData.append('image_urls[]', imageUrl.value);
+        
+        const base = props.vendorMode ? '/api/vendor/products' : '/api/admin/products';
+        const response = await axios.post(`${base}/${props.productId}/images`, formData);
+        
+        if (response.data.success) {
+          // Add to current URLs list if not already included
+          if (!imageUrls.value.includes(imageUrl.value)) {
+            imageUrls.value.push(imageUrl.value);
+          }
+          imageUrl.value = ''; // Clear the input
+          
+          // Refresh product to show new image
+          await getProduct();
+        }
+      } catch (error) {
+        console.error('Error adding image URL:', error);
+        alert('Failed to add image URL. Please try again.');
       }
     };
     
@@ -828,9 +884,38 @@ export default {
       console.log('Page changed to:', pageName);
     };
     
-    onMounted(() => {
-      getProduct();
-      getCategories();
+    onMounted(async () => {
+      loading.value = true;
+      try {
+        await Promise.all([getProduct(), getCategories()]);
+        // Initialize form with product data
+        if (product.value) {
+          productForm.value = {
+            name: product.value.name,
+            description: product.value.description,
+            category_id: product.value.category_id,
+            subcategory_id: product.value.subcategory_id,
+            vendor_id: product.value.vendor_id,
+            status: product.value.status,
+            sku: product.value.sku,
+            price: product.value.price,
+            sale_price: product.value.sale_price,
+            quantity: product.value.quantity,
+            can_have_miles: product.value.can_have_miles,
+            can_have_cashback: product.value.can_have_cashback,
+            cashback_percentage: product.value.cashback_percentage,
+            commission_rate: product.value.commission_rate,
+            featured: product.value.featured,
+            // ... any other fields
+          };
+          // Clear validation errors
+          errors.value = {};
+        }
+      } catch (error) {
+        console.error('Error initializing product data:', error);
+      } finally {
+        loading.value = false;
+      }
     });
     
     // When category changes, load subcategories and clear selected subcategory and attributes
@@ -922,3 +1007,7 @@ export default {
   }
 };
 </script>
+
+
+
+

@@ -269,7 +269,16 @@ export default {
       { name: 'Contract Management', href: '/admin/contracts', route: 'admin.contracts', icon: DocumentTextIcon, current: false },
       { name: 'Contract Settings', href: '/admin/contract-settings', route: 'admin.contract-settings', icon: DocumentDuplicateIcon, current: false },
       { name: 'Terms & Conditions', href: '/admin/terms', route: 'admin.terms', icon: ClipboardDocumentListIcon, current: false },
-      { name: 'Product Listings', href: '/admin/products', route: 'admin.products', icon: ShoppingBagIcon, current: false },
+      { 
+        name: 'Products', 
+        href: '#', 
+        icon: ShoppingBagIcon, 
+        current: false,
+        children: [
+          { name: 'Product List', href: '/admin/products', route: 'admin.products' },
+          { name: 'Product Approval', href: '/admin/products/approval', route: 'admin.products.approval' }
+        ] 
+      },
   { name: 'Orders & Sales', href: '/admin/orders', route: 'admin.orders', icon: ShoppingBagIcon, current: false },
   { name: 'Partner Management', href: '/admin/partners', route: 'admin.partners', icon: UserGroupIcon, current: false },
   { name: 'Offer Management', href: '/admin/offers', route: 'admin.offers', icon: GiftIcon, current: false },

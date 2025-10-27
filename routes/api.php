@@ -44,7 +44,50 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 
 // Admin API endpoints
-Route::prefix('admin')->middleware(['web','ensure.admin'])->group(function () {
+Route::prefix('admin')->group(function() {
+    Route::prefix('products')->group(function () {
+        Route::get('/', [ProductController::class, 'index']);
+        Route::post('/', [ProductController::class, 'store']);
+        Route::get('/{id}', [ProductController::class, 'show']);
+        Route::put('/{id}', [ProductController::class, 'update']);
+        Route::delete('/{id}', [ProductController::class, 'destroy']);
+        Route::post('/{id}/images', [ProductController::class, 'addImages']);
+    });
+});
+
+// Vendor API routes
+Route::prefix('vendor')->middleware(['auth:sanctum', 'ensure.vendor'])->group(function() {
+    Route::get('/products', [VendorController::class, 'products']);
+    Route::post('/products', [VendorController::class, 'createProduct']);
+    Route::put('/products/{id}', [VendorController::class, 'updateProduct']);
+    Route::delete('/products/{id}', [VendorController::class, 'deleteProduct']);
+    Route::get('/products/{id}', [VendorController::class, 'getProduct']);
+});
+
+// Admin API routes
+Route::prefix('admin')->middleware(['auth:sanctum', 'web', 'ensure.admin'])->group(function () {
+    // Products
+    Route::group(['prefix' => 'products'], function () {
+        Route::get('/', [ProductController::class, 'index']);
+        Route::get('/{id}', [ProductController::class, 'show']);
+        Route::post('/', [ProductController::class, 'store']);
+        Route::put('/{id}', [ProductController::class, 'update']);
+        Route::put('/{id}/status', [ProductController::class, 'updateStatus']);
+        Route::delete('/{id}', [ProductController::class, 'destroy']);
+        Route::post('/{id}/images', [ProductController::class, 'addImages']);
+    });
+
+    // Admin Products (same controller, different prefix)
+    Route::group(['prefix' => 'admin/products'], function () {
+        Route::get('/', [ProductController::class, 'index']);
+        Route::get('/{id}', [ProductController::class, 'show']);
+        Route::post('/', [ProductController::class, 'store']);
+        Route::put('/{id}', [ProductController::class, 'update']);
+        Route::put('/{id}/status', [ProductController::class, 'updateStatus']);
+        Route::delete('/{id}', [ProductController::class, 'destroy']);
+        Route::post('/{id}/images', [ProductController::class, 'addImages']);
+    });
+    Route::post('/products/bulk', [ProductController::class, 'bulkAction']);
     // Dashboard + current user
     Route::get('/dashboard', [\App\Http\Controllers\Admin\AdminController::class, 'dashboard']);
     Route::get('/user', [\App\Http\Controllers\Admin\AdminController::class, 'user']);
@@ -105,6 +148,7 @@ Route::prefix('admin')->middleware(['web','ensure.admin'])->group(function () {
     Route::post('/products', [\App\Http\Controllers\Api\ProductController::class, 'store']);
     Route::put('/products/{id}', [ProductController::class, 'update']);
     Route::put('/products/{id}/status', [ProductController::class, 'updateStatus']);
+    Route::post('/products/{id}/images', [ProductController::class, 'addImages']);
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);
     Route::post('/products/bulk', [ProductController::class, 'bulkAction']);
     

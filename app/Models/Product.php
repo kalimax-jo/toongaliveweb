@@ -25,6 +25,12 @@ class Product extends Model
         'can_have_cashback',
         'cashback_percentage',
         'can_have_miles',
+        // Frontend convenience fields
+        'featured_image_url',
+        'vendor_name',
+        'category_name',
+        // Alias for backwards-compatibility with some UIs
+        'image_url',
     ];
 
 
@@ -179,6 +185,27 @@ class Product extends Model
             if (!$product->slug) {
                 $product->slug = Str::slug($product->name);
             }
+            // Default new products to pending approval and inactive storefront unless explicitly set
+            try {
+                $columns = \Illuminate\Support\Facades\Schema::getColumnListing('products');
+                if (in_array('status', $columns)) {
+                    if (empty($product->status) || strtolower((string)$product->status) === 'draft') {
+                        $product->status = 'pending';
+                    }
+                }
+                if (in_array('approval_status', $columns)) {
+                    if (empty($product->approval_status) || strtolower((string)$product->approval_status) === 'draft') {
+                        $product->approval_status = 'pending';
+                    }
+                }
+                if (in_array('product_status', $columns)) {
+                    if (empty($product->product_status)) {
+                        $product->product_status = 'inactive';
+                    }
+                }
+            } catch (\Throwable $e) {
+                // ignore defaults if schema inspection fails
+            }
         });
         
         static::updating(function ($product) {
@@ -206,13 +233,87 @@ class Product extends Model
         return $this->getFormattedSalePrice();
     }
     
+
+    /**
+     * Compute a public URL for the product's featured image with sensible fallbacks.
+     * Priority:
+     * 1) Explicit featured_image (absolute URL returned as-is; storage path prefixed with /storage)
+     * 2) First ProductImage path from images() relation
+     * 3) UI placeholder
+     */
+    public function getFeaturedImageUrlAttribute(): string
+    {
+        try {
+            // Check if there's a featured image
+            if (!empty($this->featured_image)) {
+                // If it's an absolute URL, return it directly
+                if (filter_var($this->featured_image, FILTER_VALIDATE_URL) ||
+                    str_starts_with($this->featured_image, 'http://') ||
+                    str_starts_with($this->featured_image, 'https://')) {
+                    return $this->featured_image;
+                }
+                
+                // If it's a storage path, clean it and return with storage path
+                $clean = ltrim($this->featured_image, '/');
+                return asset('storage/' . $clean);
+            }
+
+            // Check first image from the images relationship
+            $firstImage = $this->images()->orderBy('sort_order')->orderBy('id')->first();
+            if ($firstImage) {
+                // If it's an external URL
+                if (filter_var($firstImage->path, FILTER_VALIDATE_URL) ||
+                    str_starts_with($firstImage->path, 'http://') ||
+                    str_starts_with($firstImage->path, 'https://')) {
+                    return $firstImage->path;
+                }
+                
+                // If it's a storage path
+                $clean = ltrim($firstImage->path, '/');
+                return asset('storage/' . $clean);
+            }
+        } catch (\Throwable $e) {
+            // Log error but continue to placeholder
+            \Log::error('Error getting product image: ' . $e->getMessage());
+        }
+
+        // Fallback to placeholder
+        return asset('ui-assets/images/placeholder.png');
+    }
+
+    // Convenience accessors for admin listings
+    public function getVendorNameAttribute(): ?string
+    {
+        try {
+            return $this->vendor ? ($this->vendor->business_name ?? $this->vendor->name ?? null) : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public function getCategoryNameAttribute(): ?string
+    {
+        try {
+            return $this->category ? ($this->category->name ?? null) : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    // Provide image_url alias expected by some Vue components
+    public function getImageUrlAttribute(): string
+    {
+        return $this->featured_image_url;
+    }
     /**
      * Determine which column stores product status in this database.
      * Returns the first matching column name or null.
      */
     public static function productStatusColumn(): ?string
     {
-        foreach (['product_status', 'status', 'approval_status'] as $col) {
+        // Prefer explicit approval/status columns over storefront activation
+        // so admin approval screens behave as expected.
+        foreach (['status', 'approval_status', 'product_status'] as $col) {
             if (Schema::hasColumn('products', $col)) {
                 return $col;
             }
@@ -275,7 +376,16 @@ class Product extends Model
             return $query; // nothing to filter on
         }
 
-        $value = self::resolveStatusValue($logicalStatus);
+        $logical = strtolower($logicalStatus);
+
+        // If we're using the approval/status column, treat draft as pending
+        if (in_array($col, ['status', 'approval_status'])) {
+            if ($logical === 'pending') {
+                return $query->whereIn($col, ['pending', 'draft']);
+            }
+        }
+
+        $value = self::resolveStatusValue($logical);
         return $query->where($col, $value);
     }
 

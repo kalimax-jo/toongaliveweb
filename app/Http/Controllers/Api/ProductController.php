@@ -71,8 +71,10 @@ class ProductController extends Controller
             $totalCount = $query->count();
             \Log::info('Total records before pagination', ['count' => $totalCount]);
             
-            // Get paginated results
-            $products = $query->orderBy('created_at', 'desc')->paginate(20);
+            // Get paginated results (respect per_page param)
+            $perPage = (int) ($request->input('per_page', 20));
+            if ($perPage <= 0) { $perPage = 20; }
+            $products = $query->orderBy('created_at', 'desc')->paginate($perPage);
 
             // Ensure each returned product has a featured_image value for the frontend list
             try {
@@ -229,6 +231,12 @@ class ProductController extends Controller
                 ]);
             } catch (\Exception $e) {
                 // ignore minor logging failures
+            }
+
+            // Enforce default approval status on create: pending (never draft)
+            $incomingStatus = strtolower((string) $request->input('status', ''));
+            if ($incomingStatus === '' || $incomingStatus === 'draft') {
+                $request->merge(['status' => 'pending']);
             }
 
             // Normalize common boolean flags submitted as '1'/'0' strings
@@ -410,7 +418,6 @@ class ProductController extends Controller
                     'path' => $path,
                     'title' => $product->name . ' - ' . now()->format('Y-m-d H:i:s'),
                     'alt' => $product->name,
-                    'order' => $product->images->count() + 1,
                 ]);
             }
         }
@@ -437,7 +444,6 @@ class ProductController extends Controller
                         'path' => $imageUrl,
                         'title' => $product->name . ' - URL Image',
                         'alt' => $product->name,
-                        'order' => $order,
                         'is_external' => true
                     ]);
                 }
@@ -476,6 +482,35 @@ class ProductController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @param  int  $id
      * @return \Illuminate\Http\Response
+     */
+    /**
+     * Add image URLs to a product
+     */
+    public function addImages(Request $request, $id)
+    {
+        $product = Product::findOrFail($id);
+        
+        $request->validate([
+            'image_urls' => 'required|array',
+            'image_urls.*' => 'required|url'
+        ]);
+
+        $urls = $request->input('image_urls');
+        foreach ($urls as $url) {
+            $product->images()->create([
+                'path' => $url,
+                'is_external' => true
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Images added successfully'
+        ]);
+    }
+
+    /**
+     * Update the specified product in storage.
      */
     public function update(Request $request, $id)
     {
@@ -581,7 +616,6 @@ class ProductController extends Controller
                     'path' => $path,
                     'title' => $product->name . ' - ' . now()->format('Y-m-d H:i:s'),
                     'alt' => $product->name,
-                    'order' => $product->images->count() + 1,
                     'is_external' => false
                 ]);
             }
@@ -596,7 +630,6 @@ class ProductController extends Controller
                         'path' => $imageUrl,
                         'title' => $product->name . ' - URL Image',
                         'alt' => $product->name,
-                        'order' => $product->images->count() + 1,
                         'is_external' => true
                     ]);
                 }
@@ -864,3 +897,10 @@ class ProductController extends Controller
         ]);
     }
 }
+
+
+
+
+
+
+

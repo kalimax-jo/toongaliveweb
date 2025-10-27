@@ -22,9 +22,6 @@
     
   <!-- Styles / Scripts -->
   @vite(['resources/css/app.css', 'resources/js/app.js'])
-    
-  <!-- Test Delete API Script -->
-  <script src="{{ asset('js/test-delete-api.js') }}"></script>
 </head>
 <body class="antialiased">
   <div id="app">

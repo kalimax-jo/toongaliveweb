@@ -1,0 +1,290 @@
+{
+  "_VendorLayout-BpKrk1vq.js": {
+    "file": "assets/VendorLayout-BpKrk1vq.js",
+    "name": "VendorLayout",
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ]
+  },
+  "__plugin-vue_export-helper-DlAUqK2U.js": {
+    "file": "assets/_plugin-vue_export-helper-DlAUqK2U.js",
+    "name": "_plugin-vue_export-helper"
+  },
+  "_index-m02J3vEH.js": {
+    "file": "assets/index-m02J3vEH.js",
+    "name": "index",
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js"
+    ],
+    "dynamicImports": [
+      "resources/js/pages/Auth/Login.vue",
+      "resources/js/pages/Auth/Register.vue",
+      "resources/js/pages/Auth/Profile.vue",
+      "resources/js/pages/Categories/CategoryRoot.vue",
+      "resources/js/pages/Categories/Travel/FlightsPage.vue",
+      "resources/js/pages/Categories/Travel/FlightDetails.vue",
+      "resources/js/pages/Categories/Travel/HotelsPage.vue",
+      "resources/js/pages/Categories/Travel/HotelDetails.vue",
+      "resources/js/pages/Categories/Cars/CarMain.vue",
+      "resources/js/pages/Categories/Cars/RentPage.vue",
+      "resources/js/pages/Categories/Cars/CarDetails.vue",
+      "resources/js/pages/Categories/Cars/BuyPage.vue",
+      "resources/js/pages/Categories/Houses/HouseMain.vue",
+      "resources/js/pages/Categories/Houses/RentPage.vue",
+      "resources/js/pages/Categories/Electronics/ElectronicsLanding.vue",
+      "resources/js/pages/Categories/Beverage/BeverageLanding.vue"
+    ]
+  },
+  "_vue.esm-bundler-De56WZdM.js": {
+    "file": "assets/vue.esm-bundler-De56WZdM.js",
+    "name": "vue.esm-bundler"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-C8yO9xJh.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-UEUp6e05.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "_index-m02J3vEH.js",
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js",
+      "_VendorLayout-BpKrk1vq.js"
+    ],
+    "dynamicImports": [
+      "resources/js/components/VendorProfile.vue"
+    ],
+    "css": [
+      "assets/app-IgzYBg11.css"
+    ]
+  },
+  "resources/js/bootstrap-auth.js": {
+    "file": "assets/bootstrap-auth-tRGDPz-f.js",
+    "name": "bootstrap-auth",
+    "src": "resources/js/bootstrap-auth.js",
+    "isEntry": true,
+    "imports": [
+      "_index-m02J3vEH.js",
+      "_vue.esm-bundler-De56WZdM.js"
+    ]
+  },
+  "resources/js/components/VendorProfile.vue": {
+    "file": "assets/VendorProfile-BMQ-qx0m.js",
+    "name": "VendorProfile",
+    "src": "resources/js/components/VendorProfile.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "_VendorLayout-BpKrk1vq.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ]
+  },
+  "resources/js/pages/Auth/Login.vue": {
+    "file": "assets/Login-4PSfkQFF.js",
+    "name": "Login",
+    "src": "resources/js/pages/Auth/Login.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "_index-m02J3vEH.js"
+    ]
+  },
+  "resources/js/pages/Auth/Profile.vue": {
+    "file": "assets/Profile-CFY1lTiA.js",
+    "name": "Profile",
+    "src": "resources/js/pages/Auth/Profile.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "_index-m02J3vEH.js"
+    ]
+  },
+  "resources/js/pages/Auth/Register.vue": {
+    "file": "assets/Register-DyGa5I_b.js",
+    "name": "Register",
+    "src": "resources/js/pages/Auth/Register.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "_index-m02J3vEH.js"
+    ]
+  },
+  "resources/js/pages/Categories/Beverage/BeverageLanding.vue": {
+    "file": "assets/BeverageLanding-BIxF9Em1.js",
+    "name": "BeverageLanding",
+    "src": "resources/js/pages/Categories/Beverage/BeverageLanding.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/BeverageLanding-07P80HcL.css"
+    ]
+  },
+  "resources/js/pages/Categories/Cars/BuyPage.vue": {
+    "file": "assets/BuyPage-D2x8SiLQ.js",
+    "name": "BuyPage",
+    "src": "resources/js/pages/Categories/Cars/BuyPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Cars/CarDetails.vue": {
+    "file": "assets/CarDetails-B-c1E9Md.js",
+    "name": "CarDetails",
+    "src": "resources/js/pages/Categories/Cars/CarDetails.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Cars/CarMain.vue": {
+    "file": "assets/CarMain--1PUBGBI.js",
+    "name": "CarMain",
+    "src": "resources/js/pages/Categories/Cars/CarMain.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Cars/RentPage.vue": {
+    "file": "assets/RentPage-BZ23qhL-.js",
+    "name": "RentPage",
+    "src": "resources/js/pages/Categories/Cars/RentPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/CategoryRoot.vue": {
+    "file": "assets/CategoryRoot-CXvopTTs.js",
+    "name": "CategoryRoot",
+    "src": "resources/js/pages/Categories/CategoryRoot.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/CategoryRoot-ByAXG-VL.css"
+    ]
+  },
+  "resources/js/pages/Categories/Electronics/ElectronicsLanding.vue": {
+    "file": "assets/ElectronicsLanding-B1IFDTGU.js",
+    "name": "ElectronicsLanding",
+    "src": "resources/js/pages/Categories/Electronics/ElectronicsLanding.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/ElectronicsLanding-xAt_m4Ty.css"
+    ]
+  },
+  "resources/js/pages/Categories/Houses/HouseMain.vue": {
+    "file": "assets/HouseMain-DcL02yZP.js",
+    "name": "HouseMain",
+    "src": "resources/js/pages/Categories/Houses/HouseMain.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "_index-m02J3vEH.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Houses/RentPage.vue": {
+    "file": "assets/RentPage-BxZETnYo.js",
+    "name": "RentPage",
+    "src": "resources/js/pages/Categories/Houses/RentPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Travel/FlightDetails.vue": {
+    "file": "assets/FlightDetails-0rEVN-Kn.js",
+    "name": "FlightDetails",
+    "src": "resources/js/pages/Categories/Travel/FlightDetails.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Travel/FlightsPage.vue": {
+    "file": "assets/FlightsPage-PE-R50NZ.js",
+    "name": "FlightsPage",
+    "src": "resources/js/pages/Categories/Travel/FlightsPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Travel/HotelDetails.vue": {
+    "file": "assets/HotelDetails-Bu7EKX6t.js",
+    "name": "HotelDetails",
+    "src": "resources/js/pages/Categories/Travel/HotelDetails.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  },
+  "resources/js/pages/Categories/Travel/HotelsPage.vue": {
+    "file": "assets/HotelsPage-BByY1G7D.js",
+    "name": "HotelsPage",
+    "src": "resources/js/pages/Categories/Travel/HotelsPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vue.esm-bundler-De56WZdM.js",
+      "__plugin-vue_export-helper-DlAUqK2U.js"
+    ],
+    "css": [
+      "assets/FlightsPage-tn0RQdqM.css"
+    ]
+  }
+}

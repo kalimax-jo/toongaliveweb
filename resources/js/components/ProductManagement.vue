@@ -229,30 +229,47 @@
                       class="p-1 text-gray-600 hover:text-gray-800">
                       <i class="fas fa-ellipsis-v"></i>
                     </button>
-                    <div 
-                      v-if="activeActionMenu === product.id"
-                      class="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white z-10"
-                    >
+                    
+                    <!-- Dropdown Menu -->
+                    <div v-show="activeActionMenu === product.id"
+                         class="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white z-10">
                       <div class="py-1">
                         <button 
-                          v-if="product.status !== 'approved' && product.status !== 'active'"
+                          v-if="product.status !== 'approved'"
                           @click="updateProductStatus(product.id, 'approved')"
                           class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-check-circle text-green-500 mr-2"></i> Approve
+                          <i class="fas fa-check-circle text-green-500 mr-2"></i> 
+                          Approve Product
                         </button>
+                        
                         <button 
-                          v-if="product.status !== 'draft'"
-                          @click="updateProductStatus(product.id, 'draft')"
+                          v-if="product.status !== 'pending'"
+                          @click="updateProductStatus(product.id, 'pending')"
                           class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-pen text-blue-500 mr-2"></i> Set to Draft
+                          <i class="fas fa-clock text-yellow-500 mr-2"></i> 
+                          Set as Pending
                         </button>
+                        
                         <button 
                           v-if="product.status !== 'rejected'"
                           @click="updateProductStatus(product.id, 'rejected')"
                           class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-times-circle text-red-500 mr-2"></i> Reject
+                          <i class="fas fa-times-circle text-red-500 mr-2"></i> 
+                          Reject Product
                         </button>
-                        <hr class="my-1">
+                        
+                        <div class="border-t border-gray-200 my-1"></div>
+                        
+                        <button 
+                          v-if="product.status !== 'draft'"
+                          @click="updateProductStatus(product.id, 'draft')"
+                          class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                          <i class="fas fa-pen text-blue-500 mr-2"></i> 
+                          Return to Draft
+                        </button>
+
+                        <div class="border-t border-gray-200 my-1"></div>
+
                         <a 
                           :href="`/products/${product.slug}`" 
                           target="_blank"
@@ -585,19 +602,23 @@ export default {
     
     const updateProductStatus = async (id, status) => {
       try {
-        // Map UI status values to database enum values if needed
-        let dbStatus = status;
+        // All statuses are passed directly to the API now
+        await axios.put(`/api/admin/products/${id}/status`, { status });
         
-        // active is a UI state that maps to 'approved' in the database
-        if (status === 'active') {
-          dbStatus = 'approved';
-        } 
-        // inactive is a UI state that maps to 'draft' in the database
-        else if (status === 'inactive') {
-          dbStatus = 'draft';
+        // Show success message based on status
+        const messages = {
+          'approved': 'Product has been approved successfully',
+          'pending': 'Product has been set to pending review',
+          'rejected': 'Product has been rejected',
+          'draft': 'Product has been returned to draft status'
+        };
+        
+        // Display success message if we have one for this status
+        if (messages[status]) {
+          alert(messages[status]);
         }
         
-        await axios.put(`/api/admin/products/${id}/status`, { status: dbStatus });
+        // Refresh the products list and close the dropdown
         getProducts(pagination.value.current_page);
         activeActionMenu.value = null;
       } catch (error) {

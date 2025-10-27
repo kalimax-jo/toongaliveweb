@@ -5,12 +5,30 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\AccountPaymentController;
 use App\Http\Controllers\Api\AuthController as ApiAuthController;
 
 Route::get('/', [PublicController::class, 'welcome']);
 
+// Public Category Pages
+Route::get('/categories/{slug}', [PublicController::class, 'categoryLanding']);
+Route::get('/categories/{slug}/products', [PublicController::class, 'categoryProducts']);
+Route::get('/subcategories/{slug}', [PublicController::class, 'subcategory']);
+
 // Public Reels Page
 Route::get('/reels', [PublicController::class, 'reels']);
+
+// Simple session cart routes
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/buy-now', [CartController::class, 'buyNow'])->name('cart.buy');
+Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
+
+// Checkout flow
+Route::post('/checkout/start', [CheckoutController::class, 'start'])->name('checkout.start');
+Route::get('/checkout', [CheckoutController::class, 'index'])->middleware('auth')->name('checkout.index');
 
 Route::get('/vue', function () {
     return view('welcome-vue');
@@ -110,6 +128,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/account', function () {
         return view('user.dashboard');
     })->name('user.account');
+
+    // Account payment methods
+    Route::post('/account/payment-methods/save', [AccountPaymentController::class, 'save'])->name('account.payment.save');
+    Route::post('/account/payment-methods/{id}/default', [AccountPaymentController::class, 'setDefault'])->name('account.payment.default');
+    Route::delete('/account/payment-methods/{id}', [AccountPaymentController::class, 'destroy'])->name('account.payment.delete');
 });
 
 Route::prefix('accountant')->group(function () {
@@ -169,6 +192,10 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     Route::get('/admin/products/{id}/edit', function ($id) {
         return view('admin.products.edit-vue', ['id' => $id]);
     })->name('admin.products.edit');
+
+    Route::get('/admin/products/approval', function () {
+        return view('admin.products.approval');
+    })->name('admin.products.approval');
 
     // Category dedicated pages (create / edit)
     Route::get('/admin/categories/create', function () {
@@ -364,4 +391,3 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
 Route::get('/categories/{any?}', function () {
     return view('spa');
 })->where('any', '.*');
-
