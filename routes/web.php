@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\MoMoTestController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\PublicController;
@@ -29,6 +30,8 @@ Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear')
 // Checkout flow
 Route::post('/checkout/start', [CheckoutController::class, 'start'])->name('checkout.start');
 Route::get('/checkout', [CheckoutController::class, 'index'])->middleware('auth')->name('checkout.index');
+Route::post('/checkout/pay', [CheckoutController::class, 'pay'])->middleware('auth')->name('checkout.pay');
+Route::get('/checkout/payments/{payment}', [CheckoutController::class, 'paymentStatus'])->middleware('auth')->name('checkout.payment-status');
 
 Route::get('/vue', function () {
     return view('welcome-vue');
@@ -129,10 +132,44 @@ Route::middleware(['auth'])->group(function () {
         return view('user.dashboard');
     })->name('user.account');
 
+    // User Orders page: redirect to account tab (dashboard will render orders inline)
+    Route::get('/orders', function () {
+        return redirect('/account?tab=orders');
+    })->name('orders.index');
+
+    // Redirect miles and saved-reels to account tabs so dashboard renders them inline
+    Route::get('/miles', function () {
+        return redirect('/account?tab=miles');
+    })->name('miles.index');
+
+    Route::get('/saved-reels', function () {
+        return redirect('/account?tab=saved-reels');
+    })->name('saved.reels');
+
+    // Redirect deliveries to dashboard tab
+    Route::get('/deliveries', function () {
+        return redirect('/account?tab=deliveries');
+    })->name('deliveries.index');
+
     // Account payment methods
-    Route::post('/account/payment-methods/save', [AccountPaymentController::class, 'save'])->name('account.payment.save');
+    Route::get('/account/payment-methods', [AccountPaymentController::class, 'index'])->name('account.payment.index');
+    Route::post('/account/payment-methods', [AccountPaymentController::class, 'save'])->name('account.payment.save');
     Route::post('/account/payment-methods/{id}/default', [AccountPaymentController::class, 'setDefault'])->name('account.payment.default');
     Route::delete('/account/payment-methods/{id}', [AccountPaymentController::class, 'destroy'])->name('account.payment.delete');
+
+    // Address management (handled inline by dashboard tabs)
+    Route::post('/account/address', [\App\Http\Controllers\UserAddressController::class, 'store'])->name('account.address.store');
+    Route::put('/account/address/{id}', [\App\Http\Controllers\UserAddressController::class, 'update'])->name('account.address.update');
+    Route::delete('/account/address/{id}', [\App\Http\Controllers\UserAddressController::class, 'destroy'])->name('account.address.delete');
+    Route::post('/account/address/{id}/default', [\App\Http\Controllers\UserAddressController::class, 'setDefault'])->name('account.address.default');
+
+    // Preserve legacy direct address route by redirecting to dashboard address tab
+    Route::get('/account/address', function () {
+        return redirect('/account?tab=address');
+    })->name('account.address');
+
+    // Account password update (from dashboard reset tab)
+    Route::post('/account/password', [\App\Http\Controllers\AccountPasswordController::class, 'update'])->name('account.password.update');
 });
 
 Route::prefix('accountant')->group(function () {
@@ -184,7 +221,15 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     Route::get('/admin/products', function () {
         return view('admin.products.management-vue');
     })->name('admin.products');
-    
+
+    Route::get('/admin/tools/momo-test', [MoMoTestController::class, 'index'])->name('admin.momo-test');
+    Route::post('/admin/tools/momo-test/token', [MoMoTestController::class, 'token'])->name('admin.momo-test.token');
+    Route::post('/admin/tools/momo-test/request', [MoMoTestController::class, 'requestToPay'])->name('admin.momo-test.request');
+    Route::post('/admin/tools/momo-test/status', [MoMoTestController::class, 'requestStatus'])->name('admin.momo-test.status');
+
+    Route::get('/admin/tools/momo-simulator', [\App\Http\Controllers\Admin\PaymentSimulatorController::class, 'index'])->name('admin.momo-simulator');
+    Route::post('/admin/tools/momo-simulator', [\App\Http\Controllers\Admin\PaymentSimulatorController::class, 'simulate'])->name('admin.momo-simulator.run');
+
     Route::get('/admin/products/create', function () {
         return view('admin.products.create-vue');
     })->name('admin.products.create');

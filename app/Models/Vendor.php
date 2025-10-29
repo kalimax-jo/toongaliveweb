@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Models\UserMomoAccount;
+
 
 class Vendor extends Model
 {
@@ -118,5 +120,36 @@ class Vendor extends Model
     public function isPending(): bool
     {
         return $this->status === 'pending';
+    }
+
+    public function preferredMomoMsisdn(): ?string
+    {
+        $user = $this->user;
+
+        if ($user) {
+            $account = UserMomoAccount::where('user_id', $user->id)
+                ->orderByDesc('is_default')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($account && !empty($account->phone)) {
+                return preg_replace('/\D+/', '', $account->phone);
+            }
+        }
+
+        if (!empty($this->phone)) {
+            return preg_replace('/\D+/', '', $this->phone);
+        }
+
+        if ($user && !empty($user->phone)) {
+            return preg_replace('/\D+/', '', $user->phone);
+        }
+
+        return null;
+    }
+
+    public function hasMomoPayoutDetails(): bool
+    {
+        return $this->preferredMomoMsisdn() !== null;
     }
 }

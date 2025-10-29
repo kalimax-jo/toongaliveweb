@@ -523,6 +523,26 @@ class SettingsController extends Controller
                 'description' => 'Accept cash on delivery payments',
                 'is_public' => true
             ],
+            // Which payment methods are enabled by default for users (array of types)
+            [
+                'key' => 'enabled_payment_methods',
+                'value' => json_encode(['momo','bank','card']),
+                'type' => 'json',
+                'category' => 'payments',
+                'label' => 'Enabled Payment Methods',
+                'description' => 'List of payment method types enabled by default for users',
+                'is_public' => true
+            ],
+            // Default payment method type for new users (optional)
+            [
+                'key' => 'default_user_payment_method',
+                'value' => 'momo',
+                'type' => 'string',
+                'category' => 'payments',
+                'label' => 'Default User Payment Method',
+                'description' => 'Payment method type assigned by default to new users',
+                'is_public' => false
+            ],
             [
                 'key' => 'minimum_order_amount',
                 'value' => '1000',
