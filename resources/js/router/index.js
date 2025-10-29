@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 
 const routes = [
   // Auth Routes
+  { path: '/account', name: 'Account', component: () => import('../pages/Account.vue') },
+  { path: '/account/payment-methods', name: 'Account.PaymentMethods', component: () => import('../pages/PaymentMethods.vue') },
   { path: '/login', name: 'Login', component: () => import('../pages/Auth/Login.vue') },
   { path: '/register', name: 'Register', component: () => import('../pages/Auth/Register.vue') },
   { path: '/profile', name: 'Profile', component: () => import('../pages/Auth/Profile.vue') },

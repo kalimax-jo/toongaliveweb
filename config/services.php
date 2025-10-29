@@ -42,4 +42,26 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URL', env('APP_URL') . '/auth/google/callback'),
     ],
 
+    'momo' => [
+        'environment' => env('MOMO_ENVIRONMENT', 'sandbox'),
+        'target_environment' => env('MOMO_TARGET_ENVIRONMENT', 'sandbox'),
+        'currency' => env('MOMO_CURRENCY', 'EUR'),
+        'callback_url' => env('MOMO_CALLBACK_URL'),
+        'simulate_success' => filter_var(env('MOMO_SIMULATE_SUCCESS', false), FILTER_VALIDATE_BOOLEAN),
+        'collection' => [
+            'primary_key' => env('MOMO_COLLECTION_PRIMARY_KEY'),
+            'user_id' => env('MOMO_COLLECTION_USER_ID'),
+            'api_key' => env('MOMO_COLLECTION_API_KEY'),
+            'auth' => env('MOMO_COLLECTION_AUTH'),
+            'base_url' => rtrim(env('MOMO_COLLECTION_BASE_URL', ''), '/'),
+        ],
+        'disbursement' => [
+            'primary_key' => env('MOMO_DISBURSEMENT_PRIMARY_KEY'),
+            'user_id' => env('MOMO_DISBURSEMENT_USER_ID'),
+            'api_key' => env('MOMO_DISBURSEMENT_API_KEY'),
+            'auth' => env('MOMO_DISBURSEMENT_AUTH'),
+            'base_url' => rtrim(env('MOMO_DISBURSEMENT_BASE_URL', ''), '/'),
+        ],
+    ],
+
 ];

@@ -109,6 +109,8 @@
               <th class="px-4 py-2">Category</th>
               <th class="px-4 py-2">Vendor</th>
               <th class="px-4 py-2">Price</th>
+              <th class="px-4 py-2">Commission</th>
+              <th class="px-4 py-2">Rewards</th>
               <th class="px-4 py-2">Inventory</th>
               <th class="px-4 py-2">Status</th>
               <th class="px-4 py-2">Actions</th>
@@ -154,15 +156,8 @@
                     </div>
                   </div>
                   <div>
-                    <div class="font-medium flex items-center space-x-2">
-                      <span>{{ product.name }}</span>
-                      <span v-if="product.can_have_cashback || product.cashback_percentage" class="text-xs px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded">
-                        CB
-                        <span v-if="product.cashback_percentage !== null && product.cashback_percentage !== undefined">: {{ product.cashback_percentage }}%</span>
-                      </span>
-                      <span v-if="product.can_have_miles" class="text-xs px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
-                        Miles
-                      </span>
+                    <div class="font-medium text-gray-900">
+                      {{ product.name }}
                     </div>
                     <div class="text-sm text-gray-500">SKU: {{ product.sku || 'N/A' }}</div>
                   </div>
@@ -176,6 +171,38 @@
                   <div class="text-red-500 font-medium">{{ formatPrice(product.sale_price) }}</div>
                 </div>
                 <div v-else class="font-medium">{{ formatPrice(product.price) }}</div>
+              </td>
+              <td class="px-4 py-4">
+                <div class="font-medium text-gray-900">
+                  {{ formatCommission(product) }}
+                </div>
+                <div v-if="commissionSourceLabel(product)" class="text-xs text-gray-500">
+                  {{ commissionSourceLabel(product) }}
+                </div>
+              </td>
+              <td class="px-4 py-4">
+                <div class="flex flex-wrap gap-2 items-center">
+                  <span
+                    v-if="isCashbackEnabled(product)"
+                    class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800"
+                  >
+                    <i class="fas fa-coins mr-1"></i>
+                    {{ formatCashbackPercentage(product) }}
+                  </span>
+                  <span
+                    v-if="hasMilesEnabled(product)"
+                    class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                  >
+                    <i class="fas fa-location-arrow mr-1"></i>
+                    Miles
+                  </span>
+                  <span
+                    v-if="!isCashbackEnabled(product) && !hasMilesEnabled(product)"
+                    class="text-sm text-gray-500"
+                  >
+                    None
+                  </span>
+                </div>
               </td>
               <td class="px-4 py-4">
                 <span 
@@ -688,7 +715,116 @@ export default {
     };
     
     const formatPrice = (price) => {
-      return `RWF ${price.toLocaleString()}`;
+      const numeric = Number(price ?? 0);
+      if (Number.isNaN(numeric)) {
+        return 'RWF —';
+      }
+
+      return `RWF ${numeric.toLocaleString(undefined, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      })}`;
+    };
+
+    const getCommissionRate = (product) => {
+      if (!product) return null;
+      if (product.effective_commission_rate !== undefined && product.effective_commission_rate !== null) {
+        return Number(product.effective_commission_rate);
+      }
+      if (product.commission_rate !== undefined && product.commission_rate !== null) {
+        return Number(product.commission_rate);
+      }
+      if (product.vendor && product.vendor.commission_rate !== undefined && product.vendor.commission_rate !== null) {
+        return Number(product.vendor.commission_rate);
+      }
+      return null;
+    };
+
+    const formatCommission = (product) => {
+      const rate = getCommissionRate(product);
+      if (rate === null || Number.isNaN(rate)) {
+        return '—';
+      }
+
+      const precision = Number.isInteger(rate) ? 0 : 2;
+      return `${rate.toFixed(precision)}%`;
+    };
+
+    const commissionSourceLabel = (product) => {
+      if (!product) {
+        return '';
+      }
+
+      const source = product.commission_source;
+      if (source === 'product') {
+        return 'Product specific rate';
+      }
+      if (source === 'vendor') {
+        return 'Vendor default rate';
+      }
+      if (source === 'default') {
+        return 'Platform default rate';
+      }
+
+      if (product.commission_rate !== undefined && product.commission_rate !== null) {
+        return 'Product specific rate';
+      }
+      if (product.vendor && product.vendor.commission_rate !== undefined && product.vendor.commission_rate !== null) {
+        return 'Vendor default rate';
+      }
+      return '';
+    };
+
+    const isCashbackEnabled = (product) => {
+      if (!product) {
+        return false;
+      }
+
+      if (product.cashback_enabled !== undefined) {
+        return Boolean(product.cashback_enabled);
+      }
+
+      const percentage = Number(product.cashback_percentage ?? 0);
+      return Boolean(product.can_have_cashback) && percentage > 0;
+    };
+
+    const hasMilesEnabled = (product) => {
+      if (!product) {
+        return false;
+      }
+
+      if (product.miles_enabled !== undefined) {
+        return Boolean(product.miles_enabled);
+      }
+
+      return Boolean(product.can_have_miles);
+    };
+
+    const getCashbackPercentage = (product) => {
+      if (!product) {
+        return 0;
+      }
+
+      if (product.effective_cashback_percentage !== undefined && product.effective_cashback_percentage !== null) {
+        return Number(product.effective_cashback_percentage);
+      }
+
+      if (product.cashback_percentage !== undefined && product.cashback_percentage !== null) {
+        return Number(product.cashback_percentage);
+      }
+
+      return 0;
+    };
+
+    const formatCashbackPercentage = (product) => {
+      const value = getCashbackPercentage(product);
+
+      if (Number.isNaN(value)) {
+        return '0%';
+      }
+
+      const precision = Number.isInteger(value) ? 0 : 2;
+      return `${value.toFixed(precision)}%`;
     };
     
     // Map status from database to display string
@@ -788,10 +924,14 @@ export default {
       applyBulkAction,
       changePage,
       formatPrice,
+      formatCommission,
+      commissionSourceLabel,
+      formatCashbackPercentage,
+      isCashbackEnabled,
+      hasMilesEnabled,
       confirmAction,
       handlePageChange,
-      addNewProduct
-      ,
+      addNewProduct,
       getProductThumbnail
     };
   }
