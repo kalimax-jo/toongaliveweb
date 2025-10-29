@@ -12,6 +12,9 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
         // Update the ENUM column to include 'under_review'
         DB::statement("ALTER TABLE vendor_contracts MODIFY COLUMN status ENUM('pending', 'viewed', 'terms_accepted', 'signed', 'uploaded', 'under_review', 'approved', 'rejected') DEFAULT 'pending'");
     }
@@ -21,6 +24,9 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
         // Revert back to original ENUM values
         DB::statement("ALTER TABLE vendor_contracts MODIFY COLUMN status ENUM('pending', 'viewed', 'terms_accepted', 'signed', 'uploaded', 'approved', 'rejected') DEFAULT 'pending'");
     }

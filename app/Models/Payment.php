@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Schema;
 
 class Payment extends Model
 {
@@ -36,6 +37,7 @@ class Payment extends Model
     ];
 
     // Constants
+    const TYPE_ORDER = 'order';
     const TYPE_CASHBACK = 'cashback';
     const TYPE_COMMISSION = 'commission';
     const TYPE_VENDOR_SHARE = 'vendor_share';
@@ -79,6 +81,26 @@ class Payment extends Model
     public function commissionPayment(): HasOne
     {
         return $this->hasOne(CommissionPayment::class);
+    }
+
+    public function statusLogs(): HasMany
+    {
+        return $this->hasMany(PaymentStatusLog::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (self $payment) {
+            if (Schema::hasTable('payment_status_logs')) {
+                $payment->statusLogs()->create([
+                    'from_status' => null,
+                    'to_status' => $payment->status,
+                    'context' => 'created',
+                    'message' => 'Payment created',
+                    'metadata' => null,
+                ]);
+            }
+        });
     }
 
     // Scopes
@@ -141,6 +163,7 @@ class Payment extends Model
             self::TYPE_CASHBACK => ['text' => 'Cashback', 'class' => 'bg-purple-100 text-purple-800'],
             self::TYPE_COMMISSION => ['text' => 'Commission', 'class' => 'bg-blue-100 text-blue-800'],
             self::TYPE_VENDOR_SHARE => ['text' => 'Vendor Share', 'class' => 'bg-green-100 text-green-800'],
+            self::TYPE_ORDER => ['text' => 'Order Payment', 'class' => 'bg-indigo-100 text-indigo-800'],
             default => ['text' => 'Unknown', 'class' => 'bg-gray-100 text-gray-800'],
         };
     }
@@ -148,6 +171,8 @@ class Payment extends Model
     public function getRecipientNameAttribute()
     {
         switch ($this->payment_type) {
+            case self::TYPE_ORDER:
+                return $this->user ? $this->user->name : 'Unknown Customer';
             case self::TYPE_CASHBACK:
                 return $this->user ? $this->user->name : 'Unknown User';
             case self::TYPE_VENDOR_SHARE:
@@ -179,26 +204,32 @@ class Payment extends Model
 
     public function markAsProcessing()
     {
+        $previous = $this->status;
         $this->update([
             'status' => self::STATUS_PROCESSING,
             'processed_at' => now()
         ]);
+        $this->logStatusChange($previous, self::STATUS_PROCESSING, 'markAsProcessing');
     }
 
-    public function markAsCompleted()
+    public function markAsCompleted(?string $message = null, array $metadata = [])
     {
+        $previous = $this->status;
         $this->update([
             'status' => self::STATUS_COMPLETED,
             'completed_at' => now()
         ]);
+        $this->logStatusChange($previous, self::STATUS_COMPLETED, 'markAsCompleted', $message, $metadata);
     }
 
-    public function markAsFailed($reason = null)
+    public function markAsFailed($reason = null, array $metadata = [])
     {
+        $previous = $this->status;
         $this->update([
             'status' => self::STATUS_FAILED,
             'failure_reason' => $reason
         ]);
+        $this->logStatusChange($previous, self::STATUS_FAILED, 'markAsFailed', $reason, $metadata);
     }
 
     public function canBeProcessed()
@@ -218,6 +249,7 @@ class Payment extends Model
             self::TYPE_CASHBACK => 'Client Cashback',
             self::TYPE_COMMISSION => 'Toonga Commission',
             self::TYPE_VENDOR_SHARE => 'Vendor Share',
+            self::TYPE_ORDER => 'Customer Order Payment',
         ];
     }
 
@@ -239,5 +271,20 @@ class Payment extends Model
             self::METHOD_BANK_TRANSFER => 'Bank Transfer',
             self::METHOD_CASH => 'Cash',
         ];
+    }
+
+    protected function logStatusChange(?string $from, string $to, ?string $context = null, ?string $message = null, array $metadata = []): void
+    {
+        if (!Schema::hasTable('payment_status_logs')) {
+            return;
+        }
+
+        $this->statusLogs()->create([
+            'from_status' => $from,
+            'to_status' => $to,
+            'context' => $context,
+            'message' => $message,
+            'metadata' => empty($metadata) ? null : $metadata,
+        ]);
     }
 }

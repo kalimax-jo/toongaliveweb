@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\PaymentController as MoMoPaymentController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\VendorController;
@@ -42,6 +43,15 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/orders/{order}/pay', [MoMoPaymentController::class, 'initiate']);
+    Route::get('/payments/{payment}/status', [MoMoPaymentController::class, 'status']);
+    Route::post('/admin/payments/{payment}/vendor-payout', [MoMoPaymentController::class, 'triggerVendorPayout'])
+        ->middleware('ensure.admin');
+});
+
+Route::post('/momo/callback', [MoMoPaymentController::class, 'callback']);
 
 // Admin API endpoints
 Route::prefix('admin')->group(function() {

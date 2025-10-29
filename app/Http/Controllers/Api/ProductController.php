@@ -11,6 +11,7 @@ use App\Models\Attribute;
 use App\Models\AttributeOption;
 use App\Models\ProductAttributeValue;
 use App\Models\CategoryAttribute;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Schema;
@@ -76,9 +77,12 @@ class ProductController extends Controller
             if ($perPage <= 0) { $perPage = 20; }
             $products = $query->orderBy('created_at', 'desc')->paginate($perPage);
 
-            // Ensure each returned product has a featured_image value for the frontend list
+            $defaultCommissionRate = (float) Setting::get('default_commission_rate', 0);
+            $defaultCashbackPercentage = (float) Setting::get('default_cashback_percentage', 0);
+
+            // Ensure each returned product has a featured_image value and computed reward fields for the admin list
             try {
-                $products->getCollection()->transform(function ($product) {
+                $products->getCollection()->transform(function ($product) use ($defaultCommissionRate, $defaultCashbackPercentage) {
                     // Use safe lookups: prefer featured_image, otherwise use the first image path if available
                     $set = !empty($product->featured_image) ? $product->featured_image : null;
 
@@ -97,6 +101,41 @@ class ProductController extends Controller
                             $product->featured_image = ltrim($set, '/');
                         }
                     }
+
+                    // Compute effective commission rate with sensible fallbacks
+                    $commissionSource = 'default';
+                    $effectiveCommission = $defaultCommissionRate;
+
+                    if ($product->commission_rate !== null) {
+                        $effectiveCommission = (float) $product->commission_rate;
+                        $commissionSource = 'product';
+                    } elseif ($product->vendor && $product->vendor->commission_rate !== null) {
+                        $effectiveCommission = (float) $product->vendor->commission_rate;
+                        $commissionSource = 'vendor';
+                    }
+
+                    $product->effective_commission_rate = $effectiveCommission;
+                    $product->commission_source = $commissionSource;
+
+                    // Compute cashback flags/percentage
+                    $cashbackEnabled = (bool) $product->can_have_cashback;
+                    $effectiveCashback = 0.0;
+
+                    if ($cashbackEnabled) {
+                        $calculated = $product->cashback_percentage !== null
+                            ? (float) $product->cashback_percentage
+                            : $defaultCashbackPercentage;
+
+                        if ($calculated > 0) {
+                            $effectiveCashback = $calculated;
+                        } else {
+                            $cashbackEnabled = false;
+                        }
+                    }
+
+                    $product->cashback_enabled = $cashbackEnabled;
+                    $product->effective_cashback_percentage = $cashbackEnabled ? $effectiveCashback : 0.0;
+                    $product->miles_enabled = (bool) $product->can_have_miles;
 
                     return $product;
                 });
