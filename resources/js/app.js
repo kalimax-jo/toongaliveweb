@@ -83,6 +83,7 @@ import PublicLayout from './layouts/PublicLayout.vue';
 import ReelsLayout from './layouts/ReelsLayout.vue';
 import ReelsPage from './pages/Categories/Nightlife/ReelsPage.vue';
 import ReelVideo from './pages/Categories/Nightlife/components/ReelVideo.vue';
+import ProductCardLux from './components/ProductCardLux.vue';
 
 const app = createApp({});
 
@@ -133,6 +134,7 @@ app.component('public-layout', PublicLayout);
 app.component('reels-layout', ReelsLayout);
 app.component('reels-page', ReelsPage);
 app.component('reel-video', ReelVideo);
+app.component('product-card-lux', ProductCardLux);
 
 // Check if #app element exists and if it's empty (auth pages)
 const appElement = document.getElementById('app');
@@ -162,4 +164,46 @@ document.addEventListener('DOMContentLoaded', () => {
     formApp.component('category-form', CategoryForm)
     formApp.mount('#category-form-root')
 })
+
+// Mount products grid if present (progressive enhancement on Blade page)
+document.addEventListener('DOMContentLoaded', () => {
+    const root = document.getElementById('products-vue-root');
+    if (!root) return;
+
+    const initialProducts = (window.__PRODUCTS__ || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        price: Number(p.price ?? p.amount ?? 0),
+        featured_image_url: p.featured_image_url || p.image || null,
+        can_have_miles: p.can_have_miles ?? false,
+        miles_reward: p.miles_reward ?? 0,
+        brand: p.brand || p.vendor_name || undefined,
+        status: p.status || ''
+    }));
+
+    const cartAddUrl = window.__CART_ADD_URL__ || '/cart/add';
+    const cartBuyUrl = window.__CART_BUY_URL__ || '/cart/buy';
+    const activeDiscount = Number(window.__ACTIVE_DISCOUNT__ || 0);
+
+    const GridApp = createApp({
+        components: { ProductCardLux },
+        data() {
+            return { products: initialProducts, cartAddUrl, cartBuyUrl, activeDiscount };
+        },
+        template: `
+            <div class="grid grid-cols-5 gap-4">
+                <product-card-lux
+                  v-for="(p, idx) in products"
+                  :key="p.id"
+                  :product="p"
+                  :index="idx"
+                  :active-discount="activeDiscount"
+                  :cart-add-url="cartAddUrl"
+                  :cart-buy-url="cartBuyUrl"
+                />
+            </div>
+        `
+    });
+    GridApp.mount('#products-vue-root');
+});
 

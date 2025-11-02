@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Toonga — Marketplace</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome for phone UI icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root{
       /* base */
-      --bg: #000000;                     /* pure black baseline */
+      --bg: #000000;
       --bg-deep: #030305;
       --glass: rgba(255,255,255,0.03);
 
       /* accents */
       --accent: #f3b93a;
       --accent-strong: #fbbf24;
+      --accent-glow: rgba(243,185,58,0.3);
       --muted: #8b93a0;
       --muted-2: #aeb6bd;
       --focus-color: rgba(243,185,58,0.14);
@@ -32,8 +35,7 @@
     }
 
     *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
-    /* solid dark background only */
-    html,body{height:100%;margin:0;background:var(--bg);color:#e8eef1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;}
+    html,body{height:100%;margin:0;background:#000;color:#e8eef1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;}
     body{padding-top:var(--header-h);transition:background .25s var(--ease);overflow-x:hidden}
 
     a{color:inherit;text-decoration:none}
@@ -48,197 +50,625 @@
     @media(min-width:1024px){ .lg-flex{display:flex} }
     @media(min-width:640px){ :root{ --header-h:56px } }
 
-    /* Header (copied/adapted from sample) */
+    /* ===================== ARTISTIC HEADER ===================== */
     header.site-header{
-      position:fixed;top:0;left:0;right:0;z-index:70;width:100%;
-      transition:background .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease), transform .2s var(--ease);
-      background: linear-gradient(180deg, rgba(6,6,6,0.6), rgba(6,6,6,0.45));
-      border-bottom:1px solid rgba(255,255,255,0.02);
-      backdrop-filter: blur(8px) saturate(110%);
-      -webkit-backdrop-filter: blur(8px) saturate(110%);
+      position:fixed;
+      top:0;
+      left:0;
+      right:0;
+      z-index:70;
+      width:100%;
+      height:var(--header-h);
+      transition:all .35s var(--ease);
+      background: linear-gradient(135deg, rgba(10,10,10,0.85) 0%, rgba(20,15,10,0.9) 50%, rgba(15,10,5,0.85) 100%);
+      border-bottom:2px solid transparent;
+      backdrop-filter: blur(20px) saturate(120%);
+      -webkit-backdrop-filter: blur(20px) saturate(120%);
+      overflow:visible;
     }
+    
+    /* Animated gradient border */
+    header.site-header::before {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: -100%;
+      width: 300%;
+      height: 2px;
+      background: linear-gradient(90deg, 
+        transparent 0%, 
+        var(--accent) 25%, 
+        var(--accent-strong) 50%, 
+        var(--accent) 75%, 
+        transparent 100%);
+      animation: borderFlow 8s linear infinite;
+      opacity: 0.6;
+      z-index: 1;
+    }
+    
+    @keyframes borderFlow {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+    
+    /* Glowing orbs in header background */
+    header.site-header::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 20%;
+      width: 150px;
+      height: 150px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      border-radius: 50%;
+      animation: orbFloat 15s ease-in-out infinite;
+      pointer-events: none;
+      filter: blur(40px);
+      opacity: 0.3;
+      transform: translateY(-50%);
+      z-index: 0;
+    }
+    
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, -50%) scale(1); }
+      33% { transform: translate(30px, calc(-50% + 10px)) scale(1.1); }
+      66% { transform: translate(-20px, calc(-50% - 5px)) scale(0.9); }
+    }
+    
     header.site-header.scrolled{
-      background: linear-gradient(180deg, rgba(6,6,6,0.85), rgba(3,3,3,0.88));
-      box-shadow: var(--shadow-strong);
+      background: linear-gradient(135deg, rgba(5,5,5,0.98) 0%, rgba(15,10,8,0.98) 50%, rgba(10,8,5,0.98) 100%);
+      box-shadow: 0 10px 40px rgba(243,185,58,0.1), 0 20px 60px rgba(0,0,0,0.9);
+      border-bottom-color: rgba(243,185,58,0.2);
     }
-    .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;height:48px}
-    @media(min-width:640px){ .header-inner{height:56px} }
+    
+    .header-inner{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:8px 0;
+      height:100%;
+      position:relative;
+      z-index:2;
+    }
 
+    /* Artistic logo with glow effect */
     .logo-wrap{
-      display:flex;align-items:center;gap:10px;padding:6px;border-radius:10px;
-      transition:transform .25s var(--ease);
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:6px;
+      border-radius:12px;
+      transition:transform .35s var(--ease), filter .35s var(--ease);
+      position:relative;
+      z-index:2;
     }
-    .logo-wrap:hover{ transform:translateY(-2px) }
+    
+    .logo-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      background: radial-gradient(circle at center, var(--accent-glow), transparent);
+      border-radius: 14px;
+      opacity: 0;
+      transition: opacity .35s var(--ease);
+      z-index: -1;
+      filter: blur(12px);
+    }
+    
+    .logo-wrap:hover {
+      transform:translateY(-2px);
+    }
+    
+    .logo-wrap:hover::before {
+      opacity: 1;
+    }
+    
     .logo-badge{
-      position:relative;padding:6px;border-radius:10px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      border: 1px solid rgba(255,255,255,0.04);
-      box-shadow: 0 4px 14px rgba(0,0,0,0.6);
-      display:flex;align-items:center;justify-content:center;
-      width:36px;height:36px;
+      position:relative;
+      padding:8px;
+      border-radius:12px;
+      background: linear-gradient(135deg, rgba(243,185,58,0.1), rgba(251,191,36,0.05));
+      border: 1px solid rgba(243,185,58,0.3);
+      box-shadow: 
+        0 4px 14px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.1),
+        0 0 20px rgba(243,185,58,0.1);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      width:36px;
+      height:36px;
+      animation: logoGlow 3s ease-in-out infinite;
     }
-    .logo-badge img{display:block;width:24px;height:24px;border-radius:6px;object-fit:cover;filter:brightness(.97);}
-    .logo-dot{position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:#10b981;border-radius:999px;box-shadow:0 3px 8px rgba(16,185,129,0.18);animation:dotPulse 2000ms infinite;}
-    @keyframes dotPulse{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+    
+    @keyframes logoGlow {
+      0%, 100% { box-shadow: 0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1); }
+      50% { box-shadow: 0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 30px rgba(243,185,58,0.3); }
+    }
+    
+    .logo-badge img{
+      display:block;
+      width:20px;
+      height:20px;
+      border-radius:6px;
+      object-fit:cover;
+      filter:brightness(1.1) drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+    }
+    
+    .logo-dot{
+      position:absolute;
+      top:-3px;
+      right:-3px;
+      width:10px;
+      height:10px;
+      background:#10b981;
+      border-radius:999px;
+      box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);
+      animation:dotPulse 2000ms infinite;
+      z-index: 10;
+    }
+    
+    @keyframes dotPulse{
+      0%{transform:scale(1); box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);}
+      50%{transform:scale(1.2); box-shadow:0 0 0 3px rgba(0,0,0,0.8), 0 0 20px rgba(16,185,129,0.8);}
+      100%{transform:scale(1); box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);}
+    }
 
     .logo-text{display:none}
     @media(min-width:480px){ .logo-text{display:block} }
-    .logo-title{font-size:14px;font-weight:700;line-height:1;color:#eef4f6}
-    .logo-sub{font-size:11px;opacity:.8;line-height:1.1;color:var(--muted)}
+    .logo-title{
+      font-size:15px;
+      font-weight:800;
+      line-height:1.2;
+      background: linear-gradient(135deg, #fef3c7, var(--accent-strong), #fde68a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 0.5px;
+      filter: drop-shadow(0 0 10px var(--accent-glow));
+    }
+    .logo-sub{
+      font-size:11px;
+      opacity:.7;
+      line-height:1.3;
+      color:var(--muted-2);
+      font-weight:500;
+      letter-spacing: 0.3px;
+    }
 
     .spacer{flex:1;min-width:8px}
 
-    .header-actions{display:flex;align-items:center;gap:8px}
-
-    /* uniform header buttons */
-    .hbtn{
-      display:inline-flex;align-items:center;justify-content:center;gap:8px;
-      min-height:36px;height:36px;padding:0 12px;border-radius:10px;
-      border:1px solid rgba(255,255,255,0.04);
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      color:#e6eef0;cursor:pointer;
-      transition:transform .18s var(--ease), box-shadow .18s var(--ease), background .18s var(--ease);
-      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
-      -webkit-tap-highlight-color: transparent;
-      font-weight:500;font-size:13px;
+    .header-actions{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      position:relative;
+      z-index:2;
     }
-    .hbtn:hover{ transform: translateY(-3px); box-shadow: 0 14px 36px rgba(0,0,0,0.55); background: rgba(255,255,255,0.04); }
-    .hbtn:active{ transform: translateY(-1px); }
-    .hbtn .icon{width:18px;height:18px;display:inline-block;flex:0 0 auto;opacity:.95}
-    .divider{width:1px;height:14px;background:rgba(255,255,255,0.06);margin:0 6px}
+
+    /* Enhanced artistic buttons */
+    .hbtn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      min-height:36px;
+      height:36px;
+      padding:0 14px;
+      border-radius:11px;
+      border:1px solid rgba(243,185,58,0.15);
+      background: linear-gradient(135deg, rgba(30,30,30,0.6), rgba(20,20,20,0.8));
+      color:#e6eef0;
+      cursor:pointer;
+      transition:all .25s var(--ease);
+      box-shadow: 
+        0 4px 12px rgba(0,0,0,0.5),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      -webkit-tap-highlight-color: transparent;
+      font-weight:500;
+      font-size:13px;
+      position:relative;
+      overflow:hidden;
+    }
+    
+    /* Button hover glow effect */
+    .hbtn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--accent-glow), transparent);
+      opacity: 0;
+      transition: opacity .25s var(--ease);
+      border-radius: 11px;
+      z-index: 0;
+    }
+    
+    .hbtn > * {
+      position: relative;
+      z-index: 1;
+    }
+    
+    .hbtn:hover {
+      transform: translateY(-3px);
+      box-shadow: 
+        0 8px 24px rgba(0,0,0,0.6),
+        0 0 30px rgba(243,185,58,0.2),
+        inset 0 1px 0 rgba(255,255,255,0.1);
+      background: linear-gradient(135deg, rgba(40,35,30,0.8), rgba(30,25,20,0.9));
+      border-color: rgba(243,185,58,0.4);
+    }
+    
+    .hbtn:hover::before {
+      opacity: 0.3;
+    }
+    
+    .hbtn:active {
+      transform: translateY(-1px);
+    }
+    
+    .hbtn .icon{
+      width:18px;
+      height:18px;
+      display:inline-block;
+      flex:0 0 auto;
+      opacity:.95;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+    }
+    
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #000;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    
+    .divider{width:1px;height:14px;background:rgba(243,185,58,0.2);margin:0 6px}
 
     /* dropdown */
     .dropdown{position:relative}
     .dropdown-panel{
-      position:absolute;top:calc(100% + 8px);right:0;width:240px;border-radius:14px;overflow:hidden;
-      border:1px solid rgba(255,255,255,0.04);
-      backdrop-filter: blur(12px) saturate(110%);
-      -webkit-backdrop-filter: blur(12px) saturate(110%);
-      background: linear-gradient(180deg, rgba(8,8,8,0.95), rgba(10,10,10,0.97));
-      box-shadow: 0 28px 70px rgba(0,0,0,0.6);
+      position:absolute;
+      top:calc(100% + 10px);
+      right:0;
+      min-width:240px;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid rgba(243,185,58,0.2);
+      backdrop-filter: blur(16px) saturate(120%);
+      -webkit-backdrop-filter: blur(16px) saturate(120%);
+      background: linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));
+      box-shadow: 
+        0 20px 60px rgba(0,0,0,0.8),
+        0 0 40px rgba(243,185,58,0.1),
+        inset 0 1px 0 rgba(255,255,255,0.05);
       display:none;
       transform-origin: top right;
-      transition: opacity .18s var(--ease), transform .18s var(--ease);
-      opacity:0; transform: translateY(-6px) scale(.995);
+      transition: opacity .2s var(--ease), transform .2s var(--ease);
+      opacity:0;
+      transform: translateY(-6px) scale(.98);
+      z-index: 100;
     }
     .dropdown.open .dropdown-panel{ display:block; opacity:1; transform: translateY(0) scale(1); }
-    .dropdown-item{width:100%;display:block;text-align:left;padding:12px 14px;color:#e9eef0;background:transparent;border:none;cursor:pointer;font-size:14px}
-    .dropdown-item:hover{ background: rgba(255,255,255,0.02); transform: translateX(4px); }
-    .dropdown-head{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.03); color:#eef4f6}
+    
+    .dropdown-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .dropdown-item{
+      width:100%;
+      display:block;
+      text-align:left;
+      padding:12px 16px;
+      color:#e9eef0;
+      background:transparent;
+      border:none;
+      cursor:pointer;
+      font-size:14px;
+      transition:all .2s var(--ease);
+      position:relative;
+    }
+    .dropdown-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+      opacity: 0;
+      transition: opacity .2s var(--ease);
+    }
+    .dropdown-item:hover {
+      background: rgba(243,185,58,0.08);
+      transform: translateX(4px);
+      color: var(--accent-strong);
+    }
+    .dropdown-item:hover::before {
+      opacity: 1;
+    }
+    .dropdown-head{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(243,185,58,0.15);
+      color:#eef4f6;
+      background: linear-gradient(180deg, rgba(243,185,58,0.05), transparent);
+    }
+    .dropdown-head-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
     .dropdown-muted{color:var(--muted);font-size:13px;margin-top:4px}
 
-    /* hero: no decorative color on background — hide orbs/overlay so bg stays dark */
+    /* hero */
     .hero{
       position:relative;
       min-height:calc(100vh - var(--header-h));
-      display:flex;align-items:center;justify-content:center;
-      text-align:center;padding:0 0 18px 0;overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:0 0 18px 0;
+      overflow:hidden;
+      background: radial-gradient(ellipse at top, rgba(243,185,58,0.03) 0%, transparent 50%),
+                  radial-gradient(ellipse at bottom right, rgba(243,185,58,0.02) 0%, transparent 60%),
+                  #000;
     }
+    
     .hero__bg{position:absolute;inset:0;pointer-events:none;}
-    /* hide orbs and overlay to ensure background remains purely dark */
     .orb, .hero__overlay{display:none !important;}
 
-    .hero-content{
-      position:relative;z-index:2;
-      max-width:920px;margin:0 auto;
-      padding:12px 16px 6px;
-    }
+    .hero-content{position:relative;z-index:2;padding:12px 16px 6px}
+
+    /* Bottom-anchored categories row inside hero */
+    .hero-categories{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:3;width:min(1100px, calc(100% - 40px))}
+    .hero-categories .avatar-track{justify-content:center;margin:0}
+
+    /* Two-column layout inside hero */
+    .hero-layout{display:flex;align-items:center;gap:20px;margin-top:-110px}
+    .hero-left{flex:0 0 auto;width:min(28vw, 420px);height:min(60vh, 520px);display:flex;align-items:center;justify-content:center;margin-right:30px}
+    .hero-right{flex:1;min-width:280px;text-align:left}
+
     .eyebrow{
-      letter-spacing:0.2em;color:var(--muted);
-      font-weight:600;font-size:11px;margin-bottom:6px;
+      letter-spacing:0.25em;
+      color:var(--accent);
+      font-weight:700;
+      font-size:11px;
+      margin-bottom:10px;
+      text-transform:uppercase;
+      text-shadow: 0 0 20px var(--accent-glow);
+      animation: eyebrowPulse 4s ease-in-out infinite;
     }
+    
+    @keyframes eyebrowPulse {
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 1; }
+    }
+    
     h1{
-      margin:0 0 6px 0;font-weight:300;
-      font-size:clamp(28px,5.8vw,56px);line-height:1.02;color:#f7fafb;text-shadow: 0 2px 20px rgba(0,0,0,0.6)
+      margin:0 0 16px 0;
+      font-weight:300;
+      font-size:clamp(32px,5.8vw,62px);
+      line-height:1.05;
+      color:#f7fafb;
+      text-shadow: 0 4px 30px rgba(0,0,0,0.8), 0 0 40px rgba(243,185,58,0.1);
+      letter-spacing: -0.02em;
     }
+    
     .highlight{
-      color:var(--accent);font-weight:600;
+      color:var(--accent);
+      font-weight:700;
+      background: linear-gradient(135deg, #fef3c7, var(--accent-strong), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 30px var(--accent-glow));
+      animation: highlightShimmer 3s ease-in-out infinite;
     }
+    
+    @keyframes highlightShimmer {
+      0%, 100% { filter: drop-shadow(0 0 20px var(--accent-glow)); }
+      50% { filter: drop-shadow(0 0 40px var(--accent-glow)); }
+    }
+    
     .lead{
-      margin:0;color:var(--muted-2);
-      font-size:clamp(14px,2.2vw,17px);line-height:1.6;
+      margin:0;
+      color:var(--muted-2);
+      font-size:clamp(15px,2.2vw,18px);
+      line-height:1.7;
+      font-weight:400;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
     }
 
-    /* Categories avatars kept from your original but colors adjusted slightly */
+    /* Enhanced avatar track with artistic styling */
     .avatar-track{
-      display:flex;gap:14px;justify-content:center;
-      flex-wrap:wrap;overflow:hidden;
-      padding:6px 2px;margin-top:50px;
+      display:flex;
+      gap:16px;
+      justify-content:flex-start;
+      flex-wrap:wrap;
+      overflow:hidden;
+      padding:10px 2px;
+      margin-top:32px;
     }
-
+    
     .avatar-item{
-      display:flex;flex-direction:column;
-      align-items:center;gap:8px;
-      width:112px;text-align:center;
-      transition:transform var(--trans);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:10px;
+      width:112px;
+      text-align:center;
+      transition:transform .35s var(--ease);
+      position:relative;
     }
-    .avatar-item:hover{transform:translateY(-4px)}
+    
+    .avatar-item::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      background: radial-gradient(circle, var(--accent-glow), transparent);
+      opacity: 0;
+      transition: opacity .35s var(--ease);
+      border-radius: 50%;
+      filter: blur(20px);
+      z-index: -1;
+    }
+    
+    .avatar-item:hover {
+      transform:translateY(-8px);
+    }
+    
+    .avatar-item:hover::before {
+      opacity: 1;
+    }
+    
     .ring{
-      position:relative;width:112px;height:112px;
-      border-radius:50%;display:flex;
-      align-items:center;justify-content:center;
+      position:relative;
+      width:112px;
+      height:112px;
+      border-radius:50%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
     }
+    
     .ring::before{
-      content:"";position:absolute;inset:0;
+      content:"";
+      position:absolute;
+      inset:0;
       border-radius:50%;
-      background:linear-gradient(135deg,var(--accent),#bf7f16);
-      opacity:0.95;filter:blur(6px);
+      background:linear-gradient(135deg, var(--accent), #bf7f16, var(--accent-strong));
+      opacity:0.95;
+      filter:blur(8px);
+      animation: ringRotate 6s linear infinite;
     }
+    
+    @keyframes ringRotate {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
     .inner{
-      position:relative;width:96px;height:96px;
+      position:relative;
+      width:96px;
+      height:96px;
       border-radius:50%;
-      background:linear-gradient(135deg,#fde68a,#fbbf24);
-      display:flex;align-items:center;justify-content:center;
-      box-shadow:0 12px 30px rgba(0,0,0,0.35);
+      background:linear-gradient(135deg,#fde68a,#fbbf24,#f59e0b);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:
+        0 12px 30px rgba(0,0,0,0.5),
+        inset 0 2px 4px rgba(255,255,255,0.3),
+        0 0 40px rgba(243,185,58,0.2);
       overflow:hidden;
     }
+    
     .inner img{
-      max-width:76%;max-height:76%;
+      max-width:76%;
+      max-height:76%;
       object-fit:contain;
       filter:drop-shadow(0 6px 12px rgba(0,0,0,0.45));
     }
+    
     .avatar-item span{
-      font-size:14px;color:#e9eef8;
+      font-size:14px;
+      color:#e9eef8;
+      font-weight:500;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
     }
 
-    /* Responsive adjustments */
-    @media (max-width:768px){
-      :root{--header-h:56px}
-      .header-inner{padding:0 14px}
-      .logo-sub{display:none}
-      .hbtn{padding:8px;border-radius:9px}
-      .hbtn span:not(.badge){display:none}
-      .avatar-item{width:96px}
-      .ring{width:96px;height:96px}
-      .inner{width:80px;height:80px}
-      .avatar-item span{font-size:13px}
-      .hero-content{padding:12px}
+    @media (max-width:1024px){
+      .hero-layout{flex-direction:column;gap:28px}
+      .hero-left{width:min(64vw, 450px);height:min(48vh, 520px)}
+      .hero-right{text-align:center}
+      .avatar-track{justify-content:center}
     }
 
-    @media (max-width:480px){
-      .header-actions{gap:6px}
-      .avatar-track{gap:12px}
-      .avatar-item{width:90px}
-      .ring{width:90px;height:90px}
-      .inner{width:74px;height:74px}
+    /* ===================== Phone stack styles ===================== */
+    .phone{
+      position:absolute;
+      width:340px;
+      height:690px;
+      background:linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      border-radius:50px;
+      padding:14px;
+      box-shadow:
+        0 40px 80px rgba(0,0,0,0.8),
+        0 20px 40px rgba(0,0,0,0.6), 
+        inset 0 1px 2px rgba(255,255,255,0.1);
+      transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
+      cursor:pointer;
+      transform-style:preserve-3d;
+    }
+    
+    .phone2{
+      position:absolute;
+      width:340px;
+      height:690px;
+      background:transparent;
+      border-radius:38px;
+      padding:0;
+      box-shadow:0 40px 80px rgba(0,0,0,0.8),0 20px 40px rgba(0,0,0,0.6);
+      transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
+      cursor:pointer;
+      transform-style:preserve-3d;
+    }
+    
+    .phone-showcase{position:relative;width:1100px;height:700px;transform-style:preserve-3d}
+
+    .phone-1{top:50%;left:0px;transform:translateY(-50%) perspective(2000px) rotateY(35deg) rotateX(0deg) scale(0.95);z-index:1}
+    .phone-2{top:50%;left:240px;transform:translateY(-50%) perspective(2000px) rotateY(28deg) rotateX(0deg) scale(0.98);z-index:2}
+    .phone-3{top:50%;left:500px;transform:translateY(-50%) perspective(2000px) rotateY(20deg) rotateX(0deg) scale(1);z-index:3}
+    .phone-4{top:50%;left:780px;transform:translateY(-50%) perspective(2000px) rotateY(12deg) rotateX(0deg) scale(1.02);z-index:4}
+
+    .phone:hover, .phone2:hover{
+      transform:translateY(-50%) perspective(1800px) rotateY(0deg) rotateX(0deg) translateZ(100px) scale(1.1);
+      box-shadow:
+        0 80px 160px rgba(255,165,0,0.6),
+        0 40px 80px rgba(0,0,0,0.8),
+        0 0 60px rgba(255,165,0,0.3);
+      z-index:150 !important;
     }
 
-    /* Utilities */
-    .muted{color:var(--muted)}
-    .muted-2{color:var(--muted-2)}
+    .phone-screen{width:100%;height:100%;background:#000;border-radius:38px;overflow:hidden;position:relative;box-shadow:inset 0 0 10px rgba(0,0,0,0.5)}
+    .dynamic-island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:120px;height:35px;background:#000;border-radius:25px;z-index:100;display:flex;align-items:center;justify-content:space-around;padding:0 15px;box-shadow:0 4px 15px rgba(0,0,0,0.8)}
+    .island-dot{width:8px;height:8px;background:#FFA500;border-radius:50%;animation:islandPulse 2s infinite}
+    @keyframes islandPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+    .island-camera{width:12px;height:12px;background:#1a1a1a;border-radius:50%;border:2px solid #333}
 
-    /* reduced motion */
-    @media (prefers-reduced-motion: reduce){
-      *{transition:none!important;animation:none!important}
-    }
+    .status-bar{height:60px;background:linear-gradient(135deg,#f0b739 0%,#f0b739 100%);display:flex;align-items:center;justify-content:space-between;padding:0 25px;color:#000;font-size:13px;font-weight:700;position:relative;z-index:2}
+    .status-left,.status-right{display:flex;align-items:center;gap:10px}
+
+    .screen-content{height:calc(100% - 60px);overflow:hidden;background:#000;position:relative}
+    .screen-bg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:0}
+
+    .bottom-nav{position:absolute;bottom:0;left:0;right:0;background:#f0b939;display:flex;justify-content:space-around;padding:12px 0 18px;box-shadow:0 -5px 20px rgba(0,0,0,0.3);z-index:2}
+    .nav-item{display:flex;flex-direction:column;align-items:center;color:rgba(0,0,0,0.6);font-size:10px;font-weight:700;transition:all .3s ease;cursor:pointer}
+    .nav-item i{font-size:18px;margin-bottom:4px}
+    .nav-item.active{color:#000}
+    .nav-item.active i{transform:scale(1.15)}
+
+    /* Wrapper to scale all layered phones as a group */
+    .phones-wrap{transform-origin:center center}
+
+    @media (max-width:500px){.phone,.phone2{max-width:100%}}
   </style>
 </head>
 <body>
-  <header id="site-header" class="site-header" role="banner" style="background:rgba(6,6,6,0.6)">
+  <header id="site-header" class="site-header" role="banner">
     <div class="container header-inner">
       <a class="logo-wrap" href="/categories/beverage" title="Toonga — Save While Spending">
         <div class="logo-badge">
-          <img src="/image/logo.png" alt="Toonga logo" width="24" height="24" style="display:block;width:24px;height:24px;border-radius:6px;object-fit:cover">
+          <img src="/image/logo.png" alt="Toonga logo" width="24" height="24">
           <span class="logo-dot" aria-hidden="true"></span>
         </div>
         <div class="logo-text">
@@ -325,18 +755,127 @@
       </div>
 
       <div class="container hero-content">
-        <div class="eyebrow">SAVE WHILE SPENDING</div>
-        <h1>Elevate your <span class="highlight">moments</span></h1>
-        <p class="lead muted-2">
-          Toonga is your gateway to an elevated lifestyle filled with flavor, rhythm, and connection.
-        </p>
+        <div class="hero-layout">
+          <!-- Left: layered phones -->
+          <div class="hero-left">
+            <div class="phones-wrap">
+              <div class="phone-showcase">
+                <!-- Phone 1 (framed) -->
+                <div class="phone phone-1">
+                  <div class="phone-screen">
+                    <div class="dynamic-island">
+                      <div class="island-dot"></div>
+                      <div class="island-camera"></div>
+                    </div>
+                    <div class="status-bar">
+                      <div class="status-left"><i class="fas fa-arrow-left"></i><span>Night Life</span></div>
+                      <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
+                    </div>
+                    <div class="screen-content">
+                      <img class="screen-bg" src="/image/Layer 1.png" alt="Layer 1">
+                      <div class="bottom-nav">
+                        <div class="nav-item active"><i class="fas fa-home"></i><span>Home</span></div>
+                        <div class="nav-item"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <div class="nav-item"><i class="fas fa-star"></i><span>Premium</span></div>
+                        <div class="nav-item"><i class="fas fa-user"></i><span>Profile</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-        <div id="cat-avatars" class="avatar-track" aria-live="polite"></div>
+                <!-- Phone 2 (frameless) -->
+                <div class="phone2 phone-2">
+                  <div class="phone-screen">
+                    <div class="dynamic-island">
+                      <div class="island-dot"></div>
+                      <div class="island-camera"></div>
+                    </div>
+                    <div class="status-bar">
+                      <div class="status-left"><i class="fas fa-arrow-left"></i><span>Beverages</span></div>
+                      <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
+                    </div>
+                    <div class="screen-content">
+                      <img class="screen-bg" src="/image/Layer 2.png" alt="Layer 2">
+                      <div class="bottom-nav">
+                        <div class="nav-item"><i class="fas fa-home"></i><span>Home</span></div>
+                        <div class="nav-item active"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <div class="nav-item"><i class="fas fa-star"></i><span>Premium</span></div>
+                        <div class="nav-item"><i class="fas fa-user"></i><span>Profile</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Phone 3 (frameless) -->
+                <div class="phone2 phone-3">
+                  <div class="phone-screen">
+                    <div class="dynamic-island">
+                      <div class="island-dot"></div>
+                      <div class="island-camera"></div>
+                    </div>
+                    <div class="status-bar">
+                      <div class="status-left"><i class="fas fa-arrow-left"></i><span>Travel</span></div>
+                      <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
+                    </div>
+                    <div class="screen-content">
+                      <img class="screen-bg" src="/image/Layer 3.png" alt="Layer 3">
+                      <div class="bottom-nav">
+                        <div class="nav-item"><i class="fas fa-home"></i><span>Home</span></div>
+                        <div class="nav-item"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <div class="nav-item active"><i class="fas fa-star"></i><span>Premium</span></div>
+                        <div class="nav-item"><i class="fas fa-user"></i><span>Profile</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Phone 4 (frameless) -->
+                <div class="phone2 phone-4">
+                  <div class="phone-screen">
+                    <div class="dynamic-island">
+                      <div class="island-dot"></div>
+                      <div class="island-camera"></div>
+                    </div>
+                    <div class="status-bar">
+                      <div class="status-left"><i class="fas fa-arrow-left"></i><span>Electronics</span></div>
+                      <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
+                    </div>
+                    <div class="screen-content">
+                      <img class="screen-bg" src="/image/Layer 4.png" alt="Layer 4">
+                      <div class="bottom-nav">
+                        <div class="nav-item"><i class="fas fa-home"></i><span>Home</span></div>
+                        <div class="nav-item"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <div class="nav-item"><i class="fas fa-star"></i><span>Premium</span></div>
+                        <div class="nav-item active"><i class="fas fa-user"></i><span>Profile</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: hero copy -->
+          <div class="hero-right">
+            <div class="eyebrow">SAVE WHILE SPENDING</div>
+            <h1>Elevate your <span class="highlight">moment</span></h1>
+            <p class="lead muted-2">Toonga is your gateway to an elevated lifestyle filled with flavor, rhythm, and connection.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom categories bar placed at hero bottom (green line area) -->
+      <div class="hero-categories">
+        <div class="container">
+          <div id="cat-avatars" class="avatar-track" aria-live="polite"></div>
+        </div>
       </div>
     </section>
   </main>
 
   <script>
+    // ========== Header + dropdown logic (from provided page) ==========
     (function () {
       const SCROLL_THRESHOLD = 10;
       const elHeader = document.getElementById('site-header');
@@ -427,8 +966,94 @@
         }
       }
 
+      // Store all categories and their layer assignments
+      let allCategories = [];
+      let categoryLayerMap = {}; // Maps category slug to layer number (1-4)
+
+      // Assign categories to layers dynamically
+      function assignCategoriesToLayers(cats) {
+        categoryLayerMap = {};
+        cats.forEach((cat, index) => {
+          const slug = (cat.slug || String(cat.name||'').toLowerCase().replace(/\s+/g,'-'));
+          const layerNum = (index % 4) + 1; // Distribute across layers 1-4
+          categoryLayerMap[slug] = layerNum;
+          console.log(`Assigned category "${cat.name}" (${slug}) to Layer ${layerNum}`);
+        });
+        console.log('Category to Layer Map:', categoryLayerMap);
+      }
+
+      // Update phone layers visibility based on active categories
+      function updatePhoneLayers() {
+        console.log('Updating phone layers...');
+        
+        // Get all active category slugs
+        const activeCategorySlugs = allCategories.map(c => 
+          (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'))
+        );
+        
+        // Determine which layers should be visible
+        const activeLayers = new Set();
+        activeCategorySlugs.forEach(slug => {
+          const layerNum = categoryLayerMap[slug];
+          if (layerNum) {
+            activeLayers.add(layerNum);
+            console.log(`Layer ${layerNum} activated for category: ${slug}`);
+          }
+        });
+
+        // Phone elements with their layer numbers
+        const phoneElements = [
+          { el: document.querySelector('.phone-1'), layer: 1, name: 'Layer 1' },
+          { el: document.querySelector('.phone-2'), layer: 2, name: 'Layer 2' },
+          { el: document.querySelector('.phone-3'), layer: 3, name: 'Layer 3' },
+          { el: document.querySelector('.phone-4'), layer: 4, name: 'Layer 4' }
+        ];
+
+        // Show/hide layers based on active categories
+        phoneElements.forEach(phone => {
+          if (!phone.el) return;
+
+          const isActive = activeLayers.has(phone.layer);
+          
+          if (isActive) {
+            console.log(`✓ Showing ${phone.name} (has active category)`);
+            phone.el.style.display = 'block';
+            phone.el.style.opacity = '1';
+            phone.el.style.pointerEvents = 'auto';
+            
+            // Update status bar with category name
+            const statusText = phone.el.querySelector('.status-left span');
+            if (statusText) {
+              const categoryForLayer = Object.keys(categoryLayerMap).find(
+                slug => categoryLayerMap[slug] === phone.layer
+              );
+              if (categoryForLayer) {
+                const cat = allCategories.find(c => {
+                  const slug = (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'));
+                  return slug === categoryForLayer;
+                });
+                if (cat) {
+                  statusText.textContent = cat.name;
+                  console.log(`  - ${phone.name} status bar updated to: ${cat.name}`);
+                }
+              }
+            }
+          } else {
+            console.log(`✗ Hiding ${phone.name} (no active category)`);
+            phone.el.style.opacity = '0';
+            phone.el.style.pointerEvents = 'none';
+            setTimeout(() => {
+              if (phone.el.style.opacity === '0') {
+                phone.el.style.display = 'none';
+              }
+            }, 500);
+          }
+        });
+
+        console.log(`Active layers: [${Array.from(activeLayers).sort().join(', ')}]`);
+      }
+
       function buildAvatars(cats) {
-        // Use the correct images directory and consistent filenames
         const base = '/image/';
         const known = {
           beverage: base + 'beverage.png',
@@ -441,7 +1066,6 @@
           electronics: base + 'electronics.png'
         };
 
-        // Normalize various slugs to our known keys
         function normalizeKey(k){
           const s = String(k || '').toLowerCase();
           if (s.includes('night')) return 'nightlife';
@@ -473,7 +1097,6 @@
             <span>${name}</span>
           `;
 
-          // Graceful fallback if an image is missing
           const imgEl = a.querySelector('img');
           if (imgEl) {
             imgEl.addEventListener('error', () => {
@@ -493,7 +1116,19 @@
           if (!Array.isArray(data)) throw new Error('bad-data');
           const cats = data.filter(c => c && (typeof c.is_active === 'undefined' || c.is_active)).slice(0,12);
           if (cats.length === 0) throw new Error('empty');
+          
+          // Store categories globally
+          allCategories = cats;
+          console.log('Loaded categories:', cats.map(c => c.name).join(', '));
+          
+          // Assign categories to layers
+          assignCategoriesToLayers(cats);
+          
+          // Build avatar UI
           buildAvatars(cats);
+          
+          // Update phone layers to show only active categories
+          updatePhoneLayers();
 
           if (elCatItems) {
             elCatItems.innerHTML = '';
@@ -519,6 +1154,7 @@
             });
           }
         } catch (err) {
+          console.error('Failed to load categories:', err);
           const fallback = [
             { name: 'Beverage', slug: 'beverage' },
             { name: 'Travel', slug: 'travel' },
@@ -527,7 +1163,20 @@
             { name: 'Cars', slug: 'cars' },
             { name: 'Nightlife', slug: 'nightlife' }
           ];
+          
+          // Store fallback categories
+          allCategories = fallback;
+          console.log('Using fallback categories:', fallback.map(c => c.name).join(', '));
+          
+          // Assign to layers
+          assignCategoriesToLayers(fallback);
+          
+          // Build avatars
           buildAvatars(fallback);
+          
+          // Update layers
+          updatePhoneLayers();
+          
           if (elCatItems) {
             elCatItems.innerHTML = '';
             fallback.forEach(c => {
@@ -555,6 +1204,55 @@
       setRewardsCount(0);
       loadCategories();
       onScroll();
+    })();
+
+    // ========== Phone interactions + scaling ==========
+    (function(){
+      const phones = document.querySelectorAll('.phone, .phone2');
+      phones.forEach((phone) => {
+        phone.addEventListener('mouseenter', function(){
+          if (window.innerWidth <= 1150) return;
+          this.style.zIndex = '150';
+        });
+        phone.addEventListener('mouseleave', function(){
+          if (window.innerWidth <= 1150) return;
+          this.style.zIndex = '';
+        });
+        phone.addEventListener('click', function(e) {
+          const ripple = document.createElement('div');
+          ripple.style.position = 'absolute';
+          ripple.style.borderRadius = '50%';
+          ripple.style.background = 'rgba(255, 165, 0, 0.5)';
+          ripple.style.width = '30px';
+          ripple.style.height = '30px';
+          ripple.style.left = e.offsetX + 'px';
+          ripple.style.top = e.offsetY + 'px';
+          ripple.style.transform = 'translate(-50%, -50%)';
+          ripple.style.pointerEvents = 'none';
+          ripple.style.zIndex = '1000';
+          const animation = ripple.animate([
+            { width: '30px', height: '30px', opacity: 1 },
+            { width: '400px', height: '400px', opacity: 0 }
+          ], { duration: 800, easing: 'ease-out' });
+          this.appendChild(ripple);
+          animation.onfinish = () => ripple.remove();
+        });
+      });
+
+      // Scale phones group to fit hero-left box
+      function scalePhonesGroup(){
+        const wrap = document.querySelector('.phones-wrap');
+        const container = document.querySelector('.hero-left');
+        if (!wrap || !container) return;
+        const baseW = 1000, baseH = 600;
+        const targetW = container.clientWidth || window.innerWidth * 0.25;
+        const targetH = container.clientHeight || window.innerHeight * 0.25;
+        const s = Math.min(targetW / baseW, targetH / baseH, 1);
+        wrap.style.transform = `scale(${s})`;
+      }
+      window.addEventListener('resize', scalePhonesGroup);
+      window.addEventListener('load', scalePhonesGroup);
+      scalePhonesGroup();
     })();
   </script>
 </body>

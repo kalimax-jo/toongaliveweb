@@ -15,6 +15,7 @@
         .card-hover { transition: all 0.3s; }
         .card-hover:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(0,0,0,0.12); }
     </style>
+    @stack('styles')
 </head>
 @php
     $isDarkHeader = request()->is('categories*') || request()->is('subcategories*');
@@ -68,15 +69,6 @@
     <main>
         @yield('content')
     </main>
-
-    <!-- Footer -->
-    <footer class="mt-12 bg-white border-t border-gray-200">
-        <div class="max-w-7xl mx-auto px-4 md:px-6 py-12">
-            <div class="text-center text-gray-600 text-sm">
-                &copy; {{ date('Y') }} Toonga. All rights reserved.
-            </div>
-        </div>
-    </footer>
 
     @stack('scripts')
 </body>
