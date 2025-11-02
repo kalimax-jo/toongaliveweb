@@ -735,6 +735,11 @@
           <span>Cart</span>
         </button>
 
+        <a href="/pay/toonga/form" class="hbtn" title="Pay with Toonga" aria-label="Pay with Toonga" style="border-color: rgba(243,185,58,0.45); background: linear-gradient(135deg, rgba(243,185,58,0.15), rgba(30,25,20,0.6)); font-weight:700;">
+          <img class="icon" src="/image/logo.png" alt="Toonga" width="18" height="18" style="border-radius:4px">
+          <span>Pay with Toonga</span>
+        </a>
+
         <a href="/login" class="hbtn" title="Sign In">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>

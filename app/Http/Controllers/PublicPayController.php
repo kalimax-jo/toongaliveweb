@@ -13,6 +13,13 @@ use App\Models\Setting;
 
 class PublicPayController extends Controller
 {
+    public function showForm()
+    {
+        $vendors = Vendor::orderBy('business_name')->get(['id','business_name','logo']);
+        $currency = config('services.momo.currency', 'RWF') ?? 'RWF';
+        return view('pay.toonga', compact('vendors', 'currency'));
+    }
+
     public function pay(Request $request, MilesService $miles)
     {
         if (!Auth::check()) {
@@ -98,4 +105,3 @@ class PublicPayController extends Controller
         }
     }
 }
-
