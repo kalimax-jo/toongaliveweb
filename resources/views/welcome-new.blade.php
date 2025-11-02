@@ -1265,12 +1265,12 @@
   <!-- Pay with Toonga floating button and modal -->
   <style>
     .toonga-fab{position:fixed;right:20px;bottom:22px;z-index:9999;display:inline-flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,#fbbf24,#f3b93a);color:#111;font-weight:800;border:1px solid rgba(0,0,0,.15);box-shadow:0 18px 50px rgba(0,0,0,.6), 0 0 40px rgba(243,185,58,.25)}
-    .toonga-fab .logo{width:20px;height:20px;border-radius:6px;display:block}
+    .toonga-fab .logo{width:20px;height:20px;border-radius:50%;display:block;object-fit:cover;background:#000;border:1px solid rgba(0,0,0,.25)}
     .toonga-fab:hover{transform:translateY(-2px)}
     .toonga-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10000}
     .toonga-modal.open{display:flex}
     .toonga-modal__backdrop{position:absolute;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px)}
-    .toonga-modal__card{position:relative;z-index:1;width:min(560px,calc(100% - 32px));border-radius:16px;border:1px solid rgba(243,185,58,.25);background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.01));box-shadow:0 30px 90px rgba(0,0,0,.7);padding:18px}
+    .toonga-modal__card{position:relative;z-index:1;width:min(560px,calc(100% - 32px));border-radius:16px;border:1px solid rgba(243,185,58,.25);background:#111315;box-shadow:0 30px 90px rgba(0,0,0,.7);padding:18px}
     .toonga-modal__head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
     .toonga-modal__title{font-weight:800;background:linear-gradient(135deg,#fef3c7,#f3b93a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
     .toonga-close{margin-left:auto;background:transparent;border:0;color:#e6e6e6;font-size:18px;cursor:pointer}
