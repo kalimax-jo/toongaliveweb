@@ -53,6 +53,7 @@
     /* default hidden mobile-only elements */
     .hero-categories-mobile { display: none; }
     .app-bottom-nav { display: none; }
+    .mobile-topbar { display: none; }
 
     /* ===================== ARTISTIC HEADER ===================== */
     header.site-header{
@@ -598,6 +599,12 @@
       :root { --container-w: 100%; --header-h: 56px; }
       .container { padding: 0 14px; }
       header.site-header { display:none; }
+      .mobile-topbar { display:block; position: sticky; top: 0; z-index: 65; height: 56px; background: linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(20,15,10,0.95) 50%, rgba(15,10,5,0.92) 100%); border-bottom: 1px solid rgba(243,185,58,0.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+      .mtb-inner { display:flex; align-items:center; gap:10px; height: 56px; }
+      .mtb-btn { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background: rgba(255,255,255,0.06); border:1px solid rgba(243,185,58,0.18); color:#e8eef1; }
+      .mtb-btn i { font-size: 16px; }
+      .mtb-avatar { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background: rgba(255,255,255,0.06); border:1px solid rgba(243,185,58,0.18); }
+      .mtb-initial { color:#111; background: linear-gradient(135deg, #fde68a, #fbbf24); width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; }
       body { padding-top: 0; }
       .header-inner { gap: 8px; }
       .logo-badge { width:32px; height:32px; padding:6px; }
@@ -758,6 +765,31 @@
   </style>
 </head>
 <body>
+  <!-- Compact mobile top bar: logo left, user right -->
+  <div class="mobile-topbar" role="banner">
+    <div class="container mtb-inner">
+      <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
+        <div class="logo-badge">
+          <img src="/image/logo.png" alt="Toonga logo" width="20" height="20">
+          <span class="logo-dot" aria-hidden="true"></span>
+        </div>
+        <div class="logo-text">
+          <div class="logo-title">Toonga</div>
+          <div class="logo-sub">Save While Spending</div>
+        </div>
+      </a>
+      <div class="spacer"></div>
+      @guest
+        <a href="/login" class="mtb-btn" aria-label="Account">
+          <i class="fas fa-user"></i>
+        </a>
+      @else
+        <a href="/profile" class="mtb-avatar" aria-label="Account">
+          <span class="mtb-initial">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
+        </a>
+      @endguest
+    </div>
+  </div>
   <header id="site-header" class="site-header" role="banner">
     <div class="container header-inner">
       <a class="logo-wrap" href="/categories/beverage" title="Toonga — Save While Spending">
@@ -1820,6 +1852,4 @@
   </script>
 </body>
 </html>
-
-
 
