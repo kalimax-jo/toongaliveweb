@@ -250,9 +250,7 @@
   @vite(['resources/js/public/category-featured.js'])
 </head>
 <body>
-  @include('partials.site-header')<!-- class="site-header" style="background:rgba(6,6,6,0.6)">
-    <div class="container header-inner">
-      <!-- Logo -->
+  @include('partials.site-header')
       <a href="/categories/beverage" class="logo-wrap" title="Toonga — Save While Spending">
         <div class="logo-badge" style="transition:transform .18s var(--ease)">
           <img src="/image/logo.png" alt="Toonga logo" width="20" height="20" style="display:block;width:20px;height:20px;border-radius:5px;object-fit:cover">
@@ -890,5 +888,6 @@
 
 </body>
 </html>
+
 
 
