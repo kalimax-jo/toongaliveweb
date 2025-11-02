@@ -18,8 +18,8 @@
     "file": "assets/_plugin-vue_export-helper-DlAUqK2U.js",
     "name": "_plugin-vue_export-helper"
   },
-  "_index-DSKTpBPF.js": {
-    "file": "assets/index-DSKTpBPF.js",
+  "_index-DWywiP51.js": {
+    "file": "assets/index-DWywiP51.js",
     "name": "index",
     "imports": [
       "_vue.esm-bundler-DmJEd69x.js"
@@ -50,7 +50,11 @@
     "name": "vue.esm-bundler"
   },
   "resources/css/app.css": {
+<<<<<<< HEAD
     "file": "assets/app-pb1edjCp.css",
+=======
+    "file": "assets/app-CupEixmu.css",
+>>>>>>> e875f715ef02226e687873d472b6386217ff36b2
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -58,12 +62,16 @@
     ]
   },
   "resources/js/app.js": {
+<<<<<<< HEAD
     "file": "assets/app-BoTZbJ7l.js",
+=======
+    "file": "assets/app-BwC7Dss9.js",
+>>>>>>> e875f715ef02226e687873d472b6386217ff36b2
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_index-DSKTpBPF.js",
+      "_index-DWywiP51.js",
       "_vue.esm-bundler-DmJEd69x.js",
       "__plugin-vue_export-helper-DlAUqK2U.js",
       "_VendorLayout-D82vkhvN.js",
@@ -73,16 +81,20 @@
       "resources/js/components/VendorProfile.vue"
     ],
     "css": [
+<<<<<<< HEAD
       "assets/app-LFFXoQBe.css"
+=======
+      "assets/app-BLe4_gt1.css"
+>>>>>>> e875f715ef02226e687873d472b6386217ff36b2
     ]
   },
   "resources/js/bootstrap-auth.js": {
-    "file": "assets/bootstrap-auth-DQugyZ59.js",
+    "file": "assets/bootstrap-auth-DqDfcXZT.js",
     "name": "bootstrap-auth",
     "src": "resources/js/bootstrap-auth.js",
     "isEntry": true,
     "imports": [
-      "_index-DSKTpBPF.js",
+      "_index-DWywiP51.js",
       "_vue.esm-bundler-DmJEd69x.js"
     ]
   },
@@ -108,37 +120,37 @@
     ]
   },
   "resources/js/pages/Auth/Login.vue": {
-    "file": "assets/Login-IQXjZ20P.js",
+    "file": "assets/Login-BkuX3TqI.js",
     "name": "Login",
     "src": "resources/js/pages/Auth/Login.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.esm-bundler-DmJEd69x.js",
-      "_index-DSKTpBPF.js"
+      "_index-DWywiP51.js"
     ]
   },
   "resources/js/pages/Auth/Profile.vue": {
-    "file": "assets/Profile-BNE5zsga.js",
+    "file": "assets/Profile-Dt3O2HXG.js",
     "name": "Profile",
     "src": "resources/js/pages/Auth/Profile.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.esm-bundler-DmJEd69x.js",
-      "_index-DSKTpBPF.js"
+      "_index-DWywiP51.js"
     ]
   },
   "resources/js/pages/Auth/Register.vue": {
-    "file": "assets/Register-LUrrEdjZ.js",
+    "file": "assets/Register-oW7cOzdI.js",
     "name": "Register",
     "src": "resources/js/pages/Auth/Register.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.esm-bundler-DmJEd69x.js",
-      "_index-DSKTpBPF.js"
+      "_index-DWywiP51.js"
     ]
   },
   "resources/js/pages/Categories/Beverage/BeverageLanding.vue": {
-    "file": "assets/BeverageLanding-BTKjQo6X.js",
+    "file": "assets/BeverageLanding-B_4SDxXa.js",
     "name": "BeverageLanding",
     "src": "resources/js/pages/Categories/Beverage/BeverageLanding.vue",
     "isDynamicEntry": true,
@@ -147,11 +159,11 @@
       "__plugin-vue_export-helper-DlAUqK2U.js"
     ],
     "css": [
-      "assets/BeverageLanding-RzWv2ecz.css"
+      "assets/BeverageLanding-07P80HcL.css"
     ]
   },
   "resources/js/pages/Categories/Cars/BuyPage.vue": {
-    "file": "assets/BuyPage-CZJn5jp2.js",
+    "file": "assets/BuyPage-CF5FRA9w.js",
     "name": "BuyPage",
     "src": "resources/js/pages/Categories/Cars/BuyPage.vue",
     "isDynamicEntry": true,
@@ -164,7 +176,7 @@
     ]
   },
   "resources/js/pages/Categories/Cars/CarDetails.vue": {
-    "file": "assets/CarDetails-z4lSt9Hg.js",
+    "file": "assets/CarDetails-CoKZV3od.js",
     "name": "CarDetails",
     "src": "resources/js/pages/Categories/Cars/CarDetails.vue",
     "isDynamicEntry": true,
@@ -177,7 +189,7 @@
     ]
   },
   "resources/js/pages/Categories/Cars/CarMain.vue": {
-    "file": "assets/CarMain-T279K2oD.js",
+    "file": "assets/CarMain-B-Khg7i5.js",
     "name": "CarMain",
     "src": "resources/js/pages/Categories/Cars/CarMain.vue",
     "isDynamicEntry": true,
@@ -190,7 +202,7 @@
     ]
   },
   "resources/js/pages/Categories/Cars/RentPage.vue": {
-    "file": "assets/RentPage-Do6p3YhL.js",
+    "file": "assets/RentPage-DGHyO7Vx.js",
     "name": "RentPage",
     "src": "resources/js/pages/Categories/Cars/RentPage.vue",
     "isDynamicEntry": true,
@@ -203,7 +215,7 @@
     ]
   },
   "resources/js/pages/Categories/CategoryRoot.vue": {
-    "file": "assets/CategoryRoot-Bx3HDYVZ.js",
+    "file": "assets/CategoryRoot-ZsVNNvuZ.js",
     "name": "CategoryRoot",
     "src": "resources/js/pages/Categories/CategoryRoot.vue",
     "isDynamicEntry": true,
@@ -212,11 +224,11 @@
       "__plugin-vue_export-helper-DlAUqK2U.js"
     ],
     "css": [
-      "assets/CategoryRoot-DDTVv9LG.css"
+      "assets/CategoryRoot-ByAXG-VL.css"
     ]
   },
   "resources/js/pages/Categories/Electronics/ElectronicsLanding.vue": {
-    "file": "assets/ElectronicsLanding-DKU9KqAs.js",
+    "file": "assets/ElectronicsLanding-CKg0SbXB.js",
     "name": "ElectronicsLanding",
     "src": "resources/js/pages/Categories/Electronics/ElectronicsLanding.vue",
     "isDynamicEntry": true,
@@ -225,17 +237,17 @@
       "__plugin-vue_export-helper-DlAUqK2U.js"
     ],
     "css": [
-      "assets/ElectronicsLanding-COH0FLw0.css"
+      "assets/ElectronicsLanding-xAt_m4Ty.css"
     ]
   },
   "resources/js/pages/Categories/Houses/HouseMain.vue": {
-    "file": "assets/HouseMain-D9X0_fhi.js",
+    "file": "assets/HouseMain-Cp5VzXJ2.js",
     "name": "HouseMain",
     "src": "resources/js/pages/Categories/Houses/HouseMain.vue",
     "isDynamicEntry": true,
     "imports": [
       "_vue.esm-bundler-DmJEd69x.js",
-      "_index-DSKTpBPF.js",
+      "_index-DWywiP51.js",
       "__plugin-vue_export-helper-DlAUqK2U.js"
     ],
     "css": [
@@ -243,7 +255,7 @@
     ]
   },
   "resources/js/pages/Categories/Houses/RentPage.vue": {
-    "file": "assets/RentPage-DPR6TiIY.js",
+    "file": "assets/RentPage-D4u-Qjcw.js",
     "name": "RentPage",
     "src": "resources/js/pages/Categories/Houses/RentPage.vue",
     "isDynamicEntry": true,
@@ -256,7 +268,7 @@
     ]
   },
   "resources/js/pages/Categories/Travel/FlightDetails.vue": {
-    "file": "assets/FlightDetails-DBUmRUNf.js",
+    "file": "assets/FlightDetails-DTc6IaF_.js",
     "name": "FlightDetails",
     "src": "resources/js/pages/Categories/Travel/FlightDetails.vue",
     "isDynamicEntry": true,
@@ -269,7 +281,7 @@
     ]
   },
   "resources/js/pages/Categories/Travel/FlightsPage.vue": {
-    "file": "assets/FlightsPage-CzRsEVCP.js",
+    "file": "assets/FlightsPage-DZ8NQDTc.js",
     "name": "FlightsPage",
     "src": "resources/js/pages/Categories/Travel/FlightsPage.vue",
     "isDynamicEntry": true,
@@ -282,7 +294,7 @@
     ]
   },
   "resources/js/pages/Categories/Travel/HotelDetails.vue": {
-    "file": "assets/HotelDetails-C_YI39S5.js",
+    "file": "assets/HotelDetails-Dr8RENNd.js",
     "name": "HotelDetails",
     "src": "resources/js/pages/Categories/Travel/HotelDetails.vue",
     "isDynamicEntry": true,
@@ -295,7 +307,7 @@
     ]
   },
   "resources/js/pages/Categories/Travel/HotelsPage.vue": {
-    "file": "assets/HotelsPage-BZdU-6WS.js",
+    "file": "assets/HotelsPage-Mc33YMC2.js",
     "name": "HotelsPage",
     "src": "resources/js/pages/Categories/Travel/HotelsPage.vue",
     "isDynamicEntry": true,

@@ -608,6 +608,10 @@
       transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
       cursor:pointer;
       transform-style:preserve-3d;
+      will-change: transform, opacity; /* smoother GPU-accelerated anims */
+      display:none;            /* hidden until categories load */
+      opacity:0;               /* no flash on first paint */
+      pointer-events:none;
     }
     
     .phone2{
@@ -621,9 +625,14 @@
       transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
       cursor:pointer;
       transform-style:preserve-3d;
+      will-change: transform, opacity; /* smoother GPU-accelerated anims */
+      display:none;            /* hidden until categories load */
+      opacity:0;               /* no flash on first paint */
+      pointer-events:none;
     }
     
-    .phone-showcase{position:relative;width:1100px;height:700px;transform-style:preserve-3d}
+    .phone-showcase{position:relative;width:1100px;height:700px;transform-style:preserve-3d;opacity:0;transform:translateY(10px) scale(.985);transition:opacity .45s var(--ease), transform .45s var(--ease)}
+    .phones-wrap.loaded .phone-showcase{opacity:1;transform:none}
 
     .phone-1{top:50%;left:0px;transform:translateY(-50%) perspective(2000px) rotateY(35deg) rotateX(0deg) scale(0.95);z-index:1}
     .phone-2{top:50%;left:240px;transform:translateY(-50%) perspective(2000px) rotateY(28deg) rotateX(0deg) scale(0.98);z-index:2}
@@ -735,13 +744,40 @@
           <span>Cart</span>
         </button>
 
-        <a href="/login" class="hbtn" title="Sign In">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="12" cy="7" r="4" stroke-width="2"/>
-          </svg>
-          <span style="font-size:13px">Sign In</span>
+        <a href="#" id="toongaOpenNav" class="hbtn" title="Pay with Toonga" aria-label="Pay with Toonga" style="border-color: rgba(243,185,58,0.45); background: linear-gradient(135deg, rgba(243,185,58,0.15), rgba(30,25,20,0.6)); font-weight:700;">
+          <img class="icon" src="/image/logo.png" alt="Toonga" width="18" height="18" style="border-radius:4px">
+          <span>Pay with Toonga</span>
         </a>
+
+        @guest
+          <a href="/login" class="hbtn" title="Sign In">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="7" r="4" stroke-width="2"/>
+            </svg>
+            <span style="font-size:13px">Sign In</span>
+          </a>
+        @else
+          <div id="user-dropdown" class="dropdown" data-dropdown>
+            <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
+              <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
+              <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="dropdown-panel" style="min-width:220px">
+              <div class="dropdown-head">
+                <div class="dropdown-head-title">Signed in</div>
+                <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
+              </div>
+              <div style="padding:6px">
+                <a class="dropdown-item" href="/account">My Account</a>
+                <form id="logout-form" method="POST" action="/logout">@csrf
+                  <button type="submit" class="dropdown-item">Logout</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        @endguest
       </nav>
     </div>
   </header>
@@ -888,6 +924,8 @@
       const elRewardsToggle = document.getElementById('rewards-toggle');
       const elRewardsBadge = document.getElementById('rewards-badge');
       const elRewardsClose = document.getElementById('rewards-close');
+      const elUserDropdown = document.getElementById('user-dropdown');
+      const elUserToggle = document.getElementById('user-toggle');
 
       let scrolled = false;
       let selectedCategory = 'beverage';
@@ -910,6 +948,7 @@
         if (!tgt.closest('[data-dropdown]')) {
           openDropdown(elCatDropdown, false);
           openDropdown(elRewardsDropdown, false);
+          openDropdown(elUserDropdown, false);
         }
       });
 
@@ -917,6 +956,7 @@
         if (ev.key === 'Escape') {
           openDropdown(elCatDropdown, false);
           openDropdown(elRewardsDropdown, false);
+          openDropdown(elUserDropdown, false);
         }
       });
 
@@ -941,6 +981,12 @@
       elRewardsClose?.addEventListener('click', (e) => {
         e.stopPropagation();
         openDropdown(elRewardsDropdown, false);
+      });
+
+      elUserToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !elUserDropdown.classList.contains('open');
+        openDropdown(elUserDropdown, willOpen);
       });
 
       let scrollT;
@@ -1050,6 +1096,12 @@
           }
         });
 
+        // If we have at least one active layer, fade in the whole showcase wrapper once
+        const wrap = document.querySelector('.phones-wrap');
+        if (wrap && activeLayers.size > 0) {
+          wrap.classList.add('loaded');
+        }
+
         console.log(`Active layers: [${Array.from(activeLayers).sort().join(', ')}]`);
       }
 
@@ -1115,7 +1167,8 @@
           if (!res.ok) throw new Error('network');
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error('bad-data');
-          const cats = data.filter(c => c && (typeof c.is_active === 'undefined' || c.is_active)).slice(0,12);
+          // Only display categories that are explicitly marked active
+          const cats = data.filter(c => c && c.is_active === true).slice(0,12);
           if (cats.length === 0) throw new Error('empty');
           
           // Store categories globally
@@ -1256,5 +1309,325 @@
       scalePhonesGroup();
     })();
   </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function(){
+      const form = document.getElementById('toongaPayForm');
+      if(!form) return;
+      const step1 = form.querySelector('[data-step="1"]');
+      const step2 = form.querySelector('[data-step="2"]');
+      const confirmBtn = document.getElementById('toongaConfirm');
+      const backBtn = document.getElementById('toongaBack');
+      const statusEl = document.getElementById('toongaStatus') || document.getElementById('toongaResult');
+
+      const vendorSel = document.getElementById('toongaVendor');
+      const amountInp = document.getElementById('toongaAmount');
+      const methodRadios = form.querySelectorAll('input[name="payment_method"]');
+      const msisdnWrap = document.getElementById('toongaMsisdnWrap');
+      const msisdnInp = document.getElementById('toongaMsisdn');
+      const noteInp = document.getElementById('toongaNote');
+
+      const sumVendor = document.getElementById('sumVendor');
+      const sumAmount = document.getElementById('sumAmount');
+      const sumMethod = document.getElementById('sumMethod');
+      const sumMsisdn = document.getElementById('sumMsisdn');
+      const sumMsisdnRow = document.getElementById('sumMsisdnRow');
+      const sumNote = document.getElementById('sumNote');
+
+      function currentMethod(){
+        const r = Array.from(methodRadios).find(x=>x.checked);
+        return r ? r.value : 'mobile_money';
+      }
+      function maskPhone(val){
+        const d = (val||'').replace(/\D+/g,'');
+        if(d.length <= 4) return d;
+        return '*'.repeat(d.length-4) + d.slice(-4);
+      }
+      function setStep(n){
+        step1.classList.toggle('toonga-hidden', n!==1);
+        step2.classList.toggle('toonga-hidden', n!==2);
+      }
+      methodRadios.forEach(r=> r.addEventListener('change', ()=>{
+        msisdnWrap.style.display = currentMethod()==='mobile_money' ? '' : 'none';
+      }));
+      msisdnWrap.style.display = currentMethod()==='mobile_money' ? '' : 'none';
+
+      confirmBtn?.addEventListener('click', ()=>{
+        statusEl.textContent='';
+        [vendorSel, amountInp, msisdnInp].forEach(el=> el?.classList?.remove('toonga-invalid'));
+        const vendorName = vendorSel.options[vendorSel.selectedIndex]?.text || '';
+        const amt = parseFloat((amountInp.value||'').toString());
+        const method = currentMethod();
+        let invalid = false;
+        if(!vendorSel.value){ invalid = true; vendorSel.classList.add('toonga-invalid'); vendorSel.focus(); statusEl.textContent='Please choose a vendor.'; }
+        if(!(amt>0)){ invalid = true; amountInp.classList.add('toonga-invalid'); if(!statusEl.textContent) statusEl.textContent='Enter a valid amount.'; }
+        if(method==='mobile_money'){
+          const d = (msisdnInp.value||'').replace(/\D+/g,'');
+          if(d.length < 8){ invalid = true; msisdnInp.classList.add('toonga-invalid'); if(!statusEl.textContent) statusEl.textContent='Enter your mobile number.'; }
+        }
+        if(invalid) return;
+        sumVendor.textContent = vendorName;
+        sumAmount.textContent = `${(+amt).toFixed(2)} {{ config('services.momo.currency', 'RWF') }}`;
+        sumMethod.textContent = method==='mobile_money' ? 'Mobile Money (MoMo)' : method;
+        // Show the exact mobile number the user will confirm on
+        sumMsisdn.textContent = (msisdnInp.value || '').trim();
+        sumMsisdnRow.style.display = method==='mobile_money' ? '' : 'none';
+        sumNote.textContent = (noteInp.value||'-');
+        setStep(2);
+      });
+      backBtn?.addEventListener('click', ()=>{ statusEl.textContent=''; setStep(1); });
+    });
+  </script>
+  <script>
+    // Enhance payment modal: show spinner and poll status until confirmed
+    document.addEventListener('DOMContentLoaded', function(){
+      const form = document.getElementById('toongaPayForm');
+      const statusEl = document.getElementById('toongaStatus') || document.getElementById('toongaResult');
+      const btn = form?.querySelector('button[type="submit"]');
+      const spin = btn?.querySelector('.toonga-spinner');
+      if(!form || !statusEl || !btn){ return; }
+
+      function setLoading(on){
+        if(on){ btn.setAttribute('disabled','disabled'); spin?.classList.add('spin'); }
+        else { btn.removeAttribute('disabled'); spin?.classList.remove('spin'); }
+      }
+
+      async function poll(paymentId, attempts=40, intervalMs=3000){
+        for(let i=0;i<attempts;i++){
+          try{
+            const r = await fetch(`/checkout/payments/${paymentId}`, { credentials:'same-origin', headers:{ 'Accept':'application/json' } });
+            if(r.status === 401){ setLoading(false); statusEl.textContent='Session expired. Please sign in.'; return; }
+            const j = await r.json();
+            const status = j?.payment?.status;
+            if(status === 'completed'){
+              setLoading(false);
+              statusEl.textContent = 'Payment confirmed. Thank you!';
+              statusEl.style.color = '#c7f9cc';
+              return;
+            }
+            if(status === 'failed'){
+              setLoading(false);
+              statusEl.textContent = 'Payment failed.';
+              statusEl.style.color = '#fecaca';
+              return;
+            }
+            statusEl.textContent = 'Waiting for payment confirmation...';
+            statusEl.style.color = '#fef08a';
+          }catch{}
+          await new Promise(res=>setTimeout(res, intervalMs));
+        }
+        setLoading(false);
+        statusEl.textContent = 'Timed out waiting for confirmation.';
+        statusEl.style.color = '#fecaca';
+      }
+
+      // Show spinner immediately on submit (capture phase so it reliably fires first)
+      form.addEventListener('submit', function(){
+        setLoading(true);
+        statusEl.textContent = 'Please confirm on your phone...';
+        statusEl.style.color = '#fef08a';
+      }, true);
+
+      // Intercept the response of POST /pay/toonga to start polling by payment_id
+      const _fetch = window.fetch.bind(window);
+      window.fetch = async function(input, init){
+        const res = await _fetch(input, init);
+        try{
+          const url = typeof input === 'string' ? input : input?.url || '';
+          const method = (init?.method || 'GET').toUpperCase();
+          if(method === 'POST' && url.includes('/pay/toonga')){
+            const clone = res.clone();
+            const data = await clone.json().catch(()=>null);
+            if(res.status === 202 && data?.payment_id){
+              statusEl.textContent = 'Please confirm on your phone...';
+              statusEl.style.color = '#fef08a';
+              poll(data.payment_id);
+            } else if(!res.ok){
+              setLoading(false);
+            } else {
+              setLoading(false);
+            }
+          }
+        }catch{ setLoading(false); }
+        return res;
+      }
+
+      // Submit via AJAX to stay in modal and let fetch-interceptor start polling
+      form.addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        statusEl.textContent = 'Please confirm on your phone...';
+        statusEl.style.color = '#fef08a';
+        const fd = new FormData(form);
+        try{
+          const csrf = form.querySelector('input[name="_token"]').value;
+          const res = await fetch(form.action, { method:'POST', body: fd, credentials:'same-origin', headers:{ 'X-CSRF-TOKEN': csrf, 'Accept':'application/json' } });
+          if(res.status === 401){ setLoading(false); window.location.href='/login'; return; }
+          if(!res.ok){
+            const data = await res.json().catch(()=>({}));
+            throw new Error(data.error || 'Payment failed');
+          }
+          // For 202 Accepted, the fetch interceptor will show waiting text and poll automatically.
+        }catch(err){
+          setLoading(false);
+          statusEl.textContent = 'Error: ' + err.message;
+          statusEl.style.color = '#fecaca';
+        }
+      });
+    });
+  </script>
+
+  <!-- Pay with Toonga floating button and modal -->
+  <style>
+    .toonga-fab{position:fixed;right:20px;bottom:22px;z-index:9999;display:inline-flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,#fbbf24,#f3b93a);color:#111;font-weight:800;border:1px solid rgba(0,0,0,.15);box-shadow:0 18px 50px rgba(0,0,0,.6), 0 0 40px rgba(243,185,58,.25)}
+    .toonga-fab .logo{width:20px;height:20px;border-radius:50%;display:block;object-fit:cover;background:#000;border:1px solid rgba(0,0,0,.25)}
+    .toonga-fab:hover{transform:translateY(-2px)}
+    .toonga-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10000}
+    .toonga-modal.open{display:flex}
+    .toonga-modal__backdrop{position:absolute;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px)}
+    .toonga-modal__card{position:relative;z-index:1;width:min(560px,calc(100% - 32px));border-radius:16px;border:1px solid rgba(243,185,58,.25);background:#111315;box-shadow:0 30px 90px rgba(0,0,0,.7);padding:18px}
+    .toonga-modal__head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .toonga-modal__title{font-weight:800;background:linear-gradient(135deg,#fef3c7,#f3b93a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .toonga-close{margin-left:auto;background:transparent;border:0;color:#e6e6e6;font-size:18px;cursor:pointer}
+    .toonga-field{margin-top:12px}
+    .toonga-label{display:block;font-size:13px;color:#aeb6bd;margin-bottom:6px}
+    .toonga-input,.toonga-select,.toonga-textarea{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(243,185,58,.18);background:#0c0e10;color:#e9eef2;outline:none}
+    .toonga-input:focus,.toonga-select:focus,.toonga-textarea:focus{border-color:rgba(243,185,58,.5);box-shadow:0 0 0 4px rgba(243,185,58,.12)}
+    .toonga-actions{display:flex;gap:10px;align-items:center;margin-top:14px}
+    .toonga-btn{display:inline-flex;align-items:center;gap:10px;border-radius:12px;padding:12px 16px;border:1px solid rgba(243,185,58,.25);background:linear-gradient(135deg,#fbbf24,#f3b93a);color:#111;font-weight:800;cursor:pointer}
+    .toonga-btn[disabled]{opacity:.75;cursor:wait}
+    .toonga-spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.25);border-top-color:#111;border-radius:50%;display:none}
+    @keyframes toongaSpin{to{transform:rotate(360deg)}}
+    .toonga-spinner.spin{display:inline-block;animation:toongaSpin .8s linear infinite}
+    .toonga-hidden{display:none}
+    .toonga-invalid{border-color:#ef4444 !important; box-shadow:0 0 0 3px rgba(239,68,68,0.15) !important}
+    .toonga-helper{font-size:12px;color:#9aa3ad}
+  </style>
+  <button id="toongaFab" class="toonga-fab" aria-haspopup="dialog" aria-controls="toongaPayModal">
+    <img class="logo" src="/image/logo.png" alt="Toonga" width="20" height="20" />
+    <span>Pay with Toonga</span>
+  </button>
+  <div id="toongaPayModal" class="toonga-modal" role="dialog" aria-modal="true" aria-labelledby="toongaModalTitle">
+    <div class="toonga-modal__backdrop" data-close></div>
+    <div class="toonga-modal__card">
+      <div class="toonga-modal__head">
+        <img src="/image/logo.png" alt="" width="22" height="22" style="border-radius:6px">
+        <div id="toongaModalTitle" class="toonga-modal__title">Pay with Toonga</div>
+        <button class="toonga-close" title="Close" data-close>&times;</button>
+      </div>
+      <form id="toongaPayForm" action="/pay/toonga" method="post" onsubmit="return false">
+        <input type="hidden" name="_token" value="{{ csrf_token() }}" />
+
+        <!-- Step 1: details + method -->
+        <div class="toonga-step" data-step="1">
+          <div class="toonga-field">
+            <label class="toonga-label" for="toongaVendor">Vendor</label>
+            <select id="toongaVendor" name="vendor_id" class="toonga-select" required>
+              <option value="" disabled selected>Loading vendors…</option>
+            </select>
+          </div>
+          <div class="toonga-field">
+            <label class="toonga-label" for="toongaAmount">Amount ({{ config('services.momo.currency', 'RWF') }})</label>
+            <input id="toongaAmount" class="toonga-input" type="number" min="100" step="1" name="amount" placeholder="e.g. 5000" required />
+          </div>
+          <div class="toonga-field">
+            <label class="toonga-label">Payment Method</label>
+            <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <input type="radio" name="payment_method" value="mobile_money" checked /> Mobile Money (MoMo)
+            </label>
+          </div>
+          <div class="toonga-field" id="toongaMsisdnWrap">
+            <label class="toonga-label" for="toongaMsisdn">Mobile Number (MoMo)</label>
+            <input id="toongaMsisdn" class="toonga-input" type="tel" name="msisdn" placeholder="e.g. 2507XXXXXXXX" />
+          </div>
+          <div class="toonga-field">
+            <label class="toonga-label" for="toongaNote">Note (optional)</label>
+            <textarea id="toongaNote" class="toonga-textarea" rows="3" name="note" placeholder="Add a short description"></textarea>
+          </div>
+          <div class="toonga-actions">
+            <button type="button" id="toongaConfirm" class="toonga-btn">
+              <img src="/image/logo.png" alt="" width="18" height="18" style="border-radius:4px"> Confirm
+            </button>
+            <span id="toongaResult" class="toonga-helper"></span>
+          </div>
+        </div>
+
+        <!-- Step 2: summary + pay -->
+        <div class="toonga-step toonga-hidden" data-step="2">
+          <div class="toonga-field">
+            <div class="toonga-label">Review and confirm</div>
+            <ul id="toongaSummary" style="list-style:none;padding:0;margin:8px 0;color:#e6edf2">
+              <li><strong>Vendor:</strong> <span id="sumVendor">-</span></li>
+              <li><strong>Amount:</strong> <span id="sumAmount">-</span></li>
+              <li><strong>Method:</strong> <span id="sumMethod">-</span></li>
+              <li id="sumMsisdnRow"><strong>Mobile:</strong> <span id="sumMsisdn">-</span></li>
+              <li><strong>Note:</strong> <span id="sumNote">-</span></li>
+            </ul>
+          </div>
+          <div class="toonga-actions">
+            <button type="button" id="toongaBack" class="toonga-btn" style="background:transparent;border-color:rgba(243,185,58,.25);color:#e6edf2">Back</button>
+            <button type="submit" class="toonga-btn">
+              <span class="toonga-spinner" aria-hidden="true"></span>
+              <img src="/image/logo.png" alt="" width="18" height="18" style="border-radius:4px"> Pay
+            </button>
+          </div>
+        </div>
+        <div id="toongaStatus" class="toonga-helper" style="margin-top:10px"></div>
+      </form>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const $ = (sel, root=document) => root.querySelector(sel);
+      const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+      const fab = $('#toongaFab');
+      const modal = $('#toongaPayModal');
+      const form = $('#toongaPayForm');
+      const vendorSelect = $('#toongaVendor');
+      const result = $('#toongaResult');
+      let loaded = false;
+
+      function open(){ modal.classList.add('open'); fab?.setAttribute('aria-expanded','true'); if(!loaded){ loadVendors(); } }
+      function close(){ modal.classList.remove('open'); fab?.setAttribute('aria-expanded','false'); }
+      fab?.addEventListener('click', open);
+      const openNav = document.getElementById('toongaOpenNav');
+      openNav?.addEventListener('click', (e)=>{ e.preventDefault(); open(); });
+      $$("[data-close]", modal).forEach(el=> el.addEventListener('click', close));
+      document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') close(); });
+
+      async function loadVendors(){
+        try{
+          const res = await fetch('/api/public/vendors-simple',{headers:{'Accept':'application/json'}});
+          const data = await res.json();
+          const vendors = (data && (data.vendors||data)) || [];
+          vendorSelect.innerHTML = '<option value="" disabled selected>Select a vendor</option>' +
+            vendors.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');
+          loaded = true;
+        }catch(err){
+          vendorSelect.innerHTML = '<option value="" disabled selected>Failed to load vendors</option>';
+        }
+      }
+
+      // Submit handled by spinner+poll script; avoid duplicate fetch here.
+      })();
+  </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

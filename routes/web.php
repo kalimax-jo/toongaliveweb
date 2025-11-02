@@ -29,8 +29,9 @@ Route::get('/categories/{slug}', [PublicController::class, 'categoryLanding']);
 Route::get('/categories/{slug}/products', [PublicController::class, 'categoryProducts']);
 Route::get('/subcategories/{slug}', [PublicController::class, 'subcategory']);
 
-// Simple pay-with-toonga endpoint (session web auth required)
-Route::post('/pay/toonga', [\App\Http\Controllers\PublicPayController::class, 'pay'])->middleware('auth');
+// Simple pay-with-toonga: landing form (public) + submit (auth)
+Route::get('/pay/toonga/form', [\App\Http\Controllers\PublicPayController::class, 'showForm'])->name('pay.toonga.form');
+Route::post('/pay/toonga', [\App\Http\Controllers\PublicPayController::class, 'pay'])->middleware('auth')->name('pay.toonga.submit');
 
 // Public Reels Page
 Route::get('/reels', [PublicController::class, 'reels']);

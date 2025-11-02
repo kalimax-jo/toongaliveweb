@@ -140,7 +140,11 @@ class MomoPaymentService
                 $data['simulated_from_status'] = $status;
                 $data['status'] = 'SUCCESSFUL';
             }
-            $this->completeOrderPayment($payment, $data);
+            if ($payment->order_id) {
+                $this->completeOrderPayment($payment, $data);
+            } else {
+                $this->completeDirectPayment($payment, $data);
+            }
         } elseif (in_array($status, ['FAILED', 'REJECTED'], true)) {
             $this->failOrderPayment($payment, $data['reason'] ?? 'Payment failed');
         } else {
@@ -428,6 +432,103 @@ class MomoPaymentService
                         'miles' => $milesEarned,
                         'message' => $e->getMessage(),
                     ]);
+                }
+            }
+        });
+    }
+
+    /**
+     * Complete a direct payment (no order attached):
+     * - mark main payment completed
+     * - derive commission and vendor share from vendor/default settings
+     * - create vendor_share (pending) and commission (completed) payments
+     * - credit miles to the user
+     */
+    protected function completeDirectPayment(Payment $payment, array $data): void
+    {
+        DB::transaction(function () use ($payment, $data) {
+            $vendor = $payment->vendor()->lockForUpdate()->first();
+            $user = $payment->user;
+
+            $commissionRate = (float) ($vendor?->commission_rate ?? Setting::get('default_commission_rate', 10));
+            $grossCommission = round(((float)$payment->amount) * ($commissionRate / 100), 2);
+            $vendorShare = max(0.0, round(((float)$payment->amount) - $grossCommission, 2));
+
+            // Mark main payment completed
+            $payment->markAsCompleted();
+
+            $transaction = $payment->transactions()
+                ->where('external_transaction_id', $payment->external_reference)
+                ->lockForUpdate()
+                ->first();
+            if ($transaction) {
+                $transaction->update([
+                    'status' => PaymentTransaction::STATUS_COMPLETED,
+                    'processed_at' => now(),
+                    'transaction_data' => array_merge($transaction->transaction_data ?? [], [
+                        'callback' => $data,
+                        'financialTransactionId' => $data['financialTransactionId'] ?? null,
+                    ]),
+                ]);
+            }
+
+            // Persist computed amounts on metadata for traceability
+            $existing = $payment->metadata;
+            if (!is_array($existing)) { $existing = []; }
+            $payment->update([
+                'metadata' => array_merge($existing, [
+                    'commission_amount' => $grossCommission,
+                    'commission_rate' => $commissionRate,
+                    'vendor_amount' => $vendorShare,
+                    'direct' => true,
+                ]),
+            ]);
+
+            // Create vendor share (pending) for disbursement
+            if ($vendorShare > 0 && $vendor) {
+                $vendorPayment = Payment::create([
+                    'payment_type' => Payment::TYPE_VENDOR_SHARE,
+                    'vendor_id' => $vendor->id,
+                    'amount' => $vendorShare,
+                    'currency' => $payment->currency,
+                    'status' => Payment::STATUS_PENDING,
+                    'description' => 'Vendor payout for direct payment',
+                    'metadata' => [
+                        'source_payment_id' => $payment->id,
+                        'commission_rate' => $commissionRate,
+                    ],
+                    'reference_number' => 'TMP-' . Str::uuid(),
+                ]);
+                $vendorPayment->update(['reference_number' => $vendorPayment->generateReferenceNumber()]);
+
+                ProcessVendorPayout::dispatch($vendorPayment->id)->onQueue('payments');
+            }
+
+            // Commission to Toonga (completed)
+            if ($grossCommission > 0) {
+                $commissionPayment = Payment::create([
+                    'payment_type' => Payment::TYPE_COMMISSION,
+                    'amount' => $grossCommission,
+                    'currency' => $payment->currency,
+                    'status' => Payment::STATUS_COMPLETED,
+                    'description' => 'Toonga commission for direct payment',
+                    'metadata' => [ 'source_payment_id' => $payment->id ],
+                    'reference_number' => 'TMP-' . Str::uuid(),
+                ]);
+                $commissionPayment->update(['reference_number' => $commissionPayment->generateReferenceNumber()]);
+            }
+
+            // Credit miles to the user
+            if ($user) {
+                try {
+                    $rate = (float) Setting::get('miles_conversion_rate', Setting::get('miles_to_currency_rate', 1000));
+                    $miles = $rate > 0 ? (int) floor(((float)$payment->amount) / $rate) : 0;
+                    if ($miles > 0) {
+                        $svc = app(\App\Services\MilesService::class);
+                        $svc->addMiles($user->id, $miles, 'Miles for Toonga direct payment', 'toonga_pay', $payment->id);
+                    }
+                } catch (\Throwable $e) {
+                    Log::error('miles.direct_credit_failed', ['payment_id' => $payment->id, 'message' => $e->getMessage()]);
                 }
             }
         });

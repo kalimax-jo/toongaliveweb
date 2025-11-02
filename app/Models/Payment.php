@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class Payment extends Model
 {
@@ -99,6 +100,19 @@ class Payment extends Model
 
     protected static function booted(): void
     {
+        // Ensure a unique reference number is present before insert
+        static::creating(function (self $payment) {
+            if (empty($payment->reference_number)) {
+                $prefix = match($payment->payment_type) {
+                    self::TYPE_CASHBACK => 'CB',
+                    self::TYPE_COMMISSION => 'COM',
+                    self::TYPE_VENDOR_SHARE => 'VS',
+                    default => 'PAY',
+                };
+                $payment->reference_number = $prefix . date('ymdHis') . Str::upper(Str::random(5));
+            }
+        });
+
         static::created(function (self $payment) {
             if (Schema::hasTable('payment_status_logs')) {
                 $payment->statusLogs()->create([
