@@ -42,17 +42,19 @@ class SalesPortalController extends Controller
             ->limit(10)
             ->get(['id','name','price','vendor_id','created_at']);
 
-        $recentVendors = Vendor::orderByDesc('created_at')
+        $recentVendors = Vendor::where('status', 'approved')
+            ->orderByDesc('approved_at')
             ->limit(10)
-            ->get(['id','business_name','email','phone','status','created_at']);
+            ->get(['id','business_name','email','phone','status','approved_at','created_at']);
 
         $recentOrders = Order::orderByDesc('created_at')
             ->limit(10)
             ->get(['id','order_number','total_amount','status','payment_status','created_at']);
 
-        $recentPayments = Payment::orderByDesc('created_at')
+        $recentPayments = Payment::completed()
+            ->orderByDesc('completed_at')
             ->limit(10)
-            ->get(['id','payment_type','amount','currency','status','payment_method','created_at']);
+            ->get(['id','payment_type','amount','currency','status','payment_method','completed_at']);
 
         $contracts = VendorContract::with('vendor')
             ->whereIn('status', ['signed','uploaded','approved'])
