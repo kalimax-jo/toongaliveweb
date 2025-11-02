@@ -8,7 +8,7 @@
   <!-- Font Awesome for phone UI icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-    :root{
+  :root{
       /* base */
       --bg: #000000;
       --bg-deep: #030305;
@@ -32,7 +32,7 @@
 
       --container-w: 1100px;
       --trans: 200ms var(--ease);
-    }
+  }
 
     *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
     html,body{height:100%;margin:0;background:#000;color:#e8eef1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;}
@@ -49,6 +49,10 @@
     .lg-flex{display:none}
     @media(min-width:1024px){ .lg-flex{display:flex} }
     @media(min-width:640px){ :root{ --header-h:56px } }
+
+    /* default hidden mobile-only elements */
+    .hero-categories-mobile { display: none; }
+    .app-bottom-nav { display: none; }
 
     /* ===================== ARTISTIC HEADER ===================== */
     header.site-header{
@@ -621,22 +625,31 @@
       .hero-right { text-align: center; }
       .lead { font-size: 15px; line-height: 1.6; }
 
-      /* Categories bar: horizontal scroll row */
-      .hero-categories { bottom: 12px; }
-      .avatar-track {
-        flex-wrap: nowrap;
-        overflow-x: auto;
+      /* Hide avatar row on mobile; use card slider instead */
+      .hero-categories { display: none; }
+
+      /* Card slider for categories */
+      .hero-categories-mobile { position:absolute; left:0; right:0; bottom:78px; z-index:3; }
+      .cards-track {
+        display:flex; gap:12px; overflow-x:auto; padding: 6px 2px 10px; scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
-        padding-bottom: 6px;
-        gap: 12px;
       }
-      .avatar-item { width: 88px; gap: 8px; }
-      .ring { width: 88px; height: 88px; }
-      .inner { width: 76px; height: 76px; }
-      .avatar-item span { font-size: 12px; }
+      .cards-track::-webkit-scrollbar { height: 0; }
+      .cat-card { scroll-snap-align: center; display:block; min-width: calc(100vw - 64px); max-width: 520px; margin: 0 auto; background: rgba(255,255,255,0.02); border: 1px solid rgba(243,185,58,0.16); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); overflow: hidden; }
+      .cat-card .card-img { width: 100%; height: 160px; object-fit: cover; display:block; }
+      .cat-card .card-body { padding: 10px 12px; display:flex; align-items:center; justify-content:space-between; }
+      .cat-card .card-title { font-size: 16px; font-weight: 700; color: #f7fafb; }
+      .cat-card .card-cta { font-size: 12px; color: #111; background: linear-gradient(135deg, #fde68a, #fbbf24); padding: 6px 10px; border-radius: 999px; font-weight: 700; }
 
       /* Make dropdowns and sheets more tappable */
       .hbtn { min-height: 36px; }
+
+      /* Space for bottom app nav */
+      body { padding-bottom: 76px; }
+      .app-bottom-nav { display:flex; position:fixed; left:0; right:0; bottom:0; height: 64px; background: rgba(10,10,10,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(243,185,58,0.18); z-index: 60; }
+      .app-bottom-nav .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8eef1; text-decoration:none; font-size:11px; gap:4px; }
+      .app-bottom-nav .bn-item .ico { width:22px; height:22px; display:block; }
+      .app-bottom-nav .bn-item.active, .app-bottom-nav .bn-item:focus { color: #fbbf24; }
     }
 
     @media (max-width: 380px) {
@@ -965,8 +978,46 @@
           <div id="cat-avatars" class="avatar-track" aria-live="polite"></div>
         </div>
       </div>
+
+      <!-- Mobile card slider for categories -->
+      <div class="hero-categories-mobile">
+        <div class="container">
+          <div id="cat-cards" class="cards-track" aria-live="polite"></div>
+        </div>
+      </div>
     </section>
   </main>
+  
+  <!-- Bottom app navigation (mobile) -->
+  <nav class="app-bottom-nav" role="navigation" aria-label="App Navigation">
+    <a href="/" class="bn-item" data-nav="home" aria-label="Home">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="/categories/beverage" class="bn-item" data-nav="categories" aria-label="Categories">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 8v-8h8v8h-8z"/></svg>
+      <span>Categories</span>
+    </a>
+    <a href="/reels" class="bn-item" data-nav="reels" aria-label="Reels">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      <span>Reels</span>
+    </a>
+    <a href="{{ route('cart.index') }}" class="bn-item" data-nav="cart" aria-label="Cart">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14h9.66c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0018.89 5H6.21l-.94-2H2v2h2l3.6 7.59-1.35 2.44A2 2 0 006 17h12v-2H7.42a.25.25 0 01-.25-.25c0-.04.01-.08.03-.11L7.17 14z"/></svg>
+      <span>Cart</span>
+    </a>
+    @guest
+      <a href="/login" class="bn-item" data-nav="account" aria-label="Account">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
+        <span>Account</span>
+      </a>
+    @else
+      <a href="/profile" class="bn-item" data-nav="account" aria-label="Account">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
+        <span>Account</span>
+      </a>
+    @endguest
+  </nav>
 
   <script>
     // ========== Header + dropdown logic (from provided page) ==========
@@ -984,6 +1035,7 @@
       const elRewardsClose = document.getElementById('rewards-close');
       const elUserDropdown = document.getElementById('user-dropdown');
       const elUserToggle = document.getElementById('user-toggle');
+      const elCatCards = document.getElementById('cat-cards');
 
       let scrolled = false;
       let selectedCategory = 'beverage';
@@ -1219,6 +1271,53 @@
         });
       }
 
+      function buildCards(cats) {
+        if (!elCatCards) return;
+        elCatCards.innerHTML = '';
+        const base = '/image/';
+        const known = {
+          beverage: base + 'beverage.png',
+          travel: base + 'travel.png',
+          cars: base + 'cars.png',
+          houses: base + 'house.png',
+          housing: base + 'house.png',
+          nightlife: base + 'night.png',
+          'night-life': base + 'night.png',
+          electronics: base + 'electronics.png'
+        };
+        function normalizeKey(k){
+          const s = String(k || '').toLowerCase();
+          if (s.includes('night')) return 'nightlife';
+          if (s.includes('house') || s.includes('home')) return 'houses';
+          if (s.includes('car') || s.includes('auto')) return 'cars';
+          if (s.includes('travel') || s.includes('tour') || s.includes('trip')) return 'travel';
+          if (s.includes('electro') || s.includes('gadget') || s.includes('tech')) return 'electronics';
+          if (s.includes('bever') || s.includes('drink') || s.includes('wine') || s.includes('spirit')) return 'beverage';
+          return s;
+        }
+        cats.forEach(c => {
+          const name = (c.name || '').trim();
+          if (!name) return;
+          const rawKey = (c.slug || name).toLowerCase().replace(/\s+/g,'-');
+          const key = normalizeKey(rawKey);
+          const img = known[key] || known['beverage'];
+          const href = (key === 'nightlife') ? '/reels' : ('/categories/' + rawKey);
+          const a = document.createElement('a');
+          a.className = 'cat-card';
+          a.href = href;
+          a.innerHTML = `
+            <img class="card-img" src="${img}" alt="${name}">
+            <div class="card-body">
+              <div class="card-title">${name}</div>
+              <div class="card-cta">Explore</div>
+            </div>
+          `;
+          const imgEl = a.querySelector('img');
+          imgEl?.addEventListener('error', () => { imgEl.src = known['beverage']; }, { once: true });
+          elCatCards.appendChild(a);
+        });
+      }
+
       async function loadCategories() {
         try {
           const res = await fetch('/api/categories', { headers: { Accept: 'application/json' }});
@@ -1236,8 +1335,9 @@
           // Assign categories to layers
           assignCategoriesToLayers(cats);
           
-          // Build avatar UI
+          // Build avatar UI (desktop) and card slider (mobile)
           buildAvatars(cats);
+          buildCards(cats);
           
           // Update phone layers to show only active categories
           updatePhoneLayers();
@@ -1283,8 +1383,9 @@
           // Assign to layers
           assignCategoriesToLayers(fallback);
           
-          // Build avatars
+          // Build avatars and cards
           buildAvatars(fallback);
+          buildCards(fallback);
           
           // Update layers
           updatePhoneLayers();
@@ -1669,12 +1770,6 @@
   </script>
 </body>
 </html>
-
-
-
-
-
-
 
 
 
