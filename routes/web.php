@@ -144,6 +144,11 @@ Route::prefix('sales')->group(function () {
         Route::get('/orders', function () { return view('sales.dashboard'); })->name('sales.orders');
         Route::get('/payments', function () { return view('sales.dashboard'); })->name('sales.payments');
         Route::get('/contracts', function () { return view('sales.dashboard'); })->name('sales.contracts');
+
+        // Sales: download signed contract (approved only)
+        Route::get('/contracts/{id}/download', [\App\Http\Controllers\ContractController::class, 'downloadSignedContractForSales'])
+            ->where('id','[0-9]+')
+            ->name('sales.contracts.download');
     });
 });
 

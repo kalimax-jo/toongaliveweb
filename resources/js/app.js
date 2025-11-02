@@ -1,4 +1,4 @@
-import './bootstrap';
+﻿import './bootstrap';
 import './bootstrap-welcome';
 import { createApp, h } from 'vue';
 import axios from 'axios';
@@ -82,6 +82,7 @@ import VendorOrders from './components/VendorOrders.vue';
 // Sales Portal components
 import SalesLayout from './components/sales/SalesLayout.vue';
 import SalesDashboard from './components/sales/SalesDashboard.vue';
+import SalesVendorsList from './components/sales/SalesVendorsList.vue';
 
 // Public Pages
 import PublicLayout from './layouts/PublicLayout.vue';
@@ -132,7 +133,8 @@ app.component('subcategory-management', SubcategoryManagement);
 app.component('attribute-management', AttributeManagement);
 app.component('vendor-dashboard', VendorDashboard);
 app.component('user-dashboard', UserDashboard);
-app.component('vendor-orders', VendorOrders);
+
+app.component('sales-vendors-list', SalesVendorsList);
 app.component('sales-layout', SalesLayout);
 app.component('sales-dashboard', SalesDashboard);
 app.component('vendor-profile', (await import('./components/VendorProfile.vue')).default);
@@ -171,3 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formApp.component('category-form', CategoryForm)
     formApp.mount('#category-form-root')
 })
+
+
+
+

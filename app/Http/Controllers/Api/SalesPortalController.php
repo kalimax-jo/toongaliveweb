@@ -130,10 +130,65 @@ class SalesPortalController extends Controller
     public function vendors(Request $request)
     {
         $query = Vendor::query();
-        if ($request->has('status') && $request->status !== '') {
-            $query->where('status', $request->status);
+
+        // Vendor status filter
+        $status = strtolower(trim((string) $request->get('status', '')));
+        if ($status !== '' && $status !== 'all') {
+            $query->where('status', $status);
         }
-        $vendors = $query->orderByDesc('created_at')->paginate((int) $request->get('per_page', 20));
+
+        // Contract status filter (latest contract status)
+        $contractStatus = strtolower(trim((string) $request->get('contract_status', '')));
+        if ($contractStatus !== '' && $contractStatus !== 'all') {
+            if ($contractStatus === 'none') {
+                $query->doesntHave('contracts');
+            } else {
+                // Vendors that have at least one contract with the given status
+                $query->whereHas('contracts', function ($q) use ($contractStatus) {
+                    $q->where('status', $contractStatus);
+                });
+            }
+        }
+
+        // Eager-load latest contract for quick display
+        $query->with(['contracts' => function ($q) {
+            $q->orderByDesc('contract_signed_at')
+              ->orderByDesc('contract_uploaded_at')
+              ->orderByDesc('contract_approved_at')
+              ->orderByDesc('id')
+              ->limit(1);
+        }]);
+
+        $perPage = max(1, (int) $request->get('per_page', 20));
+        $vendors = $query->orderByDesc('created_at')->paginate($perPage);
+
+        // Map a simple contract_status attribute for the first (latest) contract
+        $vendors->getCollection()->transform(function ($v) {
+            $contracts = method_exists($v, 'getRelation') ? ($v->getRelation('contracts') ?? collect()) : collect();
+            $latest = $contracts->first();
+            $v->contract_status = $latest->status ?? null;
+            $v->contract_signed_at = $latest->contract_signed_at ?? null;
+            $v->contract_approved_at = $latest->contract_approved_at ?? null;
+            $v->latest_contract_id = $latest->id ?? null;
+            // Provide a download URL for approved contracts (Sales route)
+            if (!empty($latest) && strtolower((string) ($latest->status ?? '')) === 'approved') {
+                $v->contract_download_url = url('/sales/contracts/'.$latest->id.'/download');
+            } else {
+                $v->contract_download_url = null;
+            }
+            // Provide a view URL for the latest contract if a token exists
+            if (!empty($latest) && !empty($latest->contract_token)) {
+                try { $v->contract_view_url = route('contract.show', $latest->contract_token); }
+                catch (\Throwable $e) { $v->contract_view_url = url('/contract/'.$latest->contract_token); }
+            } else {
+                $v->contract_view_url = null;
+            }
+            if (method_exists($v, 'unsetRelation')) {
+                $v->unsetRelation('contracts');
+            }
+            return $v;
+        });
+
         return response()->json(['vendors' => $vendors]);
     }
 

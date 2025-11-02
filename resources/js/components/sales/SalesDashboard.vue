@@ -45,7 +45,7 @@
         <div class="p-4">
           <div v-if="recent.vendors.length === 0" class="text-gray-500 text-sm">No approved vendors yet.</div>
           <ul>
-            <li v-for="v in recent.vendors" :key="v.id" class="py-2 border-b last:border-0">
+            <li v-for="v in (recent?.vendors || [])" :key="v?.id || Math.random()" class="py-2 border-b last:border-0">
               <div class="flex justify-between"><span>{{ v.business_name }}</span><span class="text-gray-600 uppercase">{{ v.status }}</span></div>
             </li>
           </ul>
@@ -56,7 +56,7 @@
         <div class="p-4">
           <div v-if="recent.payments.length === 0" class="text-gray-500 text-sm">No payments yet.</div>
           <ul>
-            <li v-for="pay in recent.payments" :key="pay.id" class="py-2 border-b last:border-0">
+            <li v-for="pay in (recent?.payments || [])" :key="pay?.id || Math.random()" class="py-2 border-b last:border-0">
               <div class="flex justify-between"><span class="uppercase">{{ pay.payment_type }}</span><span class="text-gray-600">RWF {{ Number(pay.amount||0).toLocaleString() }}</span></div>
             </li>
           </ul>
@@ -64,65 +64,6 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-      <div class="bg-white border border-gray-200 rounded-xl">
-        <div class="p-4 border-b"><h3 class="font-semibold">Recent Products</h3></div>
-        <div class="p-4">
-          <div v-if="recent.products.length === 0" class="text-gray-500 text-sm">No products yet.</div>
-          <ul>
-            <li v-for="p in recent.products" :key="p.id" class="py-2 border-b last:border-0">
-              <div class="flex justify-between"><span>{{ p.name }}</span><span class="text-gray-600">RWF {{ Number(p.price||0).toLocaleString() }}</span></div>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="bg-white border border-gray-200 rounded-xl">
-        <div class="p-4 border-b"><h3 class="font-semibold">Recent Vendors</h3></div>
-        <div class="p-4">
-          <div v-if="recent.vendors.length === 0" class="text-gray-500 text-sm">No vendors yet.</div>
-          <ul>
-            <li v-for="v in recent.vendors" :key="v.id" class="py-2 border-b last:border-0">
-              <div class="flex justify-between"><span>{{ v.business_name }}</span><span class="text-gray-600 uppercase">{{ v.status }}</span></div>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="bg-white border border-gray-200 rounded-xl">
-        <div class="p-4 border-b"><h3 class="font-semibold">Recent Orders</h3></div>
-        <div class="p-4">
-          <ul>
-            <li v-for="o in recent.orders" :key="o.id" class="py-2 border-b last:border-0">
-              <div class="flex justify-between"><span>#{{ o.order_number }}</span><span class="text-gray-600">RWF {{ Number(o.total_amount||0).toLocaleString() }}</span></div>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="bg-white border border-gray-200 rounded-xl">
-        <div class="p-4 border-b"><h3 class="font-semibold">Recent Payments</h3></div>
-        <div class="p-4">
-          <ul>
-            <li v-for="pay in recent.payments" :key="pay.id" class="py-2 border-b last:border-0">
-              <div class="flex justify-between"><span class="uppercase">{{ pay.payment_type }}</span><span class="text-gray-600">RWF {{ Number(pay.amount||0).toLocaleString() }}</span></div>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div class="bg-white border border-gray-200 rounded-xl xl:col-span-2">
-        <div class="p-4 border-b"><h3 class="font-semibold">Contracts Signed/Approved</h3></div>
-        <div class="p-4 overflow-x-auto">
-          <table class="min-w-full text-sm">
-            <thead><tr><th class="text-left p-2">Vendor</th><th class="text-left p-2">Status</th><th class="text-left p-2">Signed At</th></tr></thead>
-            <tbody>
-              <tr v-for="c in recent.contracts" :key="c.id" class="border-t">
-                <td class="p-2">{{ c.vendor?.business_name || c.vendor_id }}</td>
-                <td class="p-2 uppercase">{{ c.status }}</td>
-                <td class="p-2">{{ formatDate(c.contract_signed_at || c.contract_uploaded_at || c.contract_approved_at) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
   </SalesLayout>
 </template>
 

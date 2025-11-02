@@ -12,10 +12,10 @@
         </div>
       </div>
       <nav class="p-4 space-y-1">
-        <a v-for="item in nav" :key="item.href" :href="item.href"
+        <a v-for="item in (nav || [])" :key="item.href" :href="item.href"
            class="flex items-center gap-3 px-3 py-2 rounded-md text-sm hover:bg-gray-100"
            :class="{ 'bg-gray-100 font-medium text-gray-900': isActive(item.href), 'text-gray-700': !isActive(item.href) }">
-          <component :is="item.icon" class="w-5 h-5" />
+          <component :is="item.icon || 'span'" class="w-5 h-5" />
           <span>{{ item.label }}</span>
         </a>
       </nav>

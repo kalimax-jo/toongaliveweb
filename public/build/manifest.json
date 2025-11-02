@@ -50,7 +50,7 @@
     "name": "vue.esm-bundler"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CveLJdoo.css",
+    "file": "assets/app-BCAbjem3.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -58,7 +58,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-Bg3LxWTU.js",
+    "file": "assets/app-DuRtiF-q.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
