@@ -1569,15 +1569,41 @@
     // ========== Bottom nav: Pay with Toonga trigger ==========
     (function(){
       const bottomPay = document.getElementById('toongaOpenNavBottom');
+      const navBar = document.querySelector('.app-bottom-nav');
+      const navHome = navBar?.querySelector('[data-nav="home"]');
+      const navCart = navBar?.querySelector('[data-nav="cart"]');
+      const navAccount = navBar?.querySelector('[data-nav="account"]');
+      const navPay = bottomPay;
+
+      function setActive(key){
+        if (!navBar) return;
+        navBar.querySelectorAll('.bn-item').forEach(i=>i.classList.remove('active'));
+        const el = navBar.querySelector(`[data-nav="${key}"]`);
+        if (el) el.classList.add('active');
+      }
+
+      function updateActiveFromPath(){
+        const p = (location.pathname || '/');
+        if (p === '/' || p === '/home') return setActive('home');
+        if (p.startsWith('/cart')) return setActive('cart');
+        if (p.startsWith('/profile') || p.startsWith('/login') || p.startsWith('/register') || p.startsWith('/account')) return setActive('account');
+        if (p.startsWith('/pay')) return setActive('pay');
+      }
+      updateActiveFromPath();
+
       if (bottomPay) {
         bottomPay.addEventListener('click', function(e){
           e.preventDefault();
           const headerBtn = document.getElementById('toongaOpenNav');
-          if (headerBtn) { headerBtn.click(); return; }
+          if (headerBtn) { headerBtn.click(); setActive('pay'); return; }
           // Fallback: navigate to pay form route if available
           window.location.href = '/pay/toonga/form';
         });
       }
+
+      // When modal opens/closes, reflect active state
+      document.addEventListener('toonga:open', ()=> setActive('pay'));
+      document.addEventListener('toonga:close', ()=> updateActiveFromPath());
     })();
   </script>
   <script>
@@ -1858,6 +1884,11 @@
 
       function open(){ modal.classList.add('open'); fab?.setAttribute('aria-expanded','true'); if(!loaded){ loadVendors(); } }
       function close(){ modal.classList.remove('open'); fab?.setAttribute('aria-expanded','false'); }
+      // Dispatch events so bottom nav can reflect active state
+      function dispatch(name){ try{ document.dispatchEvent(new CustomEvent(name)); }catch(e){} }
+      const origOpen = open; const origClose = close;
+      open = function(){ origOpen(); dispatch('toonga:open'); };
+      close = function(){ origClose(); dispatch('toonga:close'); };
       fab?.addEventListener('click', open);
       const openNav = document.getElementById('toongaOpenNav');
       openNav?.addEventListener('click', (e)=>{ e.preventDefault(); open(); });
