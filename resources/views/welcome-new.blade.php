@@ -1350,7 +1350,7 @@
             const clone = res.clone();
             const data = await clone.json().catch(()=>null);
             if(res.status === 202 && data?.payment_id){
-              result.textContent = `Payment initiated. Confirm on your phone. Ref: ${data.reference_id || 'pending'}`;
+              result.textContent = 'Please confirm on your phone…';
               result.style.color = '#fef08a';
               poll(data.payment_id);
             } else if(!res.ok){
@@ -1472,11 +1472,12 @@
           const data = await res.json();
           if(!res.ok) throw new Error(data.error||'Payment failed');
           if(res.status === 202 || data.reference_id){
-            result.textContent = `Payment initiated. Confirm on your phone. Ref: ${data.reference_id || 'pending'}`;
+            result.textContent = 'Please confirm on your phone…';
+            result.style.color = '#fef08a';
           } else {
-            result.textContent = data.message || 'Payment submitted';
+            result.textContent = 'Payment confirmed. Thank you!';
+            result.style.color = '#c7f9cc';
           }
-          result.style.color = '#c7f9cc';
         }catch(err){
           result.textContent = 'Error: '+ err.message;
           result.style.color = '#fecaca';
@@ -1486,3 +1487,5 @@
   </script>
 </body>
 </html>
+
+
