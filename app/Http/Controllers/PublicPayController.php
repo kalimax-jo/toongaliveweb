@@ -33,7 +33,8 @@ class PublicPayController extends Controller
             'vendor_id' => 'required|exists:vendors,id',
             'amount' => 'required|numeric|min:100',
             'note' => 'nullable|string|max:500',
-            'msisdn' => 'required|string|min:8',
+            'payment_method' => 'required|in:mobile_money',
+            'msisdn' => 'required_if:payment_method,mobile_money|string|min:8',
         ]);
 
         $user = Auth::user();

@@ -1294,6 +1294,67 @@
     })();
   </script>
   <script>
+    (function(){
+      const form = document.getElementById('toongaPayForm');
+      if(!form) return;
+      const step1 = form.querySelector('[data-step="1"]');
+      const step2 = form.querySelector('[data-step="2"]');
+      const confirmBtn = document.getElementById('toongaConfirm');
+      const backBtn = document.getElementById('toongaBack');
+      const result = document.getElementById('toongaResult');
+
+      const vendorSel = document.getElementById('toongaVendor');
+      const amountInp = document.getElementById('toongaAmount');
+      const methodRadios = form.querySelectorAll('input[name="payment_method"]');
+      const msisdnWrap = document.getElementById('toongaMsisdnWrap');
+      const msisdnInp = document.getElementById('toongaMsisdn');
+      const noteInp = document.getElementById('toongaNote');
+
+      const sumVendor = document.getElementById('sumVendor');
+      const sumAmount = document.getElementById('sumAmount');
+      const sumMethod = document.getElementById('sumMethod');
+      const sumMsisdn = document.getElementById('sumMsisdn');
+      const sumMsisdnRow = document.getElementById('sumMsisdnRow');
+      const sumNote = document.getElementById('sumNote');
+
+      function currentMethod(){
+        const r = Array.from(methodRadios).find(x=>x.checked);
+        return r ? r.value : 'mobile_money';
+      }
+      function maskPhone(val){
+        const d = (val||'').replace(/\D+/g,'');
+        if(d.length <= 4) return d;
+        return '*'.repeat(d.length-4) + d.slice(-4);
+      }
+      function setStep(n){
+        step1.classList.toggle('toonga-hidden', n!==1);
+        step2.classList.toggle('toonga-hidden', n!==2);
+      }
+      methodRadios.forEach(r=> r.addEventListener('change', ()=>{
+        msisdnWrap.style.display = currentMethod()==='mobile_money' ? '' : 'none';
+      }));
+      msisdnWrap.style.display = currentMethod()==='mobile_money' ? '' : 'none';
+
+      confirmBtn?.addEventListener('click', ()=>{
+        result.textContent='';
+        const vendorName = vendorSel.options[vendorSel.selectedIndex]?.text || '';
+        const amt = parseFloat(amountInp.value||'0');
+        const method = currentMethod();
+        if(!vendorSel.value){ result.textContent='Please choose a vendor.'; return; }
+        if(!(amt>0)){ result.textContent='Enter a valid amount.'; return; }
+        if(method==='mobile_money' && !(msisdnInp.value||'').trim()){ result.textContent='Enter your mobile number.'; return; }
+        sumVendor.textContent = vendorName;
+        sumAmount.textContent = `${amt.toFixed(2)} {{ config('services.momo.currency', 'RWF') }}`;
+        sumMethod.textContent = method==='mobile_money' ? 'Mobile Money (MoMo)' : method;
+        sumMsisdn.textContent = maskPhone(msisdnInp.value);
+        sumMsisdnRow.style.display = method==='mobile_money' ? '' : 'none';
+        sumNote.textContent = (noteInp.value||'-');
+        setStep(2);
+      });
+      backBtn?.addEventListener('click', ()=>{ result.textContent=''; setStep(1); });
+    })();
+  </script>
+  <script>
     // Enhance payment modal: show spinner and poll status until confirmed
     (function(){
       const form = document.getElementById('toongaPayForm');
@@ -1387,6 +1448,7 @@
     .toonga-spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.25);border-top-color:#111;border-radius:50%;display:none}
     @keyframes toongaSpin{to{transform:rotate(360deg)}}
     .toonga-spinner.spin{display:inline-block;animation:toongaSpin .8s linear infinite}
+    .toonga-hidden{display:none}
     .toonga-helper{font-size:12px;color:#9aa3ad}
   </style>
   <button id="toongaFab" class="toonga-fab" aria-haspopup="dialog" aria-controls="toongaPayModal">
@@ -1403,30 +1465,60 @@
       </div>
       <form id="toongaPayForm" action="/pay/toonga" method="post">
         <input type="hidden" name="_token" value="{{ csrf_token() }}" />
-        <div class="toonga-field">
-          <label class="toonga-label" for="toongaVendor">Vendor</label>
-          <select id="toongaVendor" name="vendor_id" class="toonga-select" required>
-            <option value="" disabled selected>Loading vendors…</option>
-          </select>
+
+        <!-- Step 1: details + method -->
+        <div class="toonga-step" data-step="1">
+          <div class="toonga-field">
+            <label class="toonga-label" for="toongaVendor">Vendor</label>
+            <select id="toongaVendor" name="vendor_id" class="toonga-select" required>
+              <option value="" disabled selected>Loading vendors…</option>
+            </select>
+          </div>
+          <div class="toonga-field">
+            <label class="toonga-label" for="toongaAmount">Amount ({{ config('services.momo.currency', 'RWF') }})</label>
+            <input id="toongaAmount" class="toonga-input" type="number" min="100" step="1" name="amount" placeholder="e.g. 5000" required />
+          </div>
+          <div class="toonga-field">
+            <label class="toonga-label">Payment Method</label>
+            <label style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+              <input type="radio" name="payment_method" value="mobile_money" checked /> Mobile Money (MoMo)
+            </label>
+          </div>
+          <div class="toonga-field" id="toongaMsisdnWrap">
+            <label class="toonga-label" for="toongaMsisdn">Mobile Number (MoMo)</label>
+            <input id="toongaMsisdn" class="toonga-input" type="tel" name="msisdn" placeholder="e.g. 2507XXXXXXXX" />
+          </div>
+          <div class="toonga-field">
+            <label class="toonga-label" for="toongaNote">Note (optional)</label>
+            <textarea id="toongaNote" class="toonga-textarea" rows="3" name="note" placeholder="Add a short description"></textarea>
+          </div>
+          <div class="toonga-actions">
+            <button type="button" id="toongaConfirm" class="toonga-btn">
+              <img src="/image/logo.png" alt="" width="18" height="18" style="border-radius:4px"> Confirm
+            </button>
+            <span id="toongaResult" class="toonga-helper"></span>
+          </div>
         </div>
-        <div class="toonga-field">
-          <label class="toonga-label" for="toongaAmount">Amount ({{ config('services.momo.currency', 'RWF') }})</label>
-          <input id="toongaAmount" class="toonga-input" type="number" min="100" step="1" name="amount" placeholder="e.g. 5000" required />
-        </div>
-        <div class="toonga-field">
-          <label class="toonga-label" for="toongaMsisdn">Mobile Number (MoMo)</label>
-          <input id="toongaMsisdn" class="toonga-input" type="tel" name="msisdn" placeholder="e.g. 2507XXXXXXXX" required />
-        </div>
-        <div class="toonga-field">
-          <label class="toonga-label" for="toongaNote">Note (optional)</label>
-          <textarea id="toongaNote" class="toonga-textarea" rows="3" name="note" placeholder="Add a short description"></textarea>
-        </div>
-        <div class="toonga-actions">
-          <button type="submit" class="toonga-btn">
-            <span class="toonga-spinner" aria-hidden="true"></span>
-            <img src="/image/logo.png" alt="" width="18" height="18" style="border-radius:4px"> Pay with Toonga
-          </button>
-          <span id="toongaResult" class="toonga-helper"></span>
+
+        <!-- Step 2: summary + pay -->
+        <div class="toonga-step toonga-hidden" data-step="2">
+          <div class="toonga-field">
+            <div class="toonga-label">Review and confirm</div>
+            <ul id="toongaSummary" style="list-style:none;padding:0;margin:8px 0;color:#e6edf2">
+              <li><strong>Vendor:</strong> <span id="sumVendor">-</span></li>
+              <li><strong>Amount:</strong> <span id="sumAmount">-</span></li>
+              <li><strong>Method:</strong> <span id="sumMethod">-</span></li>
+              <li id="sumMsisdnRow"><strong>Mobile:</strong> <span id="sumMsisdn">-</span></li>
+              <li><strong>Note:</strong> <span id="sumNote">-</span></li>
+            </ul>
+          </div>
+          <div class="toonga-actions">
+            <button type="button" id="toongaBack" class="toonga-btn" style="background:transparent;border-color:rgba(243,185,58,.25);color:#e6edf2">Back</button>
+            <button type="submit" class="toonga-btn">
+              <span class="toonga-spinner" aria-hidden="true"></span>
+              <img src="/image/logo.png" alt="" width="18" height="18" style="border-radius:4px"> Pay
+            </button>
+          </div>
         </div>
       </form>
     </div>
