@@ -38,7 +38,6 @@
         <div class="w-full md:w-auto">
           <select v-model="filters.status" class="w-full md:w-48 border border-gray-300 rounded px-3 py-2">
             <option value="all">All Status</option>
-            <option value="draft">Draft</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
@@ -225,11 +224,9 @@
                 <span 
                   class="px-2 py-1 rounded-full text-xs"
                   :class="{
-                    'bg-green-100 text-green-800': product.status === 'active' || product.status === 'approved',
-                    'bg-red-100 text-red-800': product.status === 'inactive',
+                    'bg-green-100 text-green-800': product.status === 'approved',
                     'bg-yellow-100 text-yellow-800': product.status === 'pending',
-                    'bg-gray-100 text-gray-800': product.status === 'rejected',
-                    'bg-blue-100 text-blue-800': product.status === 'draft'
+                    'bg-red-100 text-red-800': product.status === 'rejected'
                   }"
                 >
                   {{ typeof product.status === 'string' 
@@ -241,6 +238,11 @@
               <td class="px-4 py-4">
                 <div class="flex space-x-2">
                   <button 
+                    @click="viewProduct(product.id)"
+                    class="p-1 text-gray-600 hover:text-gray-800">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button 
                     @click="editProduct(product.id)"
                     class="p-1 text-blue-600 hover:text-blue-800">
                     <i class="fas fa-edit"></i>
@@ -250,62 +252,6 @@
                     class="p-1 text-red-600 hover:text-red-800">
                     <i class="fas fa-trash"></i>
                   </button>
-                  <div class="relative" ref="actionsDropdown">
-                    <button 
-                      @click="toggleActionMenu(product.id)"
-                      class="p-1 text-gray-600 hover:text-gray-800">
-                      <i class="fas fa-ellipsis-v"></i>
-                    </button>
-                    
-                    <!-- Dropdown Menu -->
-                    <div v-show="activeActionMenu === product.id"
-                         class="absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white z-10">
-                      <div class="py-1">
-                        <button 
-                          v-if="product.status !== 'approved'"
-                          @click="updateProductStatus(product.id, 'approved')"
-                          class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-check-circle text-green-500 mr-2"></i> 
-                          Approve Product
-                        </button>
-                        
-                        <button 
-                          v-if="product.status !== 'pending'"
-                          @click="updateProductStatus(product.id, 'pending')"
-                          class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-clock text-yellow-500 mr-2"></i> 
-                          Set as Pending
-                        </button>
-                        
-                        <button 
-                          v-if="product.status !== 'rejected'"
-                          @click="updateProductStatus(product.id, 'rejected')"
-                          class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-times-circle text-red-500 mr-2"></i> 
-                          Reject Product
-                        </button>
-                        
-                        <div class="border-t border-gray-200 my-1"></div>
-                        
-                        <button 
-                          v-if="product.status !== 'draft'"
-                          @click="updateProductStatus(product.id, 'draft')"
-                          class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-pen text-blue-500 mr-2"></i> 
-                          Return to Draft
-                        </button>
-
-                        <div class="border-t border-gray-200 my-1"></div>
-
-                        <a 
-                          :href="`/products/${product.slug}`" 
-                          target="_blank"
-                          class="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                          <i class="fas fa-eye text-blue-500 mr-2"></i> View Product
-                        </a>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </td>
             </tr>
@@ -368,6 +314,259 @@
         </ul>
       </div>
     </div>
+
+    <!-- Product Detail Modal -->
+    <transition name="fade">
+      <div
+        v-if="showProductModal"
+        class="fixed inset-0 z-[1050] flex items-center justify-center px-4 sm:px-6 lg:px-8"
+        aria-modal="true"
+        role="dialog"
+      >
+        <div class="absolute inset-0 bg-gray-900/60" @click="closeProductModal" aria-hidden="true"></div>
+
+        <div class="relative z-10 w-full max-w-5xl overflow-hidden rounded-xl bg-white shadow-2xl">
+          <div class="flex flex-wrap items-start justify-between border-b border-gray-100 px-6 py-4 gap-3">
+            <div>
+              <h3 class="text-lg font-semibold text-gray-900">
+                {{ selectedProduct?.name || 'Product Details' }}
+              </h3>
+              <p class="text-sm text-gray-500">
+                SKU: {{ selectedProduct?.sku || 'N/A' }}
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+                <span class="uppercase tracking-wide text-gray-500">Status:</span>
+                <span>{{ selectedProduct?.status?.charAt(0).toUpperCase() + selectedProduct?.status?.slice(1) || 'Unknown' }}</span>
+              </div>
+              <button
+                class="rounded-full bg-gray-100 p-2 text-gray-500 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                @click="closeProductModal"
+                aria-label="Close"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="max-h-[70vh] overflow-y-auto px-6 py-5 bg-gray-50/40">
+            <div v-if="productDetailsLoading" class="flex items-center justify-center py-16 text-gray-500">
+              <svg class="mr-3 h-5 w-5 animate-spin text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              Loading product details...
+            </div>
+
+            <div v-else-if="productDetailsError" class="rounded-lg bg-red-50 p-4 text-sm text-red-600">
+              {{ productDetailsError }}
+            </div>
+
+            <div v-else-if="selectedProduct" class="space-y-6">
+              <div class="grid gap-6 md:grid-cols-3">
+                <div class="md:col-span-1">
+                  <div class="aspect-square overflow-hidden rounded-lg border border-gray-100 bg-white shadow-sm">
+                    <img
+                      v-if="productPrimaryImage"
+                      :src="productPrimaryImage"
+                      :alt="selectedProduct.name"
+                      class="h-full w-full object-cover"
+                      @error="handleImageFallback"
+                    >
+                    <div v-else class="flex h-full w-full items-center justify-center text-gray-300">
+                      <i class="fa-solid fa-image text-3xl"></i>
+                    </div>
+                  </div>
+                  <div class="mt-4 space-y-2 text-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-gray-500">Storefront status</span>
+                      <span
+                        class="rounded-full px-3 py-1 text-xs font-semibold"
+                        :class="isStorefrontActive(selectedProduct) ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'"
+                      >
+                        {{ isStorefrontActive(selectedProduct) ? 'Active' : 'Inactive' }}
+                      </span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-gray-500">Created</span>
+                      <span class="text-gray-700">{{ formatDate(selectedProduct.created_at) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-gray-500">Last updated</span>
+                      <span class="text-gray-700">{{ formatDate(selectedProduct.updated_at) }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="md:col-span-2 space-y-4">
+                  <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <p class="text-xs uppercase tracking-wide text-gray-500">Vendor</p>
+                      <p class="mt-1 text-sm text-gray-800">{{ selectedProduct.vendor?.business_name || selectedProduct.vendor_name || 'Unknown' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs uppercase tracking-wide text-gray-500">Category</p>
+                      <p class="mt-1 text-sm text-gray-800">{{ selectedProduct.category?.name || selectedProduct.category_name || 'Uncategorized' }}</p>
+                    </div>
+                    <div>
+                      <p class="text-xs uppercase tracking-wide text-gray-500">Price</p>
+                      <p class="mt-1 text-sm font-medium text-gray-900">
+                        {{ formatPrice(selectedProduct.price) }}
+                      </p>
+                    </div>
+                    <div>
+                      <p class="text-xs uppercase tracking-wide text-gray-500">Inventory</p>
+                      <p class="mt-1 text-sm text-gray-800">
+                        {{ selectedProduct.quantity ?? selectedProduct.stock_quantity ?? 'N/A' }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">Description</p>
+                    <p class="whitespace-pre-line text-sm leading-relaxed text-gray-700">
+                      {{ selectedProduct.description || 'No description provided.' }}
+                    </p>
+                  </div>
+
+                  <div v-if="selectedProduct.tags && selectedProduct.tags.length">
+                    <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">Tags</p>
+                    <div class="flex flex-wrap gap-2">
+                      <span
+                        v-for="tag in selectedProduct.tags"
+                        :key="tag"
+                        class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-600"
+                      >
+                        {{ tag }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid gap-4 md:grid-cols-3">
+                <div class="rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
+                  <h4 class="mb-3 text-sm font-semibold text-gray-900">Revenue Split</h4>
+                  <dl class="space-y-2 text-sm">
+                    <div class="flex items-center justify-between">
+                      <dt class="text-gray-500">Vendor share</dt>
+                      <dd class="text-right text-gray-900 font-medium">
+                        {{ formatPercent(productFinancials.vendor_share_rate) }}
+                        <span class="ml-1 text-xs text-gray-500">({{ formatPrice(productFinancials.vendor_share_value) }})</span>
+                      </dd>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <dt class="text-gray-500">Toonga share</dt>
+                      <dd class="text-right text-gray-900 font-medium">
+                        {{ formatPercent(productFinancials.platform_share_rate) }}
+                        <span class="ml-1 text-xs text-gray-500">({{ formatPrice(productFinancials.platform_share_value) }})</span>
+                      </dd>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <dt class="text-gray-500">Commission source</dt>
+                      <dd class="capitalize text-gray-600">{{ productFinancials.commission_source || 'default' }}</dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div class="rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
+                  <h4 class="mb-3 text-sm font-semibold text-gray-900">Cashback</h4>
+                  <div v-if="productCashback.enabled" class="space-y-2 text-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-gray-500">Percentage</span>
+                      <span class="font-medium text-gray-900">{{ formatPercent(productCashback.percentage) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-gray-500">Value</span>
+                      <span class="font-medium text-gray-900">{{ formatPrice(productCashback.value) }}</span>
+                    </div>
+                    <p class="text-xs text-gray-500">
+                      Source: {{ productCashback.source || 'default' }}
+                    </p>
+                  </div>
+                  <div v-else class="text-sm text-gray-500">
+                    Cashback is disabled for this product.
+                    <span v-if="productCashback.default_percentage" class="mt-1 block text-xs text-gray-400">
+                      Default cashback: {{ formatPercent(productCashback.default_percentage) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
+                  <h4 class="mb-3 text-sm font-semibold text-gray-900">Miles</h4>
+                  <div v-if="productMiles.enabled" class="space-y-2 text-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-gray-500">Earned miles</span>
+                      <span class="font-medium text-gray-900">{{ formatMiles(productMiles.calculated_miles) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-gray-500">Conversion rate</span>
+                      <span class="font-medium text-gray-900">
+                        {{ productMiles.rate ? `1 mile per ${formatPrice(productMiles.rate)}` : 'Configured rate unavailable' }}
+                      </span>
+                    </div>
+                  </div>
+                  <div v-else class="text-sm text-gray-500">
+                    Miles rewards are disabled for this product.
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="selectedProduct.images && selectedProduct.images.length" class="space-y-2">
+                <p class="text-xs uppercase tracking-wide text-gray-500">Gallery</p>
+                <div class="flex gap-3 overflow-x-auto pb-2">
+                  <div
+                    v-for="image in selectedProduct.images"
+                    :key="image.id || image.path || image.url"
+                    class="h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-white"
+                  >
+                    <img
+                      :src="resolveImageUrl(image)"
+                      :alt="`${selectedProduct.name} image`"
+                      class="h-full w-full object-cover"
+                      @error="handleImageFallback"
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3 border-t border-gray-100 bg-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-for="status in statusOptions"
+                :key="status.value"
+                @click="changeStatusFromModal(status.value)"
+                :disabled="selectedProduct?.status === status.value || updatingStatus"
+                class="inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium transition"
+                :class="getStatusButtonClass(status.value, selectedProduct?.status)"
+              >
+                <i :class="status.icon" class="mr-2 text-xs"></i>
+                {{ status.label }}
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                @click="closeProductModal"
+              >
+                Close
+              </button>
+              <a
+                v-if="selectedProduct"
+                :href="`/admin/products/${selectedProduct.id}/edit`"
+                class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
+                <i class="fa-solid fa-pen mr-2 text-xs"></i>
+                Edit Product
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
 
     <!-- Confirmation Modal -->
     <div v-if="showConfirmModal" class="fixed inset-0 z-[9999] overflow-y-auto">
@@ -458,6 +657,16 @@ export default {
     const bulkAction = ref('');
     const selectedProducts = ref([]);
     const selectAll = ref(false);
+    const showProductModal = ref(false);
+    const selectedProduct = ref(null);
+    const productDetailsLoading = ref(false);
+    const productDetailsError = ref('');
+    const updatingStatus = ref(false);
+    const statusOptions = [
+      { value: 'approved', label: 'Approve', icon: 'fas fa-check-circle text-green-500' },
+      { value: 'pending', label: 'Set Pending', icon: 'fas fa-clock text-yellow-500' },
+      { value: 'rejected', label: 'Reject', icon: 'fas fa-times-circle text-red-500' },
+    ];
     
     const toggleSelectAll = () => {
       if (selectAll.value) {
@@ -466,23 +675,116 @@ export default {
         selectedProducts.value = [];
       }
     };
-    
-    // Action menu
-    const activeActionMenu = ref(null);
-    const actionsDropdown = ref(null);
-    
-    const toggleActionMenu = (productId) => {
-      if (activeActionMenu.value === productId) {
-        activeActionMenu.value = null;
-      } else {
-        activeActionMenu.value = productId;
+
+    const resolveImageUrl = (image) => {
+      if (!image) return '';
+      if (typeof image === 'string') {
+        if (!image) return '';
+        if (image.startsWith('http://') || image.startsWith('https://')) {
+          return image;
+        }
+        return `/storage/${image.replace(/^\/+/, '')}`;
+      }
+
+      const path = image.path || image.url || image.image_url || '';
+      if (!path) return '';
+      if (path.startsWith('http://') || path.startsWith('https://')) {
+        return path;
+      }
+      return `/storage/${path.replace(/^\/+/, '')}`;
+    };
+
+    const productPrimaryImage = computed(() => {
+      if (!selectedProduct.value) return '';
+      const featured = resolveImageUrl(selectedProduct.value.featured_image);
+      if (featured) return featured;
+      if (Array.isArray(selectedProduct.value.images) && selectedProduct.value.images.length > 0) {
+        return resolveImageUrl(selectedProduct.value.images[0]);
+      }
+      return '';
+    });
+
+    const productFinancials = computed(() => {
+      if (!selectedProduct.value || !selectedProduct.value.financial_breakdown) {
+        return {
+          price: 0,
+          commission_rate: 0,
+          commission_source: 'default',
+          platform_share_rate: 0,
+          platform_share_value: 0,
+          vendor_share_rate: 0,
+          vendor_share_value: 0,
+        };
+      }
+
+      return {
+        commission_source: 'default',
+        ...selectedProduct.value.financial_breakdown,
+      };
+    });
+
+    const productCashback = computed(() => {
+      if (!selectedProduct.value || !selectedProduct.value.cashback_breakdown) {
+        return {
+          enabled: false,
+          percentage: 0,
+          value: 0,
+          source: null,
+          default_percentage: 0,
+        };
+      }
+
+      return {
+        default_percentage: 0,
+        ...selectedProduct.value.cashback_breakdown,
+      };
+    });
+
+    const productMiles = computed(() => {
+      if (!selectedProduct.value || !selectedProduct.value.miles_breakdown) {
+        return {
+          enabled: false,
+          calculated_miles: 0,
+          rate: 0,
+        };
+      }
+
+      return {
+        calculated_miles: 0,
+        ...selectedProduct.value.miles_breakdown,
+      };
+    });
+
+    const handleImageFallback = (event) => {
+      if (event?.target) {
+        event.target.style.display = 'none';
       }
     };
-    
-    const closeActionMenu = (event) => {
-      if (actionsDropdown.value && !actionsDropdown.value.contains(event.target)) {
-        activeActionMenu.value = null;
-      }
+
+    const formatPercent = (value) => {
+      const numeric = Number(value ?? 0);
+      if (Number.isNaN(numeric)) return '0%';
+      const precision = Math.abs(numeric) < 1 && numeric !== 0 ? 2 : (Number.isInteger(numeric) ? 0 : 2);
+      return `${numeric.toFixed(precision)}%`;
+    };
+
+    const formatMiles = (value) => {
+      const numeric = Number(value ?? 0);
+      if (Number.isNaN(numeric)) return '0';
+      return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(numeric);
+    };
+
+    const formatDate = (value) => {
+      if (!value) return '—';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return '—';
+      return date.toLocaleString();
+    };
+
+    const isStorefrontActive = (product) => {
+      if (!product) return false;
+      const status = String(product.product_status || product.status || '').toLowerCase();
+      return status === 'active' || status === 'approved';
     };
     
     // Confirmation modal
@@ -508,16 +810,7 @@ export default {
     // API methods
     const getProducts = async (page = 1) => {
       loading.value = true;
-      console.log('Fetching products with params:', {
-        page,
-        status: filters.status,
-        category: filters.category,
-        vendor: filters.vendor,
-        search: filters.search
-      });
-      
       try {
-        console.log('Making API request to /api/admin/products');
         const response = await axios.get('/api/admin/products', {
           params: {
             page,
@@ -528,8 +821,6 @@ export default {
           }
         });
         
-        console.log('API Response:', response);
-        
         if (!response.data) {
           console.error('Invalid response format:', response.data);
           alert('Invalid API response format. See console for details.');
@@ -539,7 +830,6 @@ export default {
         
         // Map product status from available fields to a consistent string representation
         const productsWithStringStatus = response.data.data.map(product => {
-          console.log('Processing product:', product);
           // Determine logical status: prefer `status`, then `product_status`, then `approval_status`
           const logicalStatus = product.status ?? product.product_status ?? product.approval_status ?? null;
           return {
@@ -548,7 +838,6 @@ export default {
           };
         });
         
-        console.log('Processed products:', productsWithStringStatus);
         products.value = productsWithStringStatus;
         
         pagination.value = {
@@ -608,15 +897,12 @@ export default {
     
     const deleteProduct = async (id) => {
       try {
-        console.log(`Attempting to delete product ID: ${id}`);
-        
         // Set the CSRF token in the axios defaults - this is what SalesManagement does indirectly
         axios.defaults.headers.common['X-CSRF-TOKEN'] = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
         
         // This is exactly the pattern used in SalesManagement.vue
         const response = await axios.delete(`/api/admin/products/${id}`);
         
-        console.log(`Delete successful:`, response.data);
         alert(response.data?.message || 'Product deleted successfully!');
         
         // Refresh the product list
@@ -627,7 +913,8 @@ export default {
       }
     };
     
-    const updateProductStatus = async (id, status) => {
+    const updateProductStatus = async (id, status, options = {}) => {
+      const { silent = false } = options;
       try {
         // All statuses are passed directly to the API now
         await axios.put(`/api/admin/products/${id}/status`, { status });
@@ -636,20 +923,123 @@ export default {
         const messages = {
           'approved': 'Product has been approved successfully',
           'pending': 'Product has been set to pending review',
-          'rejected': 'Product has been rejected',
-          'draft': 'Product has been returned to draft status'
+          'rejected': 'Product has been rejected'
         };
         
         // Display success message if we have one for this status
-        if (messages[status]) {
+        if (!silent && messages[status]) {
           alert(messages[status]);
         }
         
-        // Refresh the products list and close the dropdown
-        getProducts(pagination.value.current_page);
-        activeActionMenu.value = null;
+        // Update in-memory collections so UI reflects new status immediately
+        const productInList = products.value.find(p => p.id === id);
+        if (productInList) {
+          productInList.status = status;
+        }
+
+        if (selectedProduct.value && selectedProduct.value.id === id) {
+          selectedProduct.value.status = status;
+        }
+
+        // Optionally refresh pagination listing if needed
+        if (!silent) {
+          getProducts(pagination.value.current_page);
+        }
       } catch (error) {
         console.error('Error updating product status:', error);
+        if (!silent) {
+          alert('Failed to update product status. Please try again.');
+        }
+      }
+    };
+    
+    const viewProduct = async (productId) => {
+      showProductModal.value = true;
+      selectedProduct.value = null;
+      productDetailsLoading.value = true;
+      productDetailsError.value = '';
+
+      try {
+        const response = await axios.get(`/api/admin/products/${productId}`);
+        const data = response.data || {};
+
+        let normalizedTags = [];
+        if (Array.isArray(data.tags)) {
+          normalizedTags = data.tags.filter(Boolean);
+        } else if (typeof data.tags === 'string' && data.tags.trim() !== '') {
+          try {
+            const parsed = JSON.parse(data.tags);
+            if (Array.isArray(parsed)) {
+              normalizedTags = parsed.filter(Boolean);
+            } else {
+              normalizedTags = data.tags.split(',').map(tag => tag.trim()).filter(Boolean);
+            }
+          } catch (e) {
+            normalizedTags = data.tags.split(',').map(tag => tag.trim()).filter(Boolean);
+          }
+        }
+
+        const normalizedImages = Array.isArray(data.images) ? data.images : [];
+
+        selectedProduct.value = {
+          ...data,
+          product_status: data.product_status || data.status || 'inactive',
+          status: (data.status || data.approval_status || 'pending').toLowerCase(),
+          tags: normalizedTags,
+          images: normalizedImages
+        };
+      } catch (error) {
+        console.error('Failed to load product details', error);
+        productDetailsError.value = 'Unable to load product details. Please try again later.';
+      } finally {
+        productDetailsLoading.value = false;
+      }
+    };
+
+    const closeProductModal = () => {
+      showProductModal.value = false;
+      selectedProduct.value = null;
+      productDetailsLoading.value = false;
+      productDetailsError.value = '';
+    };
+
+    const changeStatusFromModal = async (status) => {
+      if (!selectedProduct.value || updatingStatus.value) return;
+      if (selectedProduct.value.status === status) return;
+
+      updatingStatus.value = true;
+      try {
+        await updateProductStatus(selectedProduct.value.id, status, { silent: true });
+        alert(`Product status updated to ${status}.`);
+      } finally {
+        updatingStatus.value = false;
+      }
+    };
+
+    const getStatusButtonClass = (buttonStatus, currentStatus) => {
+      const base = 'border px-3 py-1.5';
+      if (buttonStatus === currentStatus) {
+        switch (buttonStatus) {
+          case 'approved':
+            return `${base} border-green-500 bg-green-50 text-green-700 cursor-default`;
+          case 'pending':
+            return `${base} border-yellow-500 bg-yellow-50 text-yellow-700 cursor-default`;
+          case 'rejected':
+            return `${base} border-red-500 bg-red-50 text-red-700 cursor-default`;
+          default:
+            return `${base} border-indigo-500 bg-indigo-50 text-indigo-700 cursor-default`;
+        }
+      }
+
+      switch (buttonStatus) {
+        case 'approved':
+          return `${base} border-gray-200 text-gray-600 hover:border-green-500 hover:bg-green-50`;
+        case 'pending':
+          return `${base} border-gray-200 text-gray-600 hover:border-yellow-500 hover:bg-yellow-50`;
+        case 'rejected':
+          return `${base} border-gray-200 text-gray-600 hover:border-red-500 hover:bg-red-50`;
+        default:
+          return `${base} border-gray-200 text-gray-600 hover:border-indigo-500 hover:bg-indigo-50`;
       }
     };
     
@@ -685,7 +1075,7 @@ export default {
           action: status === 'active' ? 'activate' : 'deactivate',
           product_ids: selectedProducts.value,
           // Set the status string value to match database enum
-          status_value: status === 'active' ? 'approved' : 'draft'
+          status_value: status === 'active' ? 'approved' : 'pending'
         });
         
         getProducts(pagination.value.current_page);
@@ -840,11 +1230,16 @@ export default {
         }
       } else if (typeof status === 'string') {
         switch (status.toLowerCase()) {
-          case 'draft': return 'draft';
-          case 'pending': return 'pending';
-          case 'approved': return 'active';
-          case 'rejected': return 'rejected';
-          default: return status.toLowerCase();
+          case 'approved':
+          case 'active':
+            return 'approved';
+          case 'pending':
+            return 'pending';
+          case 'rejected':
+          case 'inactive':
+            return 'rejected';
+          default:
+            return status.toLowerCase();
         }
       }
       return 'unknown';
@@ -855,9 +1250,7 @@ export default {
       getProducts(1);
     }, { deep: true });
     
-    const handlePageChange = (pageName) => {
-      console.log('Page changed to:', pageName);
-    };
+    const handlePageChange = () => {};
     
     const addNewProduct = () => {
       // Redirect to product creation page
@@ -892,11 +1285,10 @@ export default {
     onMounted(() => {
       getFilters();
       getProducts();
-      document.addEventListener('click', closeActionMenu);
     });
     
     onBeforeUnmount(() => {
-      document.removeEventListener('click', closeActionMenu);
+      // no-op for now
     });
     
     return {
@@ -910,8 +1302,6 @@ export default {
       bulkAction,
       selectedProducts,
       selectAll,
-      activeActionMenu,
-      actionsDropdown,
       showConfirmModal,
       confirmModalTitle,
       confirmModalMessage,
@@ -919,11 +1309,12 @@ export default {
       editProduct,
       confirmDelete,
       updateProductStatus,
-      toggleActionMenu,
       toggleSelectAll,
       applyBulkAction,
       changePage,
       formatPrice,
+      formatPercent,
+      formatMiles,
       formatCommission,
       commissionSourceLabel,
       formatCashbackPercentage,
@@ -932,8 +1323,39 @@ export default {
       confirmAction,
       handlePageChange,
       addNewProduct,
-      getProductThumbnail
+      getProductThumbnail,
+      // Modal exposure
+      viewProduct,
+      closeProductModal,
+      showProductModal,
+      selectedProduct,
+      productDetailsLoading,
+      productDetailsError,
+      productPrimaryImage,
+      productFinancials,
+      productCashback,
+      productMiles,
+      resolveImageUrl,
+      handleImageFallback,
+      isStorefrontActive,
+      statusOptions,
+      changeStatusFromModal,
+      getStatusButtonClass,
+      updatingStatus,
+      formatDate
     };
   }
 };
 </script>
+
+<style scoped>
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+</style>

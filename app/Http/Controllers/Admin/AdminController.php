@@ -568,11 +568,26 @@ class AdminController extends Controller
     {
         // Get all vendors with category relationship and multiple categories plus contract
         $vendors = Vendor::with(['category', 'categories', 'contract'])->get();
-        
+
+        // Aggregate earnings and commission from paid orders
+        $aggregates = \App\Models\Order::query()
+            ->where('payment_status', 'paid')
+            ->selectRaw('vendor_id, COALESCE(SUM(vendor_amount),0) as vendor_earnings, COALESCE(SUM(commission_amount),0) as commission_earned')
+            ->groupBy('vendor_id')
+            ->get()
+            ->keyBy('vendor_id');
+
+        // Attach computed fields to each vendor model for the response
+        $vendors->each(function ($v) use ($aggregates) {
+            $agg = $aggregates->get($v->id);
+            $v->setAttribute('vendor_earnings', (float) ($agg->vendor_earnings ?? 0));
+            $v->setAttribute('commission_earned', (float) ($agg->commission_earned ?? 0));
+        });
+
         return response()->json([
             'success' => true,
             'count' => $vendors->count(),
-            'vendors' => $vendors->toArray()
+            'vendors' => $vendors->toArray(),
         ]);
     }
 
@@ -614,13 +629,19 @@ class AdminController extends Controller
             $vendors = $query->paginate($request->get('per_page', 15));
 
             // Calculate statistics
+            // Statistics based on orders (paid only)
+            $orderAgg = \App\Models\Order::query()
+                ->where('payment_status', 'paid')
+                ->selectRaw('COALESCE(SUM(vendor_amount),0) as vendor_earnings, COALESCE(SUM(commission_amount),0) as commission_earned')
+                ->first();
+
             $stats = [
                 'total_vendors' => Vendor::count(),
                 'pending_vendors' => Vendor::where('status', 'pending')->count(),
                 'approved_vendors' => Vendor::where('status', 'approved')->count(),
                 'rejected_vendors' => Vendor::where('status', 'rejected')->count(),
-                'total_revenue' => Vendor::sum('total_sales'),
-                'total_commission' => Vendor::sum('total_commission'),
+                'total_revenue' => (float) ($orderAgg->vendor_earnings ?? 0),
+                'total_commission' => (float) ($orderAgg->commission_earned ?? 0),
             ];
 
             return response()->json([

@@ -79,5 +79,106 @@
     </footer>
 
     @stack('scripts')
+
+    <!-- Pay with Toonga floating action + modal -->
+    @auth
+    <button id="toonga-pay-fab" aria-haspopup="dialog" title="Pay with Toonga"
+      class="fixed bottom-6 right-6 z-40 rounded-full shadow-xl text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none"
+      style="width:56px;height:56px;display:flex;align-items:center;justify-content:center">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+      </svg>
+    </button>
+
+    <div id="toonga-pay-modal" role="dialog" aria-modal="true" aria-labelledby="toonga-pay-title"
+      class="fixed inset-0 z-50 hidden">
+      <div class="absolute inset-0 bg-black/50" data-close></div>
+      <div class="absolute bottom-0 right-0 m-4 w-full max-w-sm bg-white rounded-xl shadow-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+          <h3 id="toonga-pay-title" class="text-sm font-semibold text-gray-900">Pay with Toonga</h3>
+          <button class="text-gray-500 hover:text-gray-700" data-close aria-label="Close">&times;</button>
+        </div>
+        <form id="toonga-pay-form" class="p-4 space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Vendor</label>
+            <select id="toonga-pay-vendor" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+              <option value="">Select vendor</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Amount (RWF)</label>
+            <input id="toonga-pay-amount" type="number" min="100" step="1" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" placeholder="e.g. 5000" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Note (optional)</label>
+            <input id="toonga-pay-note" type="text" maxlength="200" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" placeholder="Add a note" />
+          </div>
+          <div id="toonga-pay-feedback" class="text-xs"></div>
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button type="button" class="px-3 py-2 text-sm border border-gray-300 rounded-md" data-close>Cancel</button>
+            <button type="submit" class="px-3 py-2 text-sm rounded-md text-white bg-indigo-600 hover:bg-indigo-700">Pay</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+    (function(){
+      const fab = document.getElementById('toonga-pay-fab');
+      const modal = document.getElementById('toonga-pay-modal');
+      if (!fab || !modal) return;
+      const vendorSel = modal.querySelector('#toonga-pay-vendor');
+      const amountEl = modal.querySelector('#toonga-pay-amount');
+      const noteEl = modal.querySelector('#toonga-pay-note');
+      const form = modal.querySelector('#toonga-pay-form');
+      const feedback = modal.querySelector('#toonga-pay-feedback');
+
+      const open = () => { modal.classList.remove('hidden'); loadVendors(); };
+      const close = () => { modal.classList.add('hidden'); feedback.textContent=''; };
+      fab.addEventListener('click', open);
+      modal.querySelectorAll('[data-close]').forEach(b=> b.addEventListener('click', close));
+
+      async function loadVendors(){
+        try {
+          if (vendorSel.options.length > 1) return; // already loaded
+          const res = await fetch('/api/public/vendors-simple', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
+          const data = await res.json();
+          const list = (data && data.vendors) ? data.vendors : [];
+          list.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v.id; opt.textContent = v.name; vendorSel.appendChild(opt);
+          });
+        } catch(e) { /* ignore */ }
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        feedback.className='text-xs text-gray-600'; feedback.textContent = 'Processing...';
+        const vid = vendorSel.value; const amt = parseFloat(amountEl.value || '0');
+        if (!vid || !(amt>0)) { feedback.className='text-xs text-red-600'; feedback.textContent='Select vendor and enter amount'; return; }
+        try {
+          const res = await fetch('/pay/toonga', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') || ''
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ vendor_id: vid, amount: amt, note: noteEl.value || '' })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to pay');
+          feedback.className='text-xs text-green-600';
+          feedback.textContent = `Paid. Vendor: RWF ${Number(data.vendor_amount).toLocaleString()} • Commission: ${data.commission_rate}% • Miles: ${data.miles_earned}`;
+          setTimeout(close, 1500);
+        } catch(err) {
+          feedback.className='text-xs text-red-600'; feedback.textContent = err.message;
+        }
+      });
+    })();
+    </script>
+    @endauth
 </body>
 </html>

@@ -109,6 +109,7 @@
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Commission</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Revenue</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Wallet</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
@@ -116,6 +117,10 @@
               <tr v-for="vendor in vendors" :key="vendor.id" class="hover:bg-gray-50">
                 <td class="px-6 py-4 whitespace-nowrap">
                   <div class="flex items-center">
+                    <div class="h-10 w-10 rounded-full overflow-hidden bg-gray-100 mr-3 flex items-center justify-center">
+                      <img v-if="vendor.logo_url || vendor.logo" :src="normalizeImg(vendor.logo_url || vendor.logo)" alt="Logo" class="h-full w-full object-cover" @error="onImgError" />
+                      <span v-else class="text-[10px] text-gray-400">N/A</span>
+                    </div>
                     <div>
                       <div class="text-sm font-medium text-gray-900">{{ vendor.business_name }}</div>
                       <div class="text-sm text-gray-500">{{ vendor.contact_name }}</div>
@@ -201,10 +206,12 @@
                   {{ vendor.commission_rate }}%
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {{ formatCurrency(vendor.total_sales || 0) }}
+                  {{ formatCurrency(vendor.vendor_earnings || 0) }}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {{ formatDate(vendor.created_at) }}
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ formatDate(vendor.created_at) }}</td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span v-if="vendor.preferred_momo" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Set</span>
+                  <span v-else class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Missing</span>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                   <div class="flex space-x-2">
@@ -333,6 +340,16 @@ export default {
 
     let searchTimeout = null
 
+    // Image helpers
+    const normalizeImg = (path) => {
+      if (!path) return ''
+      const str = String(path)
+      if (str.startsWith('http://') || str.startsWith('https://')) return str
+      const p = str.replace(/^\/+/, '')
+      return p.startsWith('storage/') ? `/${p}` : `/storage/${p}`
+    }
+    const onImgError = (e) => { if (e && e.target) e.target.style.display = 'none' }
+
     // Fetch vendors
     const fetchVendors = async (page = 1) => {
       try {
@@ -357,8 +374,8 @@ export default {
             pending_vendors: data.vendors?.filter(v => v.status === 'pending').length || 0,
             approved_vendors: data.vendors?.filter(v => v.status === 'approved').length || 0,
             rejected_vendors: data.vendors?.filter(v => v.status === 'rejected').length || 0,
-            total_revenue: data.vendors?.reduce((sum, v) => sum + parseFloat(v.total_sales || 0), 0) || 0,
-            total_commission: data.vendors?.reduce((sum, v) => sum + parseFloat(v.total_commission || 0), 0) || 0
+            total_revenue: data.vendors?.reduce((sum, v) => sum + parseFloat(v.vendor_earnings || 0), 0) || 0,
+            total_commission: data.vendors?.reduce((sum, v) => sum + parseFloat(v.commission_earned || 0), 0) || 0
           }
           
           // Simple pagination for all results
@@ -623,7 +640,9 @@ export default {
       copyContractUrl,
       formatDate,
       formatCurrency,
-      refreshData
+      refreshData,
+      normalizeImg,
+      onImgError
     }
   }
 }

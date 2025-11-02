@@ -63,6 +63,7 @@ class Kernel extends HttpKernel
         // Admin guard middleware
         'ensure.admin' => \App\Http\Middleware\EnsureAdmin::class,
         // Admin navigation tracking
-        'track.admin' => \App\Http\Middleware\TrackAdminNavigation::class,
+        'track.admin' => \\App\\Http\\Middleware\\TrackAdminNavigation::class,
+        'ensure.user' => \\App\\Http\\Middleware\\EnsureUser::class,
     ];
 }

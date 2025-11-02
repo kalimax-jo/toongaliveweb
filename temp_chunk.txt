@@ -1,0 +1,64 @@
+      try {
+        const res = await fetch('/api/admin/users', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+        if (res.ok) {
+          const data = await res.json()
+          const list = data.users || []
+          // Only show users with vendor role
+          users.value = list.filter(u => String(u.role).toLowerCase() === 'vendor')
+        }
+      } catch (e) { console.error('Failed to load users', e) }
+    }
+
+    // Save vendor
+    const saveVendor = async () => {
+      try {
+        isSaving.value = true
+        
+        const url = isEditing.value 
+          ? `/api/admin/vendors/${props.vendorId}` 
+          : '/api/admin/vendors'
+        
+        const method = isEditing.value ? 'PUT' : 'POST'
+
+        // Backward compatibility: ensure legacy category_id is set when possible
+        if (!vendorForm.value.category_id) {
+          vendorForm.value.category_id = vendorForm.value.primary_category_id || (vendorForm.value.category_ids && vendorForm.value.category_ids.length ? vendorForm.value.category_ids[0] : vendorForm.value.category_id)
+        }
+
+        // Build multipart form to support logo upload
+        const form = new FormData()
+        const data = vendorForm.value
+        Object.entries({
+          business_name: data.business_name,
+          contact_name: data.contact_name,
+          email: data.email,
+          phone: data.phone,
+          user_id: data.user_id,
+          new_user_name: data.new_user_name,
+          new_user_email: data.new_user_email,
+          new_user_password: data.new_user_password,
+          category_id: data.category_id,
+          primary_category_id: data.primary_category_id,
+          address: data.address,
+          description: data.description,
+          website: data.website,
+          commission_rate: data.commission_rate,
+          status: data.status,
+        }).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') form.append(k, v) })
+        if (Array.isArray(data.category_ids)) {
+          data.category_ids.forEach(id => form.append('category_ids[]', id))
+        }
+        if (logoFile && logoFile.value) {\n          form.append('logo', logoFile.value)\n        } else if (logoUrlInput && logoUrlInput.value) {\n          form.append('logo_url', logoUrlInput.value)\n        }\n
+        const response = await fetch(url, {
+          method: method,
+          headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          credentials: 'same-origin',
+          body: form
+        })
+
+      if (response.ok) {
+        const result = await response.json()

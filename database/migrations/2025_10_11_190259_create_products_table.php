@@ -28,7 +28,7 @@ return new class extends Migration
             $table->decimal('reward_amount', 10, 2)->nullable(); // Miles or cashback amount
             $table->integer('stock_quantity')->default(0);
             $table->enum('stock_status', ['in_stock', 'out_of_stock', 'on_backorder'])->default('in_stock');
-            $table->enum('status', ['draft', 'pending', 'approved', 'rejected'])->default('draft');
+            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->boolean('is_featured')->default(false);
             $table->json('attributes')->nullable(); // Additional product attributes
             $table->decimal('weight', 8, 2)->nullable();

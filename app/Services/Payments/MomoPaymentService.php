@@ -4,13 +4,13 @@ namespace App\Services\Payments;
 
 use App\Jobs\ProcessCashbackPayout;
 use App\Jobs\ProcessVendorPayout;
-use App\Jobs\RewardMilesForOrder;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Payment;
 use App\Models\PaymentTransaction;
 use App\Models\Setting;
+use App\Services\MilesService;
 use App\Services\Momo\CollectionClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -187,7 +187,9 @@ class MomoPaymentService
             $defaultCashback = (float) Setting::get('default_cashback_percentage', 0);
             $cashbackTotal = 0.0;
             $cashbackBreakdown = [];
-            $milesTotal = 0.0;
+            // Global miles calculation: miles = floor(order_total / miles_conversion_rate)
+            // Prefer order->total_amount to avoid any discrepancy with payment amount
+            $milesTotal = $this->calculateMiles((float) ($order->total_amount ?? $payment->amount));
 
             foreach ($orderItems as $item) {
                 $lineTotal = (float) ($item->total ?? (($item->price ?? 0) * ($item->quantity ?? 1)));
@@ -211,10 +213,8 @@ class MomoPaymentService
                         ];
                     }
 
-                    $canHaveMiles = (bool) $product->getAttribute('can_have_miles');
-                    if ($canHaveMiles) {
-                        $milesTotal += Product::calculateMilesForPrice($lineTotal);
-                    }
+                    // Miles are no longer computed per line; they follow the global
+                    // conversion rule based on total amount paid.
                 }
             }
 
@@ -228,11 +228,8 @@ class MomoPaymentService
                         'cashback_amount' => $cashbackTotal,
                     ];
                 }
-
-                if ($order?->reward_type === 'miles' || $order?->vendor?->reward_type === 'miles') {
-                    $milesTotal = $this->calculateMiles($payment->amount);
-                }
             }
+
 
             if ($cashbackTotal > $grossCommission) {
                 $cashbackTotal = $grossCommission;
@@ -349,8 +346,89 @@ class MomoPaymentService
                 ProcessCashbackPayout::dispatch($cashbackPayment->id)->onQueue('payments');
             }
 
-            if ($milesEarned > 0) {
-                RewardMilesForOrder::dispatch($order->id, $payment->amount, $milesEarned)->onQueue('payments');
+            if ($toongaNet > 0) {
+                $commissionPayment = Payment::create([
+                    'payment_type' => Payment::TYPE_COMMISSION,
+                    'order_id' => $order->id,
+                    'amount' => $toongaNet,
+                    'currency' => $payment->currency,
+                    'status' => Payment::STATUS_COMPLETED,
+                    'description' => "Toonga commission for order {$order->order_number}",
+                    'metadata' => [
+                        'source_payment_id' => $payment->id,
+                        'gross_commission' => $grossCommission,
+                        'commission_rate' => $commissionRate,
+                        'cashback_amount' => $cashbackTotal,
+                        'vendor_amount' => $vendorShare,
+                    ],
+                    'reference_number' => 'TMP-' . Str::uuid(),
+                ]);
+                $commissionPayment->update([
+                    'reference_number' => $commissionPayment->generateReferenceNumber(),
+                ]);
+            }
+
+            if ($milesEarned > 0 && $order->user_id) {
+                try {
+                    /** @var MilesService $milesService */
+                    $milesService = app(MilesService::class);
+                    $alreadyCredited = Payment::query()
+                        ->where('order_id', $order->id)
+                        ->where('user_id', $order->user_id)
+                        ->where('payment_type', Payment::TYPE_CASHBACK)
+                        ->where('currency', 'MILES')
+                        ->exists();
+
+                    if ($alreadyCredited) {
+                        Log::info('miles.already_credited', [
+                            'order_id' => $order->id,
+                            'user_id' => $order->user_id,
+                        ]);
+                        return;
+                    }
+
+                    $added = $milesService->addMiles(
+                        $order->user_id,
+                        $milesEarned,
+                        "Miles reward for order {$order->order_number}",
+                        'order',
+                        $order->id
+                    );
+
+                    if ($added) {
+                        $milesPayment = Payment::create([
+                            'payment_type' => Payment::TYPE_CASHBACK,
+                            'user_id' => $order->user_id,
+                            'order_id' => $order->id,
+                            'amount' => $milesEarned,
+                            'currency' => 'MILES',
+                            'status' => Payment::STATUS_COMPLETED,
+                            'description' => "Miles reward for order {$order->order_number}",
+                            'metadata' => [
+                                'source_payment_id' => $payment->id,
+                                'amount_paid' => $payment->amount,
+                                'reward_miles' => $milesEarned,
+                            ],
+                            'reference_number' => 'TMP-' . Str::uuid(),
+                        ]);
+                        $milesPayment->update([
+                            'reference_number' => $milesPayment->generateReferenceNumber(),
+                        ]);
+                    } else {
+                        Log::error('miles.credit_failed', [
+                            'order_id' => $order->id,
+                            'user_id' => $order->user_id,
+                            'miles' => $milesEarned,
+                        ]);
+                    }
+                } catch (\Throwable $e) {
+                    Log::error('miles.credit_exception', [
+                        'order_id' => $order->id,
+                        'user_id' => $order->user_id,
+                        'miles' => $milesEarned,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
             }
         });
     }

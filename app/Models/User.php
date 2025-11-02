@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\PasswordResetMail;
 
 class User extends Authenticatable
 {
@@ -104,5 +107,20 @@ class User extends Authenticatable
     public function milesTransactions()
     {
         return $this->hasMany(MilesTransaction::class);
+    }
+
+    /**
+     * Send the password reset notification with branded email.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        // Build the reset URL the same as our route expects
+        $resetUrl = url(route('password.reset', [
+            'token' => $token,
+            'email' => $this->getEmailForPasswordReset(),
+        ], false));
+
+        Mail::to($this->getEmailForPasswordReset())
+            ->send(new PasswordResetMail($resetUrl));
     }
 }

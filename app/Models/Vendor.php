@@ -7,11 +7,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use App\Models\UserMomoAccount;
+use App\Models\VendorMomoAccount;
 
 
 class Vendor extends Model
 {
+    protected $appends = [
+        'has_momo_payout',
+        'preferred_momo',
+        'logo_url',
+    ];
     protected $fillable = [
         'user_id',
         'category_id',
@@ -122,34 +127,56 @@ class Vendor extends Model
         return $this->status === 'pending';
     }
 
-    public function preferredMomoMsisdn(): ?string
-    {
-        $user = $this->user;
-
-        if ($user) {
-            $account = UserMomoAccount::where('user_id', $user->id)
-                ->orderByDesc('is_default')
-                ->orderByDesc('id')
-                ->first();
-
-            if ($account && !empty($account->phone)) {
-                return preg_replace('/\D+/', '', $account->phone);
-            }
-        }
-
-        if (!empty($this->phone)) {
-            return preg_replace('/\D+/', '', $this->phone);
-        }
-
-        if ($user && !empty($user->phone)) {
-            return preg_replace('/\D+/', '', $user->phone);
-        }
-
-        return null;
-    }
+    
 
     public function hasMomoPayoutDetails(): bool
     {
         return $this->preferredMomoMsisdn() !== null;
+    }
+
+    // Vendor mobile money accounts
+    public function momoAccounts(): HasMany
+    {
+        return $this->hasMany(VendorMomoAccount::class);
+    }
+
+    // Preferred MSISDN resolution: vendor-specific MoMo account only (no user fallback)
+    public function preferredMomoMsisdn(): ?string
+    {
+        // Vendor-specific momo account only
+        $account = $this->momoAccounts()
+            ->orderByDesc('is_default')
+            ->orderByDesc('id')
+            ->first();
+        if ($account && !empty($account->phone)) {
+            return preg_replace('/\D+/', '', $account->phone);
+        }
+        return null;
+    }
+
+    // Accessors for frontend convenience
+    public function getHasMomoPayoutAttribute(): bool
+    {
+        return $this->hasMomoPayoutDetails();
+    }
+
+    public function getPreferredMomoAttribute(): ?string
+    {
+        return $this->preferredMomoMsisdn();
+    }
+
+    // Normalized logo URL for frontend usage
+    public function getLogoUrlAttribute(): ?string
+    {
+        $logo = $this->logo ?? null;
+        if (!$logo) return null;
+        if (str_starts_with($logo, 'http://') || str_starts_with($logo, 'https://')) {
+            return $logo;
+        }
+        $path = ltrim($logo, '/');
+        if (str_starts_with($path, 'storage/')) {
+            return '/' . $path;
+        }
+        return asset('storage/' . $path);
     }
 }
