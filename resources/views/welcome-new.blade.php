@@ -839,11 +839,7 @@
 
         <div id="rewards-dropdown" class="dropdown" data-dropdown>
           <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-              <!-- Gift icon -->
-              <path d="M20 12v8a2 2 0 01-2 2H6a2 2 0 01-2-2v-8m16 0H4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M20 12V8a2 2 0 00-2-2h-3.5a2.5 2.5 0 110 5M4 12V8a2 2 0 012-2h3.5a2.5 2.5 0 10-5 0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
             <span id="rewards-badge" class="badge" style="display:none">0</span>
             <span>Offers</span>
           </button>
