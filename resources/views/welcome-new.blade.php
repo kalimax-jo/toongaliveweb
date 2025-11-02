@@ -1395,7 +1395,13 @@
           if(res.status === 401){ window.location.href='/login'; return; }
           const data = await res.json();
           if(!res.ok) throw new Error(data.error||'Payment failed');
-          result.textContent = `Success: Commission ${data.commission_amount} at ${data.commission_rate}% · Vendor gets ${data.vendor_amount} · Miles ${data.miles_earned}`;
+          if(res.status === 202 || data.reference_id){
+            result.textContent = `Payment initiated. Confirm on your phone. Ref: ${data.reference_id || 'pending'}`;
+          } else if(typeof data.vendor_amount !== 'undefined'){
+            result.textContent = `Success: Commission ${data.commission_amount} at ${data.commission_rate}% · Vendor gets ${data.vendor_amount} · Miles ${data.miles_earned}`;
+          } else {
+            result.textContent = data.message || 'Payment submitted';
+          }
           result.style.color = '#c7f9cc';
         }catch(err){
           result.textContent = 'Error: '+ err.message;
