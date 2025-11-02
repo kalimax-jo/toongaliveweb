@@ -65,5 +65,6 @@ class Kernel extends HttpKernel
         // Admin navigation tracking
         'track.admin' => \\App\\Http\\Middleware\\TrackAdminNavigation::class,
         'ensure.user' => \\App\\Http\\Middleware\\EnsureUser::class,
+        'ensure.sales' => \\App\\Http\\Middleware\\EnsureSales::class,
     ];
 }

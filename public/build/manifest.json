@@ -50,7 +50,11 @@
     "name": "vue.esm-bundler"
   },
   "resources/css/app.css": {
+<<<<<<< HEAD
     "file": "assets/app-D6FpCz_J.css",
+=======
+    "file": "assets/app-BCAbjem3.css",
+>>>>>>> 1e99da10634317bed79164721598f3ff0af66b9c
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -58,7 +62,11 @@
     ]
   },
   "resources/js/app.js": {
+<<<<<<< HEAD
     "file": "assets/app-hvUg1Yem.js",
+=======
+    "file": "assets/app-DuRtiF-q.js",
+>>>>>>> 1e99da10634317bed79164721598f3ff0af66b9c
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

@@ -234,8 +234,9 @@ export default {
     async loadSalesUsers() {
       try {
         this.loading = true;
-        const response = await axios.get('/api/admin/sales');
-        this.salesUsers = response.data.sales_users;
+        const response = await axios.get('/api/admin/users');
+        const allUsers = (response.data && response.data.users) || [];
+        this.salesUsers = allUsers.filter(u => String(u.role || '').toLowerCase() === 'sales');
       } catch (error) {
         console.error('Error loading sales users:', error);
         alert('Failed to load sales users');
@@ -263,10 +264,11 @@ export default {
         this.errors = {};
 
         let response;
+        const payload = { ...this.form, role: 'sales' };
         if (this.showEditModal) {
-          response = await axios.put(`/api/admin/sales/${this.currentUser.id}`, this.form);
+          response = await axios.put(`/api/admin/users/${this.currentUser.id}`, payload);
         } else {
-          response = await axios.post('/api/admin/sales', this.form);
+          response = await axios.post('/api/admin/users', payload);
         }
 
         alert(response.data.message);
@@ -289,7 +291,7 @@ export default {
       }
 
       try {
-        const response = await axios.put(`/api/admin/sales/${user.id}/toggle-status`);
+        const response = await axios.put(`/api/admin/users/${user.id}/toggle-status`);
         alert(response.data.message);
         this.loadSalesUsers();
       } catch (error) {
@@ -303,7 +305,7 @@ export default {
       }
 
       try {
-        const response = await axios.delete(`/api/admin/sales/${user.id}`);
+        const response = await axios.delete(`/api/admin/users/${user.id}`);
         alert(response.data.message);
         this.loadSalesUsers();
       } catch (error) {
