@@ -289,6 +289,7 @@ export default {
       { name: 'Rewards Configuration', href: '/admin/rewards', route: 'admin.rewards', icon: TrophyIcon, current: false },
       { name: 'Analytics & Reports', href: '/admin/analytics', route: 'admin.analytics', icon: ChartBarIcon, current: false },
       { name: 'User Management', href: '/admin/users', route: 'admin.users', icon: UsersIcon, current: false },
+      { name: 'Sales Management', href: '/admin/sales', route: 'admin.sales', icon: UsersIcon, current: false },
       { name: 'System Settings', href: '/admin/settings', route: 'admin.settings', icon: CogIcon, current: false },
     ])
 
