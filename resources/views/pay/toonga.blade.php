@@ -97,6 +97,12 @@
                     <input type="number" min="100" step="1" id="amount" name="amount" placeholder="e.g. 5000" required />
                 </div>
             </div>
+            <div class="row" style="margin-top:12px">
+                <div>
+                    <label for="msisdn">Mobile Number (MoMo)</label>
+                    <input id="msisdn" name="msisdn" type="tel" placeholder="e.g. 2507XXXXXXXX" required />
+                </div>
+            </div>
             <div style="margin-top:12px">
                 <label for="note">Note (optional)</label>
                 <textarea id="note" name="note" rows="3" placeholder="Add a short description"></textarea>

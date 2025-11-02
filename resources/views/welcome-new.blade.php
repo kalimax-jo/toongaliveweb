@@ -1339,6 +1339,10 @@
           <input id="toongaAmount" class="toonga-input" type="number" min="100" step="1" name="amount" placeholder="e.g. 5000" required />
         </div>
         <div class="toonga-field">
+          <label class="toonga-label" for="toongaMsisdn">Mobile Number (MoMo)</label>
+          <input id="toongaMsisdn" class="toonga-input" type="tel" name="msisdn" placeholder="e.g. 2507XXXXXXXX" required />
+        </div>
+        <div class="toonga-field">
           <label class="toonga-label" for="toongaNote">Note (optional)</label>
           <textarea id="toongaNote" class="toonga-textarea" rows="3" name="note" placeholder="Add a short description"></textarea>
         </div>
