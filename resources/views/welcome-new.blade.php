@@ -735,7 +735,7 @@
           <span>Cart</span>
         </button>
 
-        <a href="/pay/toonga/form" class="hbtn" title="Pay with Toonga" aria-label="Pay with Toonga" style="border-color: rgba(243,185,58,0.45); background: linear-gradient(135deg, rgba(243,185,58,0.15), rgba(30,25,20,0.6)); font-weight:700;">
+        <a href="#" id="toongaOpenNav" class="hbtn" title="Pay with Toonga" aria-label="Pay with Toonga" style="border-color: rgba(243,185,58,0.45); background: linear-gradient(135deg, rgba(243,185,58,0.15), rgba(30,25,20,0.6)); font-weight:700;">
           <img class="icon" src="/image/logo.png" alt="Toonga" width="18" height="18" style="border-radius:4px">
           <span>Pay with Toonga</span>
         </a>
@@ -1294,7 +1294,7 @@
     })();
   </script>
   <script>
-    (function(){
+    document.addEventListener('DOMContentLoaded', function(){
       const form = document.getElementById('toongaPayForm');
       if(!form) return;
       const step1 = form.querySelector('[data-step="1"]');
@@ -1358,7 +1358,7 @@
         setStep(2);
       });
       backBtn?.addEventListener('click', ()=>{ result.textContent=''; setStep(1); });
-    })();
+    });
   </script>
   <script>
     // Enhance payment modal: show spinner and poll status until confirmed
@@ -1429,6 +1429,27 @@
         }catch{ setLoading(false); }
         return res;
       }
+
+      // Submit via AJAX to stay in modal and let fetch-interceptor start polling
+      form.addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        result.textContent = '';
+        const fd = new FormData(form);
+        try{
+          const csrf = form.querySelector('input[name="_token"]').value;
+          const res = await fetch(form.action, { method:'POST', body: fd, credentials:'same-origin', headers:{ 'X-CSRF-TOKEN': csrf, 'Accept':'application/json' } });
+          if(res.status === 401){ setLoading(false); window.location.href='/login'; return; }
+          if(!res.ok){
+            const data = await res.json().catch(()=>({}));
+            throw new Error(data.error || 'Payment failed');
+          }
+          // For 202 Accepted, the fetch interceptor will show waiting text and poll automatically.
+        }catch(err){
+          setLoading(false);
+          result.textContent = 'Error: ' + err.message;
+          result.style.color = '#fecaca';
+        }
+      });
     })();
   </script>
 
@@ -1544,6 +1565,8 @@
       function open(){ modal.classList.add('open'); fab?.setAttribute('aria-expanded','true'); if(!loaded){ loadVendors(); } }
       function close(){ modal.classList.remove('open'); fab?.setAttribute('aria-expanded','false'); }
       fab?.addEventListener('click', open);
+      const openNav = document.getElementById('toongaOpenNav');
+      openNav?.addEventListener('click', (e)=>{ e.preventDefault(); open(); });
       $$("[data-close]", modal).forEach(el=> el.addEventListener('click', close));
       document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') close(); });
 
@@ -1560,29 +1583,8 @@
         }
       }
 
-      form?.addEventListener('submit', async (e)=>{
-        e.preventDefault();
-        result.textContent='';
-        const fd = new FormData(form);
-        try{
-          const csrf = form.querySelector('input[name="_token"]').value;
-          const res = await fetch(form.action, { method:'POST', body:fd, credentials:'same-origin', headers:{ 'X-CSRF-TOKEN': csrf, 'Accept':'application/json' }});
-          if(res.status === 401){ window.location.href='/login'; return; }
-          const data = await res.json();
-          if(!res.ok) throw new Error(data.error||'Payment failed');
-          if(res.status === 202 || data.reference_id){
-            result.textContent = 'Please confirm on your phone…';
-            result.style.color = '#fef08a';
-          } else {
-            result.textContent = 'Payment confirmed. Thank you!';
-            result.style.color = '#c7f9cc';
-          }
-        }catch(err){
-          result.textContent = 'Error: '+ err.message;
-          result.style.color = '#fecaca';
-        }
-      });
-    })();
+      // Submit handled by spinner+poll script; avoid duplicate fetch here.
+      })();
   </script>
 </body>
 </html>
