@@ -1301,7 +1301,7 @@
       const step2 = form.querySelector('[data-step="2"]');
       const confirmBtn = document.getElementById('toongaConfirm');
       const backBtn = document.getElementById('toongaBack');
-      const result = document.getElementById('toongaResult');
+      const statusEl = document.getElementById('toongaStatus') || document.getElementById('toongaResult');
 
       const vendorSel = document.getElementById('toongaVendor');
       const amountInp = document.getElementById('toongaAmount');
@@ -1336,17 +1336,17 @@
       msisdnWrap.style.display = currentMethod()==='mobile_money' ? '' : 'none';
 
       confirmBtn?.addEventListener('click', ()=>{
-        result.textContent='';
+        statusEl.textContent='';
         [vendorSel, amountInp, msisdnInp].forEach(el=> el?.classList?.remove('toonga-invalid'));
         const vendorName = vendorSel.options[vendorSel.selectedIndex]?.text || '';
         const amt = parseFloat((amountInp.value||'').toString());
         const method = currentMethod();
         let invalid = false;
-        if(!vendorSel.value){ invalid = true; vendorSel.classList.add('toonga-invalid'); vendorSel.focus(); result.textContent='Please choose a vendor.'; }
-        if(!(amt>0)){ invalid = true; amountInp.classList.add('toonga-invalid'); if(!result.textContent) result.textContent='Enter a valid amount.'; }
+        if(!vendorSel.value){ invalid = true; vendorSel.classList.add('toonga-invalid'); vendorSel.focus(); statusEl.textContent='Please choose a vendor.'; }
+        if(!(amt>0)){ invalid = true; amountInp.classList.add('toonga-invalid'); if(!statusEl.textContent) statusEl.textContent='Enter a valid amount.'; }
         if(method==='mobile_money'){
           const d = (msisdnInp.value||'').replace(/\D+/g,'');
-          if(d.length < 8){ invalid = true; msisdnInp.classList.add('toonga-invalid'); if(!result.textContent) result.textContent='Enter your mobile number.'; }
+          if(d.length < 8){ invalid = true; msisdnInp.classList.add('toonga-invalid'); if(!statusEl.textContent) statusEl.textContent='Enter your mobile number.'; }
         }
         if(invalid) return;
         sumVendor.textContent = vendorName;
@@ -1357,17 +1357,17 @@
         sumNote.textContent = (noteInp.value||'-');
         setStep(2);
       });
-      backBtn?.addEventListener('click', ()=>{ result.textContent=''; setStep(1); });
+      backBtn?.addEventListener('click', ()=>{ statusEl.textContent=''; setStep(1); });
     });
   </script>
   <script>
     // Enhance payment modal: show spinner and poll status until confirmed
     document.addEventListener('DOMContentLoaded', function(){
       const form = document.getElementById('toongaPayForm');
-      const result = document.getElementById('toongaResult');
+      const statusEl = document.getElementById('toongaStatus') || document.getElementById('toongaResult');
       const btn = form?.querySelector('button[type="submit"]');
       const spin = btn?.querySelector('.toonga-spinner');
-      if(!form || !result || !btn){ return; }
+      if(!form || !statusEl || !btn){ return; }
 
       function setLoading(on){
         if(on){ btn.setAttribute('disabled','disabled'); spin?.classList.add('spin'); }
@@ -1383,24 +1383,24 @@
             const status = j?.payment?.status;
             if(status === 'completed'){
               setLoading(false);
-              result.textContent = 'Payment confirmed. Thank you!';
-              result.style.color = '#c7f9cc';
+              statusEl.textContent = 'Payment confirmed. Thank you!';
+              statusEl.style.color = '#c7f9cc';
               return;
             }
             if(status === 'failed'){
               setLoading(false);
-              result.textContent = 'Payment failed.';
-              result.style.color = '#fecaca';
+              statusEl.textContent = 'Payment failed.';
+              statusEl.style.color = '#fecaca';
               return;
             }
-            result.textContent = 'Waiting for payment confirmation…';
+            statusEl.textContent = 'Waiting for payment confirmation...';;
             result.style.color = '#fef08a';
           }catch{}
           await new Promise(res=>setTimeout(res, intervalMs));
         }
         setLoading(false);
-        result.textContent = 'Timed out waiting for confirmation.';
-        result.style.color = '#fecaca';
+        statusEl.textContent = 'Timed out waiting for confirmation.';
+        statusEl.style.color = '#fecaca';
       }
 
       // Show spinner immediately on submit (capture phase so it reliably fires first)
@@ -1417,7 +1417,7 @@
             const clone = res.clone();
             const data = await clone.json().catch(()=>null);
             if(res.status === 202 && data?.payment_id){
-              result.textContent = 'Please confirm on your phone…';
+              statusEl.textContent = 'Please confirm on your phone...';
               result.style.color = '#fef08a';
               poll(data.payment_id);
             } else if(!res.ok){
@@ -1447,7 +1447,7 @@
         }catch(err){
           setLoading(false);
           result.textContent = 'Error: ' + err.message;
-          result.style.color = '#fecaca';
+          statusEl.style.color = '#fecaca';
         }
       });
     });
@@ -1548,6 +1548,7 @@
             </button>
           </div>
         </div>
+        <div id="toongaStatus" class="toonga-helper" style="margin-top:10px"></div>
       </form>
     </div>
   </div>
@@ -1588,5 +1589,23 @@
   </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
