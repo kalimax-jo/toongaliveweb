@@ -52,6 +52,8 @@
     @media(min-width:640px){ :root{ --header-h:56px } }
 
     /* default hidden mobile-only elements */
+    /* Hide header Pay with Toonga globally */
+    #toongaOpenNav { display: none !important; }
     .hero-categories-mobile { display: none; }
     .app-bottom-nav { display: none; }
     .mobile-topbar { display: none; }
