@@ -14,6 +14,20 @@ use Illuminate\Support\Str;
 
 class SalesPortalController extends Controller
 {
+    public function me()
+    {
+        $u = auth()->user();
+        if (!$u) {
+            return response()->json(['error' => 'Unauthenticated'], 401);
+        }
+        return response()->json([
+            'id' => $u->id,
+            'name' => $u->name,
+            'email' => $u->email,
+            'role' => $u->role,
+        ]);
+    }
+
     public function overview()
     {
         $stats = [
@@ -172,4 +186,3 @@ class SalesPortalController extends Controller
         return response()->json(['contracts' => $contracts]);
     }
 }
-

@@ -1,37 +1,76 @@
 <template>
   <SalesLayout pageTitle="Sales Dashboard" pageDescription="Create vendors and products; view orders, payments, and contracts">
+    <!-- Summary cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+      <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-gray-500">Products</div>
+          <div class="text-2xl font-semibold">{{ (stats.total_products||0).toLocaleString() }}</div>
+        </div>
+        <ShoppingBagIcon class="w-9 h-9 text-indigo-600" />
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-gray-500">Vendors</div>
+          <div class="text-2xl font-semibold">{{ (stats.total_vendors||0).toLocaleString() }}</div>
+        </div>
+        <BuildingStorefrontIcon class="w-9 h-9 text-emerald-600" />
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-gray-500">Orders</div>
+          <div class="text-2xl font-semibold">{{ (stats.total_orders||0).toLocaleString() }}</div>
+        </div>
+        <ShoppingCartIcon class="w-9 h-9 text-orange-600" />
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-gray-500">Payments</div>
+          <div class="text-2xl font-semibold">{{ (stats.total_payments||0).toLocaleString() }}</div>
+        </div>
+        <CreditCardIcon class="w-9 h-9 text-purple-600" />
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-gray-500">Contracts</div>
+          <div class="text-2xl font-semibold">{{ (stats.signed_contracts||0).toLocaleString() }}</div>
+        </div>
+        <DocumentTextIcon class="w-9 h-9 text-sky-600" />
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
       <div class="bg-white border border-gray-200 rounded-xl p-5">
         <h3 class="font-semibold mb-3">Add Vendor</h3>
         <form @submit.prevent="submitVendor" class="space-y-3">
-          <input v-model="vendorForm.business_name" placeholder="Business Name" class="input" required />
-          <input v-model="vendorForm.contact_name" placeholder="Contact Name" class="input" required />
-          <input v-model="vendorForm.email" type="email" placeholder="Email" class="input" required />
-          <input v-model="vendorForm.phone" placeholder="Phone" class="input" required />
-          <select v-model="vendorForm.category_id" class="input" required>
+          <input v-model="vendorForm.business_name" placeholder="Business Name" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required />
+          <input v-model="vendorForm.contact_name" placeholder="Contact Name" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required />
+          <input v-model="vendorForm.email" type="email" placeholder="Email" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required />
+          <input v-model="vendorForm.phone" placeholder="Phone" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required />
+          <select v-model="vendorForm.category_id" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required>
             <option value="" disabled>Select Category</option>
             <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
-          <textarea v-model="vendorForm.description" placeholder="Description" class="input"></textarea>
-          <button :disabled="submittingVendor" class="btn">Create Vendor</button>
+          <textarea v-model="vendorForm.description" placeholder="Description" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"></textarea>
+          <button :disabled="submittingVendor" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700">Create Vendor</button>
         </form>
       </div>
       <div class="bg-white border border-gray-200 rounded-xl p-5 lg:col-span-2">
         <h3 class="font-semibold mb-3">Add Product</h3>
         <form @submit.prevent="submitProduct" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <input v-model="productForm.name" placeholder="Product Name" class="input" required />
-          <input v-model.number="productForm.price" type="number" step="0.01" placeholder="Price" class="input" required />
-          <select v-model="productForm.vendor_id" class="input" required>
+          <input v-model="productForm.name" placeholder="Product Name" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required />
+          <input v-model.number="productForm.price" type="number" step="0.01" placeholder="Price" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required />
+          <select v-model="productForm.vendor_id" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required>
             <option value="" disabled>Select Vendor</option>
             <option v-for="v in vendorsBasic" :key="v.id" :value="v.id">{{ v.business_name }}</option>
           </select>
-          <select v-model="productForm.category_id" class="input" required>
+          <select v-model="productForm.category_id" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm" required>
             <option value="" disabled>Select Category</option>
             <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
-          <textarea v-model="productForm.description" placeholder="Description" class="input md:col-span-2"></textarea>
+          <textarea v-model="productForm.description" placeholder="Description" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm md:col-span-2"></textarea>
           <div class="md:col-span-2">
-            <button :disabled="submittingProduct" class="btn">Create Product (Pending)</button>
+            <button :disabled="submittingProduct" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700">Create Product (Pending)</button>
           </div>
         </form>
       </div>
@@ -101,13 +140,15 @@
 
 <script>
 import SalesLayout from './SalesLayout.vue'
+import { BuildingStorefrontIcon, ShoppingBagIcon, ShoppingCartIcon, CreditCardIcon, DocumentTextIcon } from '@heroicons/vue/24/outline'
 import axios from 'axios'
 
 export default {
   name: 'SalesDashboard',
-  components: { SalesLayout },
+  components: { SalesLayout, BuildingStorefrontIcon, ShoppingBagIcon, ShoppingCartIcon, CreditCardIcon, DocumentTextIcon },
   data() {
     return {
+      stats: { total_products: 0, total_vendors: 0, total_orders: 0, total_payments: 0, signed_contracts: 0 },
       categories: [],
       vendorsBasic: [],
       recent: { products: [], vendors: [], orders: [], payments: [], contracts: [] },
@@ -126,6 +167,7 @@ export default {
       try {
         const r = await axios.get('/api/sales/overview');
         this.recent = r.data.recent || this.recent
+        this.stats = r.data.stats || this.stats
       } catch (e) { console.error(e) }
     },
     async loadBasics() {
@@ -163,9 +205,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-.input { @apply w-full border border-gray-300 rounded-md px-3 py-2 text-sm; }
-.btn { @apply inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700; }
-</style>
-

@@ -377,6 +377,23 @@ Route::prefix('vendor')->middleware(['web', 'auth:sanctum', 'ensure.vendor'])->g
     Route::get('/orders/recent', [\App\Http\Controllers\Api\VendorPortalController::class, 'recentOrders']);
     Route::get('/orders', [\App\Http\Controllers\Api\VendorPortalController::class, 'allOrders']);
 });
+// Sales Portal API (session-based, role-restricted)
+Route::prefix('sales')->middleware(['web', 'auth', 'ensure.sales'])->group(function () {
+    Route::get('/me', [\\App\\Http\\Controllers\\Api\\SalesPortalController::class, 'me']);
+    Route::get('/overview', [\App\Http\Controllers\Api\SalesPortalController::class, 'overview']);
+    // Products
+    Route::get('/products', [\App\Http\Controllers\Api\SalesPortalController::class, 'products']);
+    Route::post('/products', [\App\Http\Controllers\Api\SalesPortalController::class, 'storeProduct']);
+    // Vendors
+    Route::get('/vendors', [\App\Http\Controllers\Api\SalesPortalController::class, 'vendors']);
+    Route::post('/vendors', [\App\Http\Controllers\Api\SalesPortalController::class, 'storeVendor']);
+    // Orders / Payments / Contracts
+    Route::get('/orders', [\App\Http\Controllers\Api\SalesPortalController::class, 'orders']);
+    Route::get('/payments', [\App\Http\Controllers\Api\SalesPortalController::class, 'payments']);
+    Route::get('/contracts/signed', [\App\Http\Controllers\Api\SalesPortalController::class, 'contractsSigned']);
+});
+
+
 
 
 
