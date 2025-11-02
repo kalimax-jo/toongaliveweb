@@ -599,6 +599,8 @@
       .logo-badge { width:32px; height:32px; padding:6px; }
       .logo-title { font-size: 14px; }
       .logo-sub { font-size: 10px; }
+      /* hide header Pay button on mobile (moved to bottom nav) */
+      #toongaOpenNav { display: none !important; }
 
       /* Keep category selector visible, collapse other header button labels */
       .header-actions .hbtn { padding: 6px 8px; gap: 6px; }
@@ -628,8 +630,8 @@
       /* Hide avatar row on mobile; use card slider instead */
       .hero-categories { display: none; }
 
-      /* Card slider for categories */
-      .hero-categories-mobile { position:absolute; left:0; right:0; bottom:78px; z-index:3; }
+      /* Card slider for categories (placed under hero copy) */
+      .hero-categories-mobile { display:block; position: static; margin-top: 14px; }
       .cards-track {
         display:flex; gap:12px; overflow-x:auto; padding: 6px 2px 10px; scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
@@ -998,9 +1000,9 @@
       <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 8v-8h8v8h-8z"/></svg>
       <span>Categories</span>
     </a>
-    <a href="/reels" class="bn-item" data-nav="reels" aria-label="Reels">
-      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-      <span>Reels</span>
+    <a href="#" id="toongaOpenNavBottom" class="bn-item" data-nav="pay" aria-label="Pay with Toonga">
+      <img src="/image/logo.png" alt="Toonga" class="ico" style="border-radius:6px"/>
+      <span>Pay</span>
     </a>
     <a href="{{ route('cart.index') }}" class="bn-item" data-nav="cart" aria-label="Cart">
       <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14h9.66c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0018.89 5H6.21l-.94-2H2v2h2l3.6 7.59-1.35 2.44A2 2 0 006 17h12v-2H7.42a.25.25 0 01-.25-.25c0-.04.01-.08.03-.11L7.17 14z"/></svg>
@@ -1467,6 +1469,20 @@
       window.addEventListener('load', scalePhonesGroup);
       scalePhonesGroup();
     })();
+
+    // ========== Bottom nav: Pay with Toonga trigger ==========
+    (function(){
+      const bottomPay = document.getElementById('toongaOpenNavBottom');
+      if (bottomPay) {
+        bottomPay.addEventListener('click', function(e){
+          e.preventDefault();
+          const headerBtn = document.getElementById('toongaOpenNav');
+          if (headerBtn) { headerBtn.click(); return; }
+          // Fallback: navigate to pay form route if available
+          window.location.href = '/pay/toonga/form';
+        });
+      }
+    })();
   </script>
   <script>
     document.addEventListener('DOMContentLoaded', function(){
@@ -1770,9 +1786,6 @@
   </script>
 </body>
 </html>
-
-
-
 
 
 
