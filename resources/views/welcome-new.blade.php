@@ -54,6 +54,9 @@
     /* default hidden mobile-only elements */
     /* Hide header Pay with Toonga globally */
     #toongaOpenNav { display: none !important; }
+    /* Hide header Search button */
+    .header-actions .hbtn[title="Search"],
+    .header-actions .hbtn[aria-label="Search"] { display: none !important; }
     .hero-categories-mobile { display: none; }
     .app-bottom-nav { display: none; }
     .mobile-topbar { display: none; }
