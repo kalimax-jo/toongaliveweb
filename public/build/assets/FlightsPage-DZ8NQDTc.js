@@ -1,0 +1,1 @@
+import{c as s,o as t,a as o}from"./vue.esm-bundler-DmJEd69x.js";import{_ as a}from"./_plugin-vue_export-helper-DlAUqK2U.js";const c={name:"FlightsPage"},r={class:"flights-page"};function n(i,e,l,p,_,d){return t(),s("div",r,[...e[0]||(e[0]=[o("h1",null,"Flights",-1)])])}const m=a(c,[["render",n],["__scopeId","data-v-edc89c2e"]]);export{m as default};

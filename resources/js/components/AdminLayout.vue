@@ -263,7 +263,8 @@ export default {
       { name: 'Category Management', href: '#', route: 'admin.categories', icon: CubeIcon, current: false, children: [
         { name: 'Main Categories', href: '/admin/categories', route: 'admin.categories' },
         { name: 'Sub Categories', href: '/admin/subcategories', route: 'admin.subcategories' },
-        { name: 'Attribute', href: '/admin/attributes', route: 'admin.attributes' }
+        { name: 'Attribute', href: '/admin/attributes', route: 'admin.attributes' },
+        { name: 'Landing Pages', href: '/admin/categories/landing', route: 'admin.categories.landing' }
       ] },
   { name: 'Vendor Management', href: '/admin/vendors', route: 'admin.vendors', icon: BuildingStorefrontIcon, current: false },
       { name: 'Contract Management', href: '/admin/contracts', route: 'admin.contracts', icon: DocumentTextIcon, current: false },

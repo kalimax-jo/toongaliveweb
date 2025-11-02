@@ -29,13 +29,38 @@
     <!-- Form Content -->
     <div v-else class="max-w-4xl mx-auto">
       <div class="bg-white rounded-lg shadow-lg overflow-hidden">
-        <form @submit.prevent="saveVendor">
+        <form @submit.prevent="saveVendor" novalidate>
           <!-- Basic Information -->
           <div class="px-6 py-4 border-b border-gray-200">
             <h3 class="text-lg font-medium text-gray-900">Basic Information</h3>
           </div>
           
       <div class="p-6 space-y-6">
+            <!-- Branding / Logo -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Vendor Logo</label>
+              <div class="flex items-center gap-4">
+                <div class="w-20 h-20 rounded overflow-hidden border bg-gray-50 flex items-center justify-center">
+                  <img v-if="logoPreview || logoUrlResolved || vendorForm.logo" :src="logoPreview || normalizeImg(logoUrlResolved || vendorForm.logo)" alt="Logo preview" class="w-full h-full object-cover" />
+                  <span v-else class="text-xs text-gray-400">No logo</span>
+                </div>
+                <div class="space-y-2">
+                  <div>
+                    <input type="file" accept="image/*" @change="onLogoChange" />
+                    <p class="text-xs text-gray-500 mt-1">PNG/JPG up to 4MB. Square works best.</p>
+                  </div>
+                  <div>
+                    <input 
+                      v-model="logoUrlInput"
+                      type="url"
+                      placeholder="Or paste logo URL (http/https)"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <p class="text-xs text-gray-500 mt-1">If provided and no file selected, the URL will be used.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Assign User *</label>
@@ -219,6 +244,47 @@
             </div>
           </div>
 
+          <!-- Payout Wallet (Mobile Money) -->
+          <div class="px-6 py-4 border-t border-gray-200">
+            <h3 class="text-lg font-medium text-gray-900">Payout Wallet (Mobile Money)</h3>
+            <p class="text-sm text-gray-500 mt-1">Set the vendor's default mobile money number used for commission payouts.</p>
+          </div>
+          <div class="p-6 space-y-4">
+            <div class="bg-blue-50 border border-blue-200 rounded-md p-4" v-if="isEditing">
+              <div class="text-sm text-blue-900">
+                <strong>Current default:</strong>
+                <template v-if="currentPayout && currentPayout.account">
+                  {{ currentPayout.account.provider ? currentPayout.account.provider.toUpperCase() + ' · ' : '' }}{{ currentPayout.account.phone }}
+                </template>
+                <template v-else>
+                  No payout wallet set.
+                </template>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Provider</label>
+                <select v-model="payout.provider" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="">Select Provider</option>
+                  <option value="mtn">MTN</option>
+                  <option value="airtel">Airtel</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Mobile Number (Rwanda)</label>
+                <input v-model="payout.phone" type="tel" placeholder="07XXXXXXXX or +2507XXXXXXXX" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <p class="text-xs text-gray-500 mt-1">Format: 07XXXXXXXX or +2507XXXXXXXX. This will be used for vendor payouts.</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end">
+              <button type="button" :disabled="!isEditing || isSavingPayout" @click="savePayout" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50">
+                {{ isSavingPayout ? 'Saving Wallet...' : (isEditing ? 'Save Payout Wallet' : 'Save after creating vendor') }}
+              </button>
+            </div>
+          </div>
+
           <!-- Form Actions -->
           <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-end space-x-3">
             <button 
@@ -243,7 +309,7 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import AdminLayout from './AdminLayout.vue'
 import { useSettings } from '../composables/useSettings.js'
 
@@ -281,6 +347,7 @@ export default {
       contact_name: '',
       email: '',
       phone: '',
+      logo: '',
       user_id: '',
       new_user_name: '',
       new_user_email: '',
@@ -296,6 +363,44 @@ export default {
     })
 
     const users = ref([])
+    const logoFile = ref(null)
+    const logoPreview = ref('')
+    const logoUrlInput = ref('')
+    const logoUrlResolved = computed(() => {
+      const raw = String(logoUrlInput.value || '').trim()
+      if (!raw) return ''
+      if (/^https?:\/\//i.test(raw)) return raw
+      if (/^www\./i.test(raw)) return `https://${raw}`
+      return raw
+    })
+
+    const normalizeImg = (path) => {
+      if (!path) return ''
+      if (String(path).startsWith('http')) return path
+      const p = String(path).replace(/^\/+/, '')
+      return p.startsWith('storage/') ? `/${p}` : `/storage/${p}`
+    }
+
+    const onLogoChange = (ev) => {
+      const file = ev.target.files && ev.target.files[0]
+      if (!file) { logoFile.value = null; logoPreview.value = ''; return }
+      logoFile.value = file
+      // When a file is chosen, clear any URL input to avoid ambiguity
+      if (logoUrlInput && logoUrlInput.value) { logoUrlInput.value = '' }
+      const reader = new FileReader()
+      reader.onload = (e) => { logoPreview.value = e.target.result }
+      reader.readAsDataURL(file)
+    }
+    // When a URL is typed, clear any selected file so preview prefers URL
+    watch(logoUrlInput, (val) => {
+      if (val && val.trim() !== '') {
+        logoFile.value = null
+        logoPreview.value = ''
+      }
+    })
+    const currentPayout = ref(null)
+    const payout = ref({ provider: '', phone: '', is_default: true })
+    const isSavingPayout = ref(false)
 
     // Load categories
     const loadCategories = async () => {
@@ -343,6 +448,7 @@ export default {
             contact_name: vendor.contact_name || '',
             email: vendor.email || '',
             phone: vendor.phone || '',
+            logo: vendor.logo || '',
             user_id: vendor.user_id ? String(vendor.user_id) : '',
             new_user_name: '',
             new_user_email: '',
@@ -355,6 +461,10 @@ export default {
             website: vendor.website || '',
             commission_rate: vendor.commission_rate || 15,
             status: vendor.status || 'pending'
+          }
+          // Pre-fill URL input if existing logo is an absolute URL
+          if (vendor.logo && String(vendor.logo).startsWith('http')) {
+            logoUrlInput.value = vendor.logo
           }
         } else {
           alert('Failed to load vendor data')
@@ -390,30 +500,62 @@ export default {
           ? `/api/admin/vendors/${props.vendorId}` 
           : '/api/admin/vendors'
         
-        const method = isEditing.value ? 'PUT' : 'POST'
+        // Always send as POST with method override to ensure file uploads work reliably in PHP
+        const method = 'POST'
 
         // Backward compatibility: ensure legacy category_id is set when possible
         if (!vendorForm.value.category_id) {
           vendorForm.value.category_id = vendorForm.value.primary_category_id || (vendorForm.value.category_ids && vendorForm.value.category_ids.length ? vendorForm.value.category_ids[0] : vendorForm.value.category_id)
         }
 
+        // Build multipart form to support logo upload
+        const form = new FormData()
+        const data = vendorForm.value
+        Object.entries({
+          business_name: data.business_name,
+          contact_name: data.contact_name,
+          email: data.email,
+          phone: data.phone,
+          user_id: data.user_id,
+          new_user_name: data.new_user_name,
+          new_user_email: data.new_user_email,
+          new_user_password: data.new_user_password,
+          category_id: data.category_id,
+          primary_category_id: data.primary_category_id,
+          address: data.address,
+          description: data.description,
+          website: data.website,
+          commission_rate: data.commission_rate,
+          status: data.status,
+        }).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') form.append(k, v) })
+        if (Array.isArray(data.category_ids)) {
+          data.category_ids.forEach(id => form.append('category_ids[]', id))
+        }
+        if (isEditing.value) {
+          form.append('_method', 'PUT')
+        }
+        if (logoFile && logoFile.value) {
+          form.append('logo', logoFile.value)
+        } else {
+          const url = logoUrlResolved && logoUrlResolved.value ? logoUrlResolved.value.trim() : ''
+          if (url) form.append('logo_url', url)
+        }
         const response = await fetch(url, {
           method: method,
           headers: {
-            'Content-Type': 'application/json',
             'Accept': 'application/json',
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
             'X-Requested-With': 'XMLHttpRequest'
           },
           credentials: 'same-origin',
-          body: JSON.stringify(vendorForm.value)
+          body: form
         })
 
-        if (response.ok) {
-          const result = await response.json()
-          alert(`Vendor ${isEditing.value ? 'updated' : 'created'} successfully!`)
-          goBack()
-        } else {
+      if (response.ok) {
+        const result = await response.json()
+        alert(`Vendor ${isEditing.value ? 'updated' : 'created'} successfully!`)
+        goBack()
+      } else {
           const errorData = await response.json()
           console.error('Save failed:', response.status, errorData)
           alert('Failed to save vendor: ' + (errorData.message || 'Unknown error'))
@@ -423,6 +565,50 @@ export default {
         alert('Failed to save vendor: ' + error.message)
       } finally {
         isSaving.value = false
+      }
+    }
+
+    // Load current payout wallet (editing only)
+    const loadPayout = async () => {
+      if (!isEditing.value) return
+      try {
+        const res = await fetch(`/api/admin/vendors/${props.vendorId}/payout-account`, {
+          headers: { 'Accept': 'application/json' },
+          credentials: 'same-origin'
+        })
+        if (res.ok) {
+          currentPayout.value = await res.json()
+        }
+      } catch (e) { console.error('Failed to load payout account', e) }
+    }
+
+    // Save payout wallet for vendor
+    const savePayout = async () => {
+      if (!isEditing.value) return
+      if (!payout.value.phone) { alert('Please enter a mobile number.'); return }
+      try {
+        isSavingPayout.value = true
+        const res = await fetch(`/api/admin/vendors/${props.vendorId}/payout-account`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') || ''
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify(payout.value)
+        })
+        const data = await res.json()
+        if (!res.ok) {
+          throw new Error(data.message || data.error || 'Failed to save payout wallet')
+        }
+        alert('Payout wallet saved')
+        currentPayout.value = { account: data.account, preferred_msisdn: data.preferred_msisdn }
+      } catch (e) {
+        console.error(e)
+        alert(e.message)
+      } finally {
+        isSavingPayout.value = false
       }
     }
 
@@ -438,6 +624,7 @@ export default {
       await loadUsers()
       if (isEditing.value) {
         await loadVendor()
+        await loadPayout()
       } else {
         isLoading.value = false
       }
@@ -452,9 +639,19 @@ export default {
       categories,
       vendorForm,
       users,
+      logoPreview,
+      logoUrlInput,
+      logoUrlResolved,
+      normalizeImg,
+      onLogoChange,
+      currentPayout,
+      payout,
+      isSavingPayout,
       saveVendor,
+      savePayout,
       goBack
     }
   }
 }
 </script>
+

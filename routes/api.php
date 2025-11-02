@@ -4,9 +4,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\PaymentController as MoMoPaymentController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\UserOrderController;
+use App\Http\Controllers\Api\StorefrontProductController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\VendorController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ReelController;
 
 /*
 |--------------------------------------------------------------------------
@@ -49,21 +52,28 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/payments/{payment}/status', [MoMoPaymentController::class, 'status']);
     Route::post('/admin/payments/{payment}/vendor-payout', [MoMoPaymentController::class, 'triggerVendorPayout'])
         ->middleware('ensure.admin');
+    // User order tracking (mobile/web API)
+    Route::post('/orders', [UserOrderController::class, 'store']);
+    Route::get('/orders', [UserOrderController::class, 'index']);
+    Route::get('/orders/{id}', [UserOrderController::class, 'show'])->where('id', '[0-9]+');
+    Route::patch('/orders/{id}/cancel', [UserOrderController::class, 'cancel'])->where('id', '[0-9]+');
 });
 
 Route::post('/momo/callback', [MoMoPaymentController::class, 'callback']);
 
-// Admin API endpoints
-Route::prefix('admin')->group(function() {
-    Route::prefix('products')->group(function () {
-        Route::get('/', [ProductController::class, 'index']);
-        Route::post('/', [ProductController::class, 'store']);
-        Route::get('/{id}', [ProductController::class, 'show']);
-        Route::put('/{id}', [ProductController::class, 'update']);
-        Route::delete('/{id}', [ProductController::class, 'destroy']);
-        Route::post('/{id}/images', [ProductController::class, 'addImages']);
-    });
+// Public Category Featured for landing pages
+Route::get('/categories/{slug}/featured', [\App\Http\Controllers\Api\PublicCategoryController::class, 'featured']);
+// Public vendors for pay-with-toonga selector
+Route::get('/public/vendors-simple', [\App\Http\Controllers\Api\PublicVendorController::class, 'simple']);
+
+// Storefront (public) product listing & detail
+Route::prefix('store')->group(function () {
+    Route::get('/products', [StorefrontProductController::class, 'index']);
+    Route::get('/products/{id}', [StorefrontProductController::class, 'show'])->where('id', '[0-9]+');
+    Route::get('/search/suggestions', [StorefrontProductController::class, 'suggestions']);
 });
+
+// (removed) Unprotected admin endpoints were here. Use the secured group below.
 
 // Vendor API routes
 Route::prefix('vendor')->middleware(['auth:sanctum', 'ensure.vendor'])->group(function() {
@@ -75,7 +85,8 @@ Route::prefix('vendor')->middleware(['auth:sanctum', 'ensure.vendor'])->group(fu
 });
 
 // Admin API routes
-Route::prefix('admin')->middleware(['auth:sanctum', 'web', 'ensure.admin'])->group(function () {
+// Ensure session cookies are available to Sanctum by running 'web' middleware before 'auth:sanctum'
+Route::prefix('admin')->middleware(['web', 'auth:sanctum', 'ensure.admin'])->group(function () {
     // Products
     Route::group(['prefix' => 'products'], function () {
         Route::get('/', [ProductController::class, 'index']);
@@ -83,17 +94,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'web', 'ensure.admin'])->gro
         Route::post('/', [ProductController::class, 'store']);
         Route::put('/{id}', [ProductController::class, 'update']);
         Route::put('/{id}/status', [ProductController::class, 'updateStatus']);
-        Route::delete('/{id}', [ProductController::class, 'destroy']);
-        Route::post('/{id}/images', [ProductController::class, 'addImages']);
-    });
-
-    // Admin Products (same controller, different prefix)
-    Route::group(['prefix' => 'admin/products'], function () {
-        Route::get('/', [ProductController::class, 'index']);
-        Route::get('/{id}', [ProductController::class, 'show']);
-        Route::post('/', [ProductController::class, 'store']);
-        Route::put('/{id}', [ProductController::class, 'update']);
-        Route::put('/{id}/status', [ProductController::class, 'updateStatus']);
+        Route::put('/{id}/storefront-status', [ProductController::class, 'updateStorefrontStatus']);
         Route::delete('/{id}', [ProductController::class, 'destroy']);
         Route::post('/{id}/images', [ProductController::class, 'addImages']);
     });
@@ -135,6 +136,16 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'web', 'ensure.admin'])->gro
     Route::post('/vendors', [\App\Http\Controllers\Admin\VendorController::class, 'store']);
     Route::get('/vendors/{id}', [\App\Http\Controllers\Admin\VendorController::class, 'show'])->where('id','[0-9]+');
     Route::put('/vendors/{id}', [\App\Http\Controllers\Admin\VendorController::class, 'update'])->where('id','[0-9]+');
+    // Vendor payout wallet management
+    Route::get('/vendors/{id}/payout-account', [\App\Http\Controllers\Admin\VendorController::class, 'getPayoutAccount'])->where('id','[0-9]+');
+    Route::post('/vendors/{id}/payout-account', [\App\Http\Controllers\Admin\VendorController::class, 'setPayoutAccount'])->where('id','[0-9]+');
+
+    // Category Landing (admin)
+    Route::get('/category-landing/categories', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'categories']);
+    Route::get('/category-landing/{slug}', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'show']);
+    Route::post('/category-landing/{slug}', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'store']);
+    Route::put('/category-landing/{slug}/{id}', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'update'])->where('id','[0-9]+');
+    Route::delete('/category-landing/{slug}/{id}', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'destroy'])->where('id','[0-9]+');
     // Vendor moderation actions (used by VendorManagementNew.vue)
     Route::put('/vendors/{vendor}/approve', [\App\Http\Controllers\Admin\AdminController::class, 'approveVendor']);
     Route::put('/vendors/{vendor}/reject', [\App\Http\Controllers\Admin\AdminController::class, 'rejectVendor']);
@@ -161,6 +172,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'web', 'ensure.admin'])->gro
     Route::post('/products/{id}/images', [ProductController::class, 'addImages']);
     Route::delete('/products/{id}', [ProductController::class, 'destroy']);
     Route::post('/products/bulk', [ProductController::class, 'bulkAction']);
+    // Orders Management (admin)
+    Route::get('/orders', [\App\Http\Controllers\Admin\OrderController::class, 'index']);
+    Route::get('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'show']);
+    Route::put('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'update']);
+    Route::delete('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'destroy']);
     
     // Partner endpoints
     Route::get('/partners', [\App\Http\Controllers\Admin\PartnerController::class, 'getPartners']);
@@ -242,95 +258,91 @@ Route::get('/product-categories', [App\Http\Controllers\Api\ProductCategoriesCon
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/vendors', [VendorController::class, 'index']);
 
-// Public Reels API
+// Public Reels API (paths used by existing frontend)
 Route::prefix('public')->group(function () {
     Route::get('/reels/status', [\App\Http\Controllers\Api\PublicReelsController::class, 'checkStatus']);
     Route::get('/reels', [\App\Http\Controllers\Api\PublicReelsController::class, 'index']);
-    Route::post('/reels/{id}/like', [\App\Http\Controllers\Api\PublicReelsController::class, 'like']);
+    // Public view endpoints
     Route::post('/reels/{id}/view', [\App\Http\Controllers\Api\PublicReelsController::class, 'view']);
     Route::get('/reels/{id}', [\App\Http\Controllers\Api\PublicReelsController::class, 'show']);
     Route::get('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'comments']);
-    Route::post('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'postComment']);
+    // Actions require authentication
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/reels/{id}/like', [\App\Http\Controllers\Api\PublicReelsController::class, 'like']);
+        Route::post('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'postComment']);
+    });
 });
 
-// Make sure our public endpoints are registered
-Route::get('/direct-categories', function() {
-    return (new \App\Http\Controllers\Api\CategoryController())->index();
-});
+// Remove ad-hoc debug logging and direct-categories helper.
 
-// Add this line to debug if the route is being registered
-\Illuminate\Support\Facades\Log::info('Public API routes registered');
+// Debug/test endpoints (local/testing only)
+if (app()->environment(['local', 'testing'])) {
+    Route::get('/debug/products', function() {
+        try {
+            $products = \App\Models\Product::with(['category', 'vendor'])->get();
+            return [
+                'count' => $products->count(),
+                'products' => $products->map(function($product) {
+                    return [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'price' => $product->price,
+                        'status' => $product->status,
+                        'category' => $product->category ? $product->category->name : null,
+                        'vendor' => $product->vendor ? $product->vendor->business_name : null
+                    ];
+                })
+            ];
+        } catch (\Exception $e) {
+            return [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ];
+        }
+    });
 
-// Debug endpoints
-Route::get('/debug/products', function() {
-    try {
-        $products = \App\Models\Product::with(['category', 'vendor'])->get();
-        return [
-            'count' => $products->count(),
-            'products' => $products->map(function($product) {
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'price' => $product->price,
-                    'status' => $product->status,
-                    'category' => $product->category ? $product->category->name : null,
-                    'vendor' => $product->vendor ? $product->vendor->business_name : null
-                ];
-            })
-        ];
-    } catch (\Exception $e) {
-        return [
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString()
-        ];
-    }
-});
+    Route::get('/debug/categories', function() {
+        try {
+            $categories = \App\Models\Category::all();
+            return [
+                'count' => $categories->count(),
+                'categories' => $categories
+            ];
+        } catch (\Exception $e) {
+            return [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ];
+        }
+    });
 
-Route::get('/debug/categories', function() {
-    try {
-        $categories = \App\Models\Category::all();
-        return [
-            'count' => $categories->count(),
-            'categories' => $categories
-        ];
-    } catch (\Exception $e) {
-        return [
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString()
-        ];
-    }
-});
-
-// Test route with explicit admin products endpoint
-Route::get('/test/admin-products', function() {
-    try {
-        $products = \App\Models\Product::with(['category', 'vendor'])->get();
-        return response()->json([
-            'data' => $products->map(function($product) {
-                return [
-                    'id' => $product->id,
-                    'name' => $product->name,
-                    'price' => $product->price,
-                    'status' => $product->status,
-                    'category' => $product->category ? $product->category->name : null,
-                    'vendor' => $product->vendor ? $product->vendor->business_name : null
-                ];
-            }),
-            'total' => $products->count(),
-            'per_page' => $products->count(),
-            'current_page' => 1,
-            'last_page' => 1
-        ]);
-    } catch (\Exception $e) {
-        return response()->json([
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString()
-        ], 500);
-    }
-});
-
-// Reels public API
-use App\Http\Controllers\Api\ReelController;
+    Route::get('/test/admin-products', function() {
+        try {
+            $products = \App\Models\Product::with(['category', 'vendor'])->get();
+            return response()->json([
+                'data' => $products->map(function($product) {
+                    return [
+                        'id' => $product->id,
+                        'name' => $product->name,
+                        'price' => $product->price,
+                        'status' => $product->status,
+                        'category' => $product->category ? $product->category->name : null,
+                        'vendor' => $product->vendor ? $product->vendor->business_name : null
+                    ];
+                }),
+                'total' => $products->count(),
+                'per_page' => $products->count(),
+                'current_page' => 1,
+                'last_page' => 1
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ], 500);
+        }
+    });
+}
 
 Route::get('/reels', [ReelController::class, 'index']);
 Route::get('/reels/{id}', [ReelController::class, 'show']);
@@ -343,8 +355,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/reels/{id}/save', [ReelController::class, 'save']);
 });
 
-// Vendor API (scoped)
-Route::prefix('vendor')->middleware(['web','ensure.vendor'])->group(function () {
+// Vendor Portal API (session-based SPA) — require Sanctum + role
+Route::prefix('vendor')->middleware(['web', 'auth:sanctum', 'ensure.vendor'])->group(function () {
     Route::get('/me', [\App\Http\Controllers\Api\VendorPortalController::class, 'me']);
     Route::get('/overview', [\App\Http\Controllers\Api\VendorPortalController::class, 'overview']);
     // Vendor profile
@@ -365,6 +377,7 @@ Route::prefix('vendor')->middleware(['web','ensure.vendor'])->group(function () 
     Route::get('/orders/recent', [\App\Http\Controllers\Api\VendorPortalController::class, 'recentOrders']);
     Route::get('/orders', [\App\Http\Controllers\Api\VendorPortalController::class, 'allOrders']);
 });
+
 
 
 

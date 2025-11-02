@@ -204,7 +204,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
         
         $validated = $request->validate([
-            'status' => 'required|string|in:active,inactive,pending,approved,rejected,draft'
+            'status' => 'required|string|in:pending,approved,rejected'
         ]);
         
         $statusCol = Product::productStatusColumn();

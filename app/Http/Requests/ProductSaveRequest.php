@@ -34,7 +34,7 @@ class ProductSaveRequest extends FormRequest
             'subcategory_id' => 'nullable|exists:subcategories,id',
             // Require vendor on create to satisfy DB constraint; allow nullable on update when some schemas permit null
             'vendor_id' => ($id ? 'nullable' : 'required') . '|exists:vendors,id',
-            'status' => 'required|string|in:active,inactive,pending,rejected,approved,draft',
+            'status' => 'nullable|string|in:pending,approved,rejected',
             'quantity' => 'required|integer|min:0',
             'featured' => 'nullable|boolean',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
@@ -51,6 +51,10 @@ class ProductSaveRequest extends FormRequest
             // Accept absolute or relative paths; controller will only persist valid http(s) URLs
             'image_urls.*' => 'nullable|string|max:2048',
         ];
+
+        if (Schema::hasColumn('products', 'sku')) {
+            $rules['sku'] = 'nullable|string|max:255|unique:products,sku' . ($id ? ',' . $id : '');
+        }
 
         return $rules;
     }

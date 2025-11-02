@@ -36,6 +36,15 @@ class Payment extends Model
         'completed_at' => 'datetime',
     ];
 
+    protected $appends = [
+        'status_badge',
+        'payment_type_badge',
+        'recipient_name',
+        'formatted_amount',
+        'can_be_processed',
+        'can_be_cancelled',
+    ];
+
     // Constants
     const TYPE_ORDER = 'order';
     const TYPE_CASHBACK = 'cashback';
@@ -144,6 +153,11 @@ class Payment extends Model
         return $query->where('payment_type', self::TYPE_VENDOR_SHARE);
     }
 
+    public function scopeOrderPayments($query)
+    {
+        return $query->where('payment_type', self::TYPE_ORDER);
+    }
+
     // Accessors & Mutators
     public function getStatusBadgeAttribute()
     {
@@ -187,6 +201,16 @@ class Payment extends Model
     public function getFormattedAmountAttribute()
     {
         return $this->currency . ' ' . number_format($this->amount, 2);
+    }
+
+    public function getCanBeProcessedAttribute(): bool
+    {
+        return $this->canBeProcessed();
+    }
+
+    public function getCanBeCancelledAttribute(): bool
+    {
+        return $this->canBeCancelled();
     }
 
     // Methods

@@ -1,0 +1,1 @@
+import{r as t}from"./index-DWywiP51.js";import{g as o,h as r}from"./vue.esm-bundler-DmJEd69x.js";document.addEventListener("DOMContentLoaded",()=>{if(!document.getElementById("app"))return;const e=o({render:()=>r("router-view")});e.use(t),e.mount("#app")});

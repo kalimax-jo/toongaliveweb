@@ -72,6 +72,7 @@ import AdsForm from './components/AdsForm.vue';
 import CategoryForm from './components/CategoryForm.vue';
 import CategoryCreateManagement from './components/CategoryCreateManagement.vue';
 import CategoryEditManagement from './components/CategoryEditManagement.vue';
+import CategoryLandingManagement from './components/CategoryLandingManagement.vue';
 import SubcategoryManagement from './components/SubcategoryManagement.vue';
 import AttributeManagement from './components/AttributeManagement.vue';
 import VendorDashboard from './components/VendorDashboard.vue';
@@ -119,6 +120,7 @@ app.component('ads-form', AdsForm);
 app.component('category-form', CategoryForm);
 app.component('category-create-management', CategoryCreateManagement);
 app.component('category-edit-management', CategoryEditManagement);
+app.component('category-landing-management', CategoryLandingManagement);
 app.component('login-form', LoginForm);
 app.component('system-settings', SystemSettings);
 app.component('subcategory-management', SubcategoryManagement);
@@ -162,4 +164,3 @@ document.addEventListener('DOMContentLoaded', () => {
     formApp.component('category-form', CategoryForm)
     formApp.mount('#category-form-root')
 })
-

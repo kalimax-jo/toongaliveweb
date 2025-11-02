@@ -22,7 +22,12 @@ class UserAuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
-            return redirect()->intended('/user/dashboard');
+            $user = Auth::user();
+            if (strtolower((string)($user->role ?? '')) !== 'user') {
+                Auth::logout();
+                return back()->withErrors(['email' => 'This portal is for customer accounts only. Please use the correct sign-in page for your role.'])->onlyInput('email');
+            }
+            return redirect()->intended('/account');
         }
 
         return back()->withErrors(['email' => 'Invalid credentials'])->onlyInput('email');

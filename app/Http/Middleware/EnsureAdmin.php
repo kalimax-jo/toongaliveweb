@@ -16,7 +16,7 @@ class EnsureAdmin
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Unauthenticated'], 401);
             }
-            return redirect()->guest(route('login'));
+            return redirect()->guest(route('admin.login'));
         }
 
         if (method_exists($user, 'isAdmin') && $user->isAdmin()) {

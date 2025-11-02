@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use App\Mail\VerificationCodeMail;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Carbon\Carbon;
@@ -24,8 +25,22 @@ class AuthController extends Controller
             'email' => 'required|email'
         ]);
 
+        // Basic resend throttle: 60s window
+        $recent = EmailVerificationCode::where('email', $request->email)
+            ->where('created_at', '>', Carbon::now()->subSeconds(60))
+            ->latest()
+            ->first();
+
+        if ($recent && !$recent->used && $recent->expires_at->isFuture()) {
+            $wait = max(1, 60 - $recent->created_at->diffInSeconds(Carbon::now()));
+            return response()->json([
+                'message' => 'A code was just sent. Please wait before requesting a new one.',
+                'retry_after' => $wait,
+            ], 429);
+        }
+
         // Generate 6-digit code
-        $code = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         
         // Store code (expires in 10 minutes)
         EmailVerificationCode::create([
@@ -35,12 +50,12 @@ class AuthController extends Controller
             'used' => false
         ]);
 
-        // Send email (TODO: configure mail service)
+        // Send email using Mailable
         try {
-            Mail::raw("Your verification code is: {$code}\n\nThis code expires in 10 minutes.", function ($message) use ($request) {
-                $message->to($request->email)
-                    ->subject('Toonga - Email Verification Code');
-            });
+            $expires = (int) (env('OTP_EXP_MINUTES', 10));
+            // Prefer configured from name/email if set in env
+            Mail::to($request->email)
+                ->send(new VerificationCodeMail($code));
         } catch (\Exception $e) {
             // For development, just return the code
             return response()->json([

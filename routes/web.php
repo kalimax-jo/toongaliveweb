@@ -5,6 +5,17 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\MoMoTestController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\AdminAuthController;
+use App\Http\Controllers\Auth\PartnerAuthController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Auth\VendorAuthController;
+use App\Http\Controllers\Auth\PasswordSetupController;
+use App\Http\Controllers\Auth\SalesAuthController;
+use App\Http\Controllers\Auth\UserAuthController;
+use App\Http\Controllers\Auth\AccountantAuthController;
+use App\Http\Controllers\Auth\AdsManagerAuthController;
+use App\Http\Controllers\ContractController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -17,6 +28,9 @@ Route::get('/', [PublicController::class, 'welcome']);
 Route::get('/categories/{slug}', [PublicController::class, 'categoryLanding']);
 Route::get('/categories/{slug}/products', [PublicController::class, 'categoryProducts']);
 Route::get('/subcategories/{slug}', [PublicController::class, 'subcategory']);
+
+// Simple pay-with-toonga endpoint (session web auth required)
+Route::post('/pay/toonga', [\App\Http\Controllers\PublicPayController::class, 'pay'])->middleware('auth');
 
 // Public Reels Page
 Route::get('/reels', [PublicController::class, 'reels']);
@@ -57,25 +71,24 @@ Route::get('/auth/google', [ApiAuthController::class, 'redirectToGoogle']);
 Route::get('/auth/google/callback', [ApiAuthController::class, 'handleGoogleCallback']);
 
 // Authentication Routes
-// Prefer classic Blade login to avoid blank SPA when assets aren't built
-Route::get('/login', function () { return view('auth.login'); })->name('login');
+// User login at /login
+Route::get('/login', [UserAuthController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [UserAuthController::class, 'login'])->name('login.submit');
+
 // Register: serve classic lightweight Blade to avoid SPA blank screens
 Route::get('/register', function () { return view('auth.register'); });
 Route::get('/profile', function () { return view('auth'); });
 Route::get('/build/login', function () { return redirect('/login'); });
 
-// Legacy Admin Login
-Route::post('/login', [LoginController::class, 'login']);
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+// Password reset (forgot/reset)
+Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
+Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
+Route::get('/reset-password/{token}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [ResetPasswordController::class, 'reset'])->name('password.update');
+
 // Role-specific auth groups
-use App\Http\Controllers\Auth\VendorAuthController;
-use App\Http\Controllers\ContractController;
-use App\Http\Controllers\Auth\PasswordSetupController;
-use App\Http\Controllers\Auth\SalesAuthController;
-use App\Http\Controllers\Auth\UserAuthController;
-use App\Http\Controllers\Auth\AccountantAuthController;
-use App\Http\Controllers\Auth\AdsManagerAuthController;
 
 Route::prefix('vendor')->group(function () {
     Route::get('/login', [VendorAuthController::class, 'showLoginForm'])->name('vendor.login');
@@ -118,6 +131,15 @@ Route::prefix('sales')->group(function () {
     Route::get('/login', [SalesAuthController::class, 'showLoginForm'])->name('sales.login');
     Route::post('/login', [SalesAuthController::class, 'login'])->name('sales.login.submit');
     Route::post('/logout', [SalesAuthController::class, 'logout'])->name('sales.logout');
+
+    // Sales dashboard (protected)
+    Route::middleware(['auth'])->group(function () {
+        Route::get('/dashboard', function () {
+            $user = auth()->user();
+            abort_unless($user && ($user->role === 'sales' || (method_exists($user, 'isSales') && $user->isSales())), 403);
+            return view('sales.dashboard');
+        })->name('sales.dashboard');
+    });
 });
 
 Route::prefix('user')->group(function () {
@@ -126,8 +148,8 @@ Route::prefix('user')->group(function () {
     Route::post('/logout', [UserAuthController::class, 'logout'])->name('user.logout');
 });
 
-// Authenticated user dashboard
-Route::middleware(['auth'])->group(function () {
+// Authenticated user dashboard (role-restricted)
+Route::middleware(['auth', 'ensure.user'])->group(function () {
     Route::get('/account', function () {
         return view('user.dashboard');
     })->name('user.account');
@@ -182,6 +204,36 @@ Route::prefix('ads')->group(function () {
     Route::get('/login', [AdsManagerAuthController::class, 'showLoginForm'])->name('ads.login');
     Route::post('/login', [AdsManagerAuthController::class, 'login'])->name('ads.login.submit');
     Route::post('/logout', [AdsManagerAuthController::class, 'logout'])->name('ads.logout');
+
+    // Ads Manager dashboard (protected)
+    Route::middleware(['auth'])->group(function () {
+        Route::get('/dashboard', function () {
+            $user = auth()->user();
+            abort_unless($user && $user->role === 'ads_manager', 403);
+            return view('ads.dashboard');
+        })->name('ads.dashboard');
+    });
+});
+
+// Admin Login (separate from user login)
+Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->name('admin.login.submit');
+Route::post('/admin/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
+
+// Partner Login
+Route::prefix('partner')->group(function () {
+    Route::get('/login', [PartnerAuthController::class, 'showLoginForm'])->name('partner.login');
+    Route::post('/login', [PartnerAuthController::class, 'login'])->name('partner.login.submit');
+    Route::post('/logout', [PartnerAuthController::class, 'logout'])->name('partner.logout');
+
+    // Partner dashboard (protected)
+    Route::middleware(['auth'])->group(function () {
+        Route::get('/dashboard', function () {
+            $user = auth()->user();
+            abort_unless($user && $user->role === 'partner', 403);
+            return view('partner.dashboard');
+        })->name('partner.dashboard');
+    });
 });
 
 // Protected Admin Routes
@@ -294,6 +346,9 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     Route::get('/admin/orders', function () {
         return view('admin.orders.index');
     })->name('admin.orders');
+    // Data endpoints for the admin orders page (session auth only)
+    Route::get('/admin/orders/data', [\App\Http\Controllers\Admin\SimpleOrderController::class, 'index'])->middleware('ensure.admin');
+    Route::get('/admin/orders/{id}/data', [\App\Http\Controllers\Admin\SimpleOrderController::class, 'show'])->where('id','[0-9]+')->middleware('ensure.admin');
 
     Route::get('/admin/contracts', function () {
         $siteSettings = \App\Models\Setting::getPublicSettings();
@@ -312,10 +367,7 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
         return view('admin.nightlife', compact('siteSettings'));
     })->name('admin.nightlife');
 
-    // Provide a convenience admin login path that redirects to the standard login
-    Route::get('/admin/login', function () {
-        return redirect('/login');
-    })->name('admin.login');
+    // Admin login route moved above and no longer redirects
 
     // Admin reel preview page
     Route::get('/admin/reels/{id}/preview', [\App\Http\Controllers\Admin\ReelAdminPageController::class, 'preview'])->name('admin.reels.preview');
@@ -335,6 +387,16 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
 
     // Admin route to download signed contracts
     Route::get('/admin/download-signed-contract/{id}', [App\Http\Controllers\ContractController::class, 'downloadSignedContractById'])->name('admin.download-signed-contract');
+
+    // Category landing management
+    Route::get('/admin/categories/landing', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.categories.landing', compact('siteSettings'));
+    })->name('admin.categories.landing.index');
+    Route::get('/admin/categories/{slug}/landing', [\App\Http\Controllers\Admin\CategoryLandingController::class, 'showCategory'])->name('admin.categories.landing.show');
+    Route::post('/admin/categories/{slug}/landing', [\App\Http\Controllers\Admin\CategoryLandingController::class, 'store'])->name('admin.categories.landing.store');
+    Route::post('/admin/categories/{slug}/landing/{item}', [\App\Http\Controllers\Admin\CategoryLandingController::class, 'update'])->name('admin.categories.landing.update');
+    Route::delete('/admin/categories/{slug}/landing/{item}', [\App\Http\Controllers\Admin\CategoryLandingController::class, 'destroy'])->name('admin.categories.landing.destroy');
     
     // Debug route to check contract
     Route::get('/admin/debug-contract/{id}', function($id) {
