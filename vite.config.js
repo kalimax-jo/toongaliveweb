@@ -19,6 +19,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 // Auth SPA entry for login/register/profile pages
                 'resources/js/bootstrap-auth.js',
+                // Public category featured products
+                'resources/js/public/category-featured.js',
             ],
             refresh: true,
         }),
