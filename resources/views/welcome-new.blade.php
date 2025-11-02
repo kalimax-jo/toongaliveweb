@@ -1362,7 +1362,7 @@
   </script>
   <script>
     // Enhance payment modal: show spinner and poll status until confirmed
-    (function(){
+    document.addEventListener('DOMContentLoaded', function(){
       const form = document.getElementById('toongaPayForm');
       const result = document.getElementById('toongaResult');
       const btn = form?.querySelector('button[type="submit"]');
@@ -1450,7 +1450,7 @@
           result.style.color = '#fecaca';
         }
       });
-    })();
+    });
   </script>
 
   <!-- Pay with Toonga floating button and modal -->
@@ -1491,7 +1491,7 @@
         <div id="toongaModalTitle" class="toonga-modal__title">Pay with Toonga</div>
         <button class="toonga-close" title="Close" data-close>&times;</button>
       </div>
-      <form id="toongaPayForm" action="/pay/toonga" method="post">
+      <form id="toongaPayForm" action="/pay/toonga" method="post" onsubmit="return false">
         <input type="hidden" name="_token" value="{{ csrf_token() }}" />
 
         <!-- Step 1: details + method -->
