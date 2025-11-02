@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Toonga — Marketplace (Single Page)</title>
 
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">`n<style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 
     :root{
@@ -251,83 +252,6 @@
 </head>
 <body>
   @include('partials.site-header')
-      <a href="/categories/beverage" class="logo-wrap" title="Toonga — Save While Spending">
-        <div class="logo-badge" style="transition:transform .18s var(--ease)">
-          <img src="/image/logo.png" alt="Toonga logo" width="20" height="20" style="display:block;width:20px;height:20px;border-radius:5px;object-fit:cover">
-          <span class="logo-dot" aria-hidden="true"></span>
-        </div>
-        <div class="logo-text">
-          <div class="logo-title">Toonga</div>
-          <div class="logo-sub">Save While Spending</div>
-        </div>
-      </a>
-
-      <div style="flex:1;min-width:6px"></div>
-
-      <!-- Right actions -->
-      <div class="md-flex" style="align-items:center;gap:8px">
-        <!-- Category dropdown -->
-        <div id="cat-dropdown" class="dropdown" data-dropdown>
-          <button id="cat-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false">
-            <span id="cat-label" style="max-width:120px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Beverage</span>
-            <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="dropdown-panel" role="menu">
-            <div class="dropdown-head">
-              <div style="font-weight:600">Categories</div>
-              <div class="dropdown-muted">Choose a category</div>
-            </div>
-            <div id="cat-items"><!-- populated by JS from /api/categories --></div>
-          </div>
-        </div>
-
-        <!-- Search -->
-        <button class="hbtn" title="Search" aria-label="Search">
-          <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7" stroke-width="2"/><path d="M21 21l-3.5-3.5" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
-
-        <!-- Offers bell -->
-        <div id="rewards-dropdown" class="dropdown" data-dropdown>
-          <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
-            <div style="position:relative">
-              <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span id="rewards-badge" style="position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:#10b981;color:#0b0b0b;font-size:9px;display:none;align-items:center;justify-content:center;font-weight:700">0</span>
-            </div>
-          </button>
-          <div class="dropdown-panel" role="menu" style="width:240px">
-            <div class="dropdown-head">
-              <div style="font-weight:600">Special Offers</div>
-              <div class="dropdown-muted">Redeem using your miles</div>
-            </div>
-            <div id="rewards-list">
-              <div class="dropdown-item" style="cursor:default">No offers available right now.</div>
-            </div>
-            <div style="padding:8px 10px;text-align:right"><button id="rewards-close" class="dropdown-item" style="display:inline-block;width:auto">Close</button></div>
-          </div>
-        </div>
-
-        <!-- Cart placeholder -->
-        <button class="hbtn" title="Cart" aria-label="Cart">
-          <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-
-        <!-- Sign in -->
-        <a href="/login" class="hbtn" title="Sign In"><svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg><span style="font-size:12px">Sign In</span></a>
-
-        <span class="divider lg-flex"></span>
-        <!-- App store + phone (large only) -->
-        <div class="lg-flex" style="align-items:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02)">
-          <a href="https://apps.apple.com/" target="_blank" class="hbtn" style="padding:6px"><svg class="hbtn-icon" viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M16.365 1.43c0 1.14-.42 2.14-1.26 2.99-.96.98-2.08 1.52-3.33 1.43-.1-1.11.36-2.27 1.24-3.17.9-.93 2.24-1.58 3.35-1.62.02.12.03.24.03.37zM20.9 17.5c-.6 1.37-1.3 2.73-2.2 3.95-1.05 1.46-2.2 2.96-3.92 3.01-1.68.03-2.22-.98-4.14-.98-1.93 0-2.5.95-4.16 1-1.77.04-3.11-1.59-4.17-3.03C.6 19.6-.4 16.34.8 13.78c.88-1.86 2.47-3.03 4.36-3.06 1.71-.03 3.33 1.12 4.14 1.12.79 0 2.39-1.39 4.03-1.19.68.03 2.6.27 3.83 2.05-.1.06-2.29 1.34-2.26 3.99.04 3.19 2.76 4.25 2.8 4.27z"/></svg></a>
-          <a href="https://play.google.com/store" target="_blank" class="hbtn" style="padding:6px"><svg class="hbtn-icon" viewBox="0 0 512 512" fill="currentColor" width="16" height="16"><path d="M325.3 234.3L84.7 10.9C77.6 4.6 68.7 1 59.4 1 42.8 1 29 14.8 29 31.4v448.9c0 16.6 13.8 30.4 30.4 30.4 9.3 0 18.2-3.6 25.3-9.9l240.6-223.4c12.6-11.7 12.6-31.1 0-42.8z"/><path d="M353.7 205.2l-47.6 44.2 47.6 44.2 108.5 100.7c13.5 12.6 35.8 2.8 35.8-15.3V119.8c0-18.1-22.3-27.8-35.8-15.3L353.7 205.2z"/></svg></a>
-          <span class="divider"></span>
-          <div style="display:flex;align-items:center;gap:6px;font-size:12px">
-            <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" width="14" height="14"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.09 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.12.9.33 1.78.62 2.63a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.45-1.19a2 2 0 012.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0122 16.92z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <a href="tel:1111" style="color:#e6eef0;font-weight:500">1111</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  -->
 
   <main class="hero">
     <div class="hero-inner container">
