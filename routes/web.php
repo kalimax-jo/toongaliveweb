@@ -133,12 +133,17 @@ Route::prefix('sales')->group(function () {
     Route::post('/logout', [SalesAuthController::class, 'logout'])->name('sales.logout');
 
     // Sales dashboard (protected)
-    Route::middleware(['auth'])->group(function () {
+    Route::middleware(['auth', 'ensure.sales'])->group(function () {
         Route::get('/dashboard', function () {
-            $user = auth()->user();
-            abort_unless($user && ($user->role === 'sales' || (method_exists($user, 'isSales') && $user->isSales())), 403);
             return view('sales.dashboard');
         })->name('sales.dashboard');
+
+        // Optional dedicated pages using the same dashboard component for now
+        Route::get('/vendors', function () { return view('sales.vendors.index'); })->name('sales.vendors');
+        Route::get('/products', function () { return view('sales.dashboard'); })->name('sales.products');
+        Route::get('/orders', function () { return view('sales.dashboard'); })->name('sales.orders');
+        Route::get('/payments', function () { return view('sales.dashboard'); })->name('sales.payments');
+        Route::get('/contracts', function () { return view('sales.dashboard'); })->name('sales.contracts');
     });
 });
 

@@ -79,6 +79,9 @@ import AttributeManagement from './components/AttributeManagement.vue';
 import VendorDashboard from './components/VendorDashboard.vue';
 import UserDashboard from './components/UserDashboard.vue';
 import VendorOrders from './components/VendorOrders.vue';
+// Sales Portal components
+import SalesLayout from './components/sales/SalesLayout.vue';
+import SalesDashboard from './components/sales/SalesDashboard.vue';
 
 // Public Pages
 import PublicLayout from './layouts/PublicLayout.vue';
@@ -130,6 +133,8 @@ app.component('attribute-management', AttributeManagement);
 app.component('vendor-dashboard', VendorDashboard);
 app.component('user-dashboard', UserDashboard);
 app.component('vendor-orders', VendorOrders);
+app.component('sales-layout', SalesLayout);
+app.component('sales-dashboard', SalesDashboard);
 app.component('vendor-profile', (await import('./components/VendorProfile.vue')).default);
 
 // Public components

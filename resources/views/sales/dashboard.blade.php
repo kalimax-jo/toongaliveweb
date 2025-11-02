@@ -7,10 +7,8 @@
   @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 <body class="antialiased bg-gray-50">
-  <div class="max-w-4xl mx-auto py-10 px-4">
-    <h1 class="text-2xl font-bold mb-4">Sales Dashboard</h1>
-    <p class="text-gray-600">Welcome! This is a placeholder dashboard for sales users.</p>
+  <div id="app">
+    <sales-dashboard></sales-dashboard>
   </div>
 </body>
 </html>
-
