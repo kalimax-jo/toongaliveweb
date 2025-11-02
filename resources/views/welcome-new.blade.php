@@ -8,7 +8,7 @@
   <!-- Font Awesome for phone UI icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-  :root{
+    :root{
       /* base */
       --bg: #000000;
       --bg-deep: #030305;
@@ -32,7 +32,8 @@
 
       --container-w: 1100px;
       --trans: 200ms var(--ease);
-  }
+      --bottom-nav-h: 64px; /* default; overridden on mobile with safe area */
+    }
 
     *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
     html,body{height:100%;margin:0;background:#000;color:#e8eef1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;}
@@ -596,7 +597,7 @@
       /* Stack hero content and ensure copy is visible */
       .hero { display: block; min-height: auto; padding-top: 22px; padding-bottom: 14px; }
       .hero__bg { display: none; }
-      :root { --container-w: 100%; --header-h: 56px; }
+      :root { --container-w: 100%; --header-h: 56px; --bottom-nav-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
       .container { padding: 0 14px; }
       header.site-header { display:none; }
       .mobile-topbar { display:block; position: sticky; top: 0; z-index: 65; height: 56px; background: linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(20,15,10,0.95) 50%, rgba(15,10,5,0.92) 100%); border-bottom: 1px solid rgba(243,185,58,0.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -651,8 +652,8 @@
       }
       .cards-track::-webkit-scrollbar { height: 0; }
       .cat-card { scroll-snap-align: start; display:block; min-width: 88vw; max-width: 560px; margin-left: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(243,185,58,0.16); border-radius: 18px; box-shadow: 0 14px 36px rgba(0,0,0,0.6); overflow: hidden; }
-      /* Make card image taller so the card reaches near the bottom nav */
-      .cat-card .card-img { width: 100%; height: 360px; object-fit: cover; display:block; }
+      /* Responsive card height: clamp to viewport while reserving space for hero text, chips, and bottom nav */
+      .cat-card .card-img { width: 100%; height: clamp(260px, calc(100vh - var(--bottom-nav-h) - 220px), 520px); object-fit: cover; display:block; }
       .cat-card .card-body { padding: 14px 16px; display:flex; align-items:center; justify-content:space-between; }
       .cat-card .card-title { font-size: 17px; font-weight: 800; color: #f7fafb; }
       .cat-card .card-cta { font-size: 12px; color: #111; background: linear-gradient(135deg, #fde68a, #fbbf24); padding: 7px 12px; border-radius: 999px; font-weight: 800; }
@@ -667,8 +668,8 @@
       .hbtn { min-height: 36px; }
 
       /* Space for bottom app nav */
-      body { padding-bottom: 76px; }
-      .app-bottom-nav { display:flex; position:fixed; left:0; right:0; bottom:0; height: 64px; background: rgba(10,10,10,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(243,185,58,0.18); z-index: 60; }
+      body { padding-bottom: calc(var(--bottom-nav-h) + 12px); }
+      .app-bottom-nav { display:flex; position:fixed; left:0; right:0; bottom:0; height: var(--bottom-nav-h); background: rgba(10,10,10,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(243,185,58,0.18); z-index: 60; padding-bottom: env(safe-area-inset-bottom, 0px); }
       .app-bottom-nav .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8eef1; text-decoration:none; font-size:11px; gap:4px; }
       .app-bottom-nav .bn-item .ico { width:22px; height:22px; display:block; }
       .app-bottom-nav .bn-item.active, .app-bottom-nav .bn-item:focus { color: #fbbf24; }
