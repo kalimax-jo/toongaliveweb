@@ -593,11 +593,12 @@
     /* ===================== Mobile responsiveness additions ===================== */
     @media (max-width: 640px) {
       /* Stack hero content and ensure copy is visible */
-      .hero { display: block; min-height: auto; padding-top: 10px; padding-bottom: 12px; }
+      .hero { display: block; min-height: auto; padding-top: 14px; padding-bottom: 12px; }
       .hero__bg { display: none; }
       :root { --container-w: 100%; --header-h: 56px; }
       .container { padding: 0 14px; }
-      header.site-header { border-bottom-width: 1px; }
+      header.site-header { display:none; }
+      body { padding-top: 0; }
       .header-inner { gap: 8px; }
       .logo-badge { width:32px; height:32px; padding:6px; }
       .logo-title { font-size: 14px; }
@@ -638,15 +639,21 @@
       /* Card slider for categories (placed under hero copy) */
       .hero-categories-mobile { display:block; position: static; margin-top: 14px; }
       .cards-track {
-        display:flex; gap:12px; overflow-x:auto; padding: 6px 2px 10px; scroll-snap-type: x mandatory;
+        display:flex; gap:12px; overflow-x:auto; padding: 8px 2px 12px; scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
       }
       .cards-track::-webkit-scrollbar { height: 0; }
-      .cat-card { scroll-snap-align: center; display:block; min-width: calc(100vw - 64px); max-width: 520px; margin: 0 auto; background: rgba(255,255,255,0.02); border: 1px solid rgba(243,185,58,0.16); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); overflow: hidden; }
-      .cat-card .card-img { width: 100%; height: 160px; object-fit: cover; display:block; }
-      .cat-card .card-body { padding: 10px 12px; display:flex; align-items:center; justify-content:space-between; }
-      .cat-card .card-title { font-size: 16px; font-weight: 700; color: #f7fafb; }
-      .cat-card .card-cta { font-size: 12px; color: #111; background: linear-gradient(135deg, #fde68a, #fbbf24); padding: 6px 10px; border-radius: 999px; font-weight: 700; }
+      .cat-card { scroll-snap-align: start; display:block; min-width: 82vw; max-width: 520px; margin-left: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(243,185,58,0.16); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); overflow: hidden; }
+      .cat-card .card-img { width: 100%; height: 220px; object-fit: cover; display:block; }
+      .cat-card .card-body { padding: 12px 14px; display:flex; align-items:center; justify-content:space-between; }
+      .cat-card .card-title { font-size: 17px; font-weight: 800; color: #f7fafb; }
+      .cat-card .card-cta { font-size: 12px; color: #111; background: linear-gradient(135deg, #fde68a, #fbbf24); padding: 7px 12px; border-radius: 999px; font-weight: 800; }
+
+      /* Category chips above cards */
+      .chips-track { display:flex; gap:10px; overflow-x:auto; -webkit-overflow-scrolling: touch; padding: 4px 2px 0; }
+      .chips-track::-webkit-scrollbar { height: 0; }
+      .chip { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border:1px solid rgba(243,185,58,0.25); color:#e8eef1; font-size:12px; font-weight:700; }
+      .chip.active { background: rgba(243,185,58,0.25); color:#111; }
 
       /* Make dropdowns and sheets more tappable */
       .hbtn { min-height: 36px; }
@@ -989,6 +996,7 @@
       <!-- Mobile card slider for categories -->
       <div class="hero-categories-mobile">
         <div class="container">
+          <div id="cat-chips" class="chips-track" aria-label="Category filters"></div>
           <div id="cat-cards" class="cards-track" aria-live="polite"></div>
         </div>
       </div>
@@ -1308,6 +1316,7 @@
           const a = document.createElement('a');
           a.className = 'cat-card';
           a.href = href;
+          a.setAttribute('data-cat', rawKey);
           a.innerHTML = `
             <img class="card-img" src="${img}" alt="${name}">
             <div class="card-body">
@@ -1318,6 +1327,28 @@
           const imgEl = a.querySelector('img');
           imgEl?.addEventListener('error', () => { imgEl.src = known['beverage']; }, { once: true });
           elCatCards.appendChild(a);
+        });
+      }
+
+      function buildChips(cats) {
+        const el = document.getElementById('cat-chips');
+        if (!el) return;
+        el.innerHTML = '';
+        cats.forEach((c, idx) => {
+          const name = (c.name || '').trim(); if (!name) return;
+          const slug = (c.slug || name).toLowerCase().replace(/\s+/g,'-');
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip' + (idx === 0 ? ' active' : '');
+          chip.textContent = name;
+          chip.addEventListener('click', () => {
+            el.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+            chip.classList.add('active');
+            const track = document.getElementById('cat-cards');
+            const card = track?.querySelector(`[data-cat="${slug}"]`);
+            if (card && track) { track.scrollTo({ left: card.offsetLeft - 12, behavior: 'smooth' }); }
+          });
+          el.appendChild(chip);
         });
       }
 
@@ -1338,9 +1369,10 @@
           // Assign categories to layers
           assignCategoriesToLayers(cats);
           
-          // Build avatar UI (desktop) and card slider (mobile)
+          // Build avatar UI (desktop) and card slider + chips (mobile)
           buildAvatars(cats);
           buildCards(cats);
+          buildChips(cats);
           
           // Update phone layers to show only active categories
           updatePhoneLayers();
@@ -1386,9 +1418,10 @@
           // Assign to layers
           assignCategoriesToLayers(fallback);
           
-          // Build avatars and cards
+          // Build avatars and cards + chips
           buildAvatars(fallback);
           buildCards(fallback);
+          buildChips(fallback);
           
           // Update layers
           updatePhoneLayers();
@@ -1787,11 +1820,6 @@
   </script>
 </body>
 </html>
-
-
-
-
-
 
 
 
