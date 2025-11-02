@@ -608,6 +608,10 @@
       transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
       cursor:pointer;
       transform-style:preserve-3d;
+      will-change: transform, opacity; /* smoother GPU-accelerated anims */
+      display:none;            /* hidden until categories load */
+      opacity:0;               /* no flash on first paint */
+      pointer-events:none;
     }
     
     .phone2{
@@ -621,9 +625,14 @@
       transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
       cursor:pointer;
       transform-style:preserve-3d;
+      will-change: transform, opacity; /* smoother GPU-accelerated anims */
+      display:none;            /* hidden until categories load */
+      opacity:0;               /* no flash on first paint */
+      pointer-events:none;
     }
     
-    .phone-showcase{position:relative;width:1100px;height:700px;transform-style:preserve-3d}
+    .phone-showcase{position:relative;width:1100px;height:700px;transform-style:preserve-3d;opacity:0;transform:translateY(10px) scale(.985);transition:opacity .45s var(--ease), transform .45s var(--ease)}
+    .phones-wrap.loaded .phone-showcase{opacity:1;transform:none}
 
     .phone-1{top:50%;left:0px;transform:translateY(-50%) perspective(2000px) rotateY(35deg) rotateX(0deg) scale(0.95);z-index:1}
     .phone-2{top:50%;left:240px;transform:translateY(-50%) perspective(2000px) rotateY(28deg) rotateX(0deg) scale(0.98);z-index:2}
@@ -1087,6 +1096,12 @@
           }
         });
 
+        // If we have at least one active layer, fade in the whole showcase wrapper once
+        const wrap = document.querySelector('.phones-wrap');
+        if (wrap && activeLayers.size > 0) {
+          wrap.classList.add('loaded');
+        }
+
         console.log(`Active layers: [${Array.from(activeLayers).sort().join(', ')}]`);
       }
 
@@ -1152,7 +1167,8 @@
           if (!res.ok) throw new Error('network');
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error('bad-data');
-          const cats = data.filter(c => c && (typeof c.is_active === 'undefined' || c.is_active)).slice(0,12);
+          // Only display categories that are explicitly marked active
+          const cats = data.filter(c => c && c.is_active === true).slice(0,12);
           if (cats.length === 0) throw new Error('empty');
           
           // Store categories globally
@@ -1352,7 +1368,8 @@
         sumVendor.textContent = vendorName;
         sumAmount.textContent = `${(+amt).toFixed(2)} {{ config('services.momo.currency', 'RWF') }}`;
         sumMethod.textContent = method==='mobile_money' ? 'Mobile Money (MoMo)' : method;
-        sumMsisdn.textContent = maskPhone(msisdnInp.value);
+        // Show the exact mobile number the user will confirm on
+        sumMsisdn.textContent = (msisdnInp.value || '').trim();
         sumMsisdnRow.style.display = method==='mobile_money' ? '' : 'none';
         sumNote.textContent = (noteInp.value||'-');
         setStep(2);
@@ -1377,8 +1394,8 @@
       async function poll(paymentId, attempts=40, intervalMs=3000){
         for(let i=0;i<attempts;i++){
           try{
-            const r = await fetch(`/api/payments/${paymentId}/status`, { credentials:'same-origin', headers:{ 'Accept':'application/json' } });
-            if(r.status === 401){ setLoading(false); result.textContent='Session expired. Please sign in.'; return; }
+            const r = await fetch(`/checkout/payments/${paymentId}`, { credentials:'same-origin', headers:{ 'Accept':'application/json' } });
+            if(r.status === 401){ setLoading(false); statusEl.textContent='Session expired. Please sign in.'; return; }
             const j = await r.json();
             const status = j?.payment?.status;
             if(status === 'completed'){
@@ -1393,8 +1410,8 @@
               statusEl.style.color = '#fecaca';
               return;
             }
-            statusEl.textContent = 'Waiting for payment confirmation...';;
-            result.style.color = '#fef08a';
+            statusEl.textContent = 'Waiting for payment confirmation...';
+            statusEl.style.color = '#fef08a';
           }catch{}
           await new Promise(res=>setTimeout(res, intervalMs));
         }
@@ -1404,7 +1421,11 @@
       }
 
       // Show spinner immediately on submit (capture phase so it reliably fires first)
-      form.addEventListener('submit', function(){ setLoading(true); }, true);
+      form.addEventListener('submit', function(){
+        setLoading(true);
+        statusEl.textContent = 'Please confirm on your phone...';
+        statusEl.style.color = '#fef08a';
+      }, true);
 
       // Intercept the response of POST /pay/toonga to start polling by payment_id
       const _fetch = window.fetch.bind(window);
@@ -1418,7 +1439,7 @@
             const data = await clone.json().catch(()=>null);
             if(res.status === 202 && data?.payment_id){
               statusEl.textContent = 'Please confirm on your phone...';
-              result.style.color = '#fef08a';
+              statusEl.style.color = '#fef08a';
               poll(data.payment_id);
             } else if(!res.ok){
               setLoading(false);
@@ -1433,7 +1454,8 @@
       // Submit via AJAX to stay in modal and let fetch-interceptor start polling
       form.addEventListener('submit', async (e)=>{
         e.preventDefault();
-        result.textContent = '';
+        statusEl.textContent = 'Please confirm on your phone...';
+        statusEl.style.color = '#fef08a';
         const fd = new FormData(form);
         try{
           const csrf = form.querySelector('input[name="_token"]').value;
@@ -1446,7 +1468,7 @@
           // For 202 Accepted, the fetch interceptor will show waiting text and poll automatically.
         }catch(err){
           setLoading(false);
-          result.textContent = 'Error: ' + err.message;
+          statusEl.textContent = 'Error: ' + err.message;
           statusEl.style.color = '#fecaca';
         }
       });
