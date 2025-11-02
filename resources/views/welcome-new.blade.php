@@ -61,6 +61,15 @@
     .app-bottom-nav { display: none; }
     .mobile-topbar { display: none; }
 
+    /* ======= App CTAs + Contact ======= */
+    .app-cta { margin-top: 18px; padding: 12px 0 6px; border-top: 1px solid rgba(243,185,58,0.08); }
+    .store-buttons { display:flex; gap:12px; flex-wrap:wrap; }
+    .store-btn { display:inline-flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; color:#111; background: linear-gradient(135deg,#fde68a,#fbbf24); font-weight:800; border:1px solid rgba(243,185,58,0.25); text-decoration:none }
+    .store-btn .fa-brands { font-size:18px; }
+    .store-btn .label { font-size:13px; letter-spacing:.2px }
+    .contact-row { display:flex; gap:16px; margin-top:10px; flex-wrap:wrap; }
+    .contact-link { color:#e8eef1; font-size:13px; display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid rgba(243,185,58,0.18); border-radius:10px; background: rgba(255,255,255,0.04); text-decoration:none }
+
     /* ===================== ARTISTIC HEADER ===================== */
     header.site-header{
       position:fixed;
@@ -678,6 +687,11 @@
       .app-bottom-nav .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8eef1; text-decoration:none; font-size:11px; gap:4px; }
       .app-bottom-nav .bn-item .ico { width:22px; height:22px; display:block; }
       .app-bottom-nav .bn-item.active, .app-bottom-nav .bn-item:focus { color: #fbbf24; }
+
+      /* Mobile tweaks for CTAs */
+      .store-buttons { justify-content: space-between; }
+      .store-btn { flex:1 1 calc(50% - 6px); justify-content:center; }
+      .contact-row { flex-direction: column; }
     }
 
     @media (max-width: 380px) {
@@ -1035,6 +1049,32 @@
         <div class="container">
           <div id="cat-chips" class="chips-track" aria-label="Category filters"></div>
           <div id="cat-cards" class="cards-track" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- App download + Contact -->
+    <section class="app-cta" aria-label="Get the app and contact">
+      <div class="container">
+        <div class="store-buttons" role="group" aria-label="Download our app">
+          <a class="store-btn" href="#" target="_blank" rel="noopener" aria-label="Download on the App Store">
+            <i class="fa-brands fa-apple" aria-hidden="true"></i>
+            <span class="label">App Store</span>
+          </a>
+          <a class="store-btn" href="#" target="_blank" rel="noopener" aria-label="Get it on Google Play">
+            <i class="fa-brands fa-google-play" aria-hidden="true"></i>
+            <span class="label">Google Play</span>
+          </a>
+        </div>
+        <div class="contact-row" role="contentinfo">
+          <a class="contact-link" href="mailto:support@toonga.rw" aria-label="Email support">
+            <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+            <span>support@toonga.rw</span>
+          </a>
+          <a class="contact-link" href="tel:+250788000000" aria-label="Call us">
+            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+            <span>+250 788 000 000</span>
+          </a>
         </div>
       </div>
     </section>
