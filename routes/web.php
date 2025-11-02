@@ -159,7 +159,7 @@ Route::prefix('user')->group(function () {
 });
 
 // Authenticated user dashboard (role-restricted)
-Route::middleware(['auth', 'ensure.user'])->group(function () {
+Route::middleware(['auth', \App\Http\Middleware\EnsureUser::class])->group(function () {
     Route::get('/account', function () {
         return view('user.dashboard');
     })->name('user.account');
