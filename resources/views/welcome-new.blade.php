@@ -586,6 +586,64 @@
       text-shadow: 0 2px 8px rgba(0,0,0,0.6);
     }
 
+    /* ===================== Mobile responsiveness additions ===================== */
+    @media (max-width: 640px) {
+      :root { --container-w: 100%; --header-h: 56px; }
+      .container { padding: 0 14px; }
+      header.site-header { border-bottom-width: 1px; }
+      .header-inner { gap: 8px; }
+      .logo-badge { width:32px; height:32px; padding:6px; }
+      .logo-title { font-size: 14px; }
+      .logo-sub { font-size: 10px; }
+
+      /* Keep category selector visible, collapse other header button labels */
+      .header-actions .hbtn { padding: 6px 8px; gap: 6px; }
+      .header-actions .hbtn span { display: none; }
+      #cat-toggle span { display: inline !important; }
+
+      /* Dropdown becomes full-width sheet */
+      .dropdown.open .dropdown-panel {
+        position: fixed;
+        top: var(--header-h);
+        left: 0; right: 0;
+        width: 100% !important;
+        border-radius: 0 0 12px 12px;
+        border-left: 0; border-right: 0;
+        max-height: calc(100vh - var(--header-h));
+        overflow-y: auto;
+      }
+      .dropdown-item { padding: 14px; font-size: 16px; }
+      .dropdown-head { padding: 14px; }
+
+      /* Hero reflow: hide heavy phone stack, center copy */
+      .hero-layout { flex-direction: column; gap: 18px; margin-top: -12px; }
+      .hero-left { display: none; }
+      .hero-right { text-align: center; }
+      .lead { font-size: 15px; line-height: 1.6; }
+
+      /* Categories bar: horizontal scroll row */
+      .hero-categories { bottom: 12px; }
+      .avatar-track {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 6px;
+        gap: 12px;
+      }
+      .avatar-item { width: 88px; gap: 8px; }
+      .ring { width: 88px; height: 88px; }
+      .inner { width: 76px; height: 76px; }
+      .avatar-item span { font-size: 12px; }
+
+      /* Make dropdowns and sheets more tappable */
+      .hbtn { min-height: 36px; }
+    }
+
+    @media (max-width: 380px) {
+      .avatar-item { width: 78px; }
+      .ring { width: 78px; height: 78px; }
+      .inner { width: 68px; height: 68px; }
+    }
     @media (max-width:1024px){
       .hero-layout{flex-direction:column;gap:28px}
       .hero-left{width:min(64vw, 450px);height:min(48vh, 520px)}
@@ -895,7 +953,7 @@
           <!-- Right: hero copy -->
           <div class="hero-right">
             <div class="eyebrow">SAVE WHILE SPENDING</div>
-            <h1>Elevate your jj<span class="highlight">moment</span></h1>
+            <h1>Elevate your <span class="highlight">moment</span></h1>
             <p class="lead muted-2">Toonga is your gateway to an elevated lifestyle filled with flavor, rhythm, and connection.</p>
           </div>
         </div>
@@ -1611,7 +1669,6 @@
   </script>
 </body>
 </html>
-
 
 
 
