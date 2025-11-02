@@ -1337,14 +1337,20 @@
 
       confirmBtn?.addEventListener('click', ()=>{
         result.textContent='';
+        [vendorSel, amountInp, msisdnInp].forEach(el=> el?.classList?.remove('toonga-invalid'));
         const vendorName = vendorSel.options[vendorSel.selectedIndex]?.text || '';
-        const amt = parseFloat(amountInp.value||'0');
+        const amt = parseFloat((amountInp.value||'').toString());
         const method = currentMethod();
-        if(!vendorSel.value){ result.textContent='Please choose a vendor.'; return; }
-        if(!(amt>0)){ result.textContent='Enter a valid amount.'; return; }
-        if(method==='mobile_money' && !(msisdnInp.value||'').trim()){ result.textContent='Enter your mobile number.'; return; }
+        let invalid = false;
+        if(!vendorSel.value){ invalid = true; vendorSel.classList.add('toonga-invalid'); vendorSel.focus(); result.textContent='Please choose a vendor.'; }
+        if(!(amt>0)){ invalid = true; amountInp.classList.add('toonga-invalid'); if(!result.textContent) result.textContent='Enter a valid amount.'; }
+        if(method==='mobile_money'){
+          const d = (msisdnInp.value||'').replace(/\D+/g,'');
+          if(d.length < 8){ invalid = true; msisdnInp.classList.add('toonga-invalid'); if(!result.textContent) result.textContent='Enter your mobile number.'; }
+        }
+        if(invalid) return;
         sumVendor.textContent = vendorName;
-        sumAmount.textContent = `${amt.toFixed(2)} {{ config('services.momo.currency', 'RWF') }}`;
+        sumAmount.textContent = `${(+amt).toFixed(2)} {{ config('services.momo.currency', 'RWF') }}`;
         sumMethod.textContent = method==='mobile_money' ? 'Mobile Money (MoMo)' : method;
         sumMsisdn.textContent = maskPhone(msisdnInp.value);
         sumMsisdnRow.style.display = method==='mobile_money' ? '' : 'none';
@@ -1449,6 +1455,7 @@
     @keyframes toongaSpin{to{transform:rotate(360deg)}}
     .toonga-spinner.spin{display:inline-block;animation:toongaSpin .8s linear infinite}
     .toonga-hidden{display:none}
+    .toonga-invalid{border-color:#ef4444 !important; box-shadow:0 0 0 3px rgba(239,68,68,0.15) !important}
     .toonga-helper{font-size:12px;color:#9aa3ad}
   </style>
   <button id="toongaFab" class="toonga-fab" aria-haspopup="dialog" aria-controls="toongaPayModal">
