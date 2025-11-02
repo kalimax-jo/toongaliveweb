@@ -592,6 +592,9 @@
 
     /* ===================== Mobile responsiveness additions ===================== */
     @media (max-width: 640px) {
+      /* Stack hero content and ensure copy is visible */
+      .hero { display: block; min-height: auto; padding-top: 10px; padding-bottom: 12px; }
+      .hero__bg { display: none; }
       :root { --container-w: 100%; --header-h: 56px; }
       .container { padding: 0 14px; }
       header.site-header { border-bottom-width: 1px; }
@@ -601,6 +604,8 @@
       .logo-sub { font-size: 10px; }
       /* hide header Pay button on mobile (moved to bottom nav) */
       #toongaOpenNav { display: none !important; }
+      /* hide floating Pay with Toonga button on mobile */
+      .toonga-fab { display: none !important; }
 
       /* Keep category selector visible, collapse other header button labels */
       .header-actions .hbtn { padding: 6px 8px; gap: 6px; }
@@ -1786,7 +1791,6 @@
   </script>
 </body>
 </html>
-
 
 
 
