@@ -1261,5 +1261,112 @@
       scalePhonesGroup();
     })();
   </script>
+
+  <!-- Pay with Toonga floating button and modal -->
+  <style>
+    .toonga-fab{position:fixed;right:20px;bottom:22px;z-index:9999;display:inline-flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,#fbbf24,#f3b93a);color:#111;font-weight:800;border:1px solid rgba(0,0,0,.15);box-shadow:0 18px 50px rgba(0,0,0,.6), 0 0 40px rgba(243,185,58,.25)}
+    .toonga-fab .logo{width:20px;height:20px;border-radius:6px;display:block}
+    .toonga-fab:hover{transform:translateY(-2px)}
+    .toonga-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10000}
+    .toonga-modal.open{display:flex}
+    .toonga-modal__backdrop{position:absolute;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px)}
+    .toonga-modal__card{position:relative;z-index:1;width:min(560px,calc(100% - 32px));border-radius:16px;border:1px solid rgba(243,185,58,.25);background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(255,255,255,.01));box-shadow:0 30px 90px rgba(0,0,0,.7);padding:18px}
+    .toonga-modal__head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .toonga-modal__title{font-weight:800;background:linear-gradient(135deg,#fef3c7,#f3b93a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .toonga-close{margin-left:auto;background:transparent;border:0;color:#e6e6e6;font-size:18px;cursor:pointer}
+    .toonga-field{margin-top:12px}
+    .toonga-label{display:block;font-size:13px;color:#aeb6bd;margin-bottom:6px}
+    .toonga-input,.toonga-select,.toonga-textarea{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(243,185,58,.18);background:#0c0e10;color:#e9eef2;outline:none}
+    .toonga-input:focus,.toonga-select:focus,.toonga-textarea:focus{border-color:rgba(243,185,58,.5);box-shadow:0 0 0 4px rgba(243,185,58,.12)}
+    .toonga-actions{display:flex;gap:10px;align-items:center;margin-top:14px}
+    .toonga-btn{display:inline-flex;align-items:center;gap:10px;border-radius:12px;padding:12px 16px;border:1px solid rgba(243,185,58,.25);background:linear-gradient(135deg,#fbbf24,#f3b93a);color:#111;font-weight:800;cursor:pointer}
+    .toonga-helper{font-size:12px;color:#9aa3ad}
+  </style>
+  <button id="toongaFab" class="toonga-fab" aria-haspopup="dialog" aria-controls="toongaPayModal">
+    <img class="logo" src="/image/logo.png" alt="Toonga" width="20" height="20" />
+    <span>Pay with Toonga</span>
+  </button>
+  <div id="toongaPayModal" class="toonga-modal" role="dialog" aria-modal="true" aria-labelledby="toongaModalTitle">
+    <div class="toonga-modal__backdrop" data-close></div>
+    <div class="toonga-modal__card">
+      <div class="toonga-modal__head">
+        <img src="/image/logo.png" alt="" width="22" height="22" style="border-radius:6px">
+        <div id="toongaModalTitle" class="toonga-modal__title">Pay with Toonga</div>
+        <button class="toonga-close" title="Close" data-close>&times;</button>
+      </div>
+      <form id="toongaPayForm" action="/pay/toonga" method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token() }}" />
+        <div class="toonga-field">
+          <label class="toonga-label" for="toongaVendor">Vendor</label>
+          <select id="toongaVendor" name="vendor_id" class="toonga-select" required>
+            <option value="" disabled selected>Loading vendors…</option>
+          </select>
+        </div>
+        <div class="toonga-field">
+          <label class="toonga-label" for="toongaAmount">Amount ({{ config('services.momo.currency', 'RWF') }})</label>
+          <input id="toongaAmount" class="toonga-input" type="number" min="100" step="1" name="amount" placeholder="e.g. 5000" required />
+        </div>
+        <div class="toonga-field">
+          <label class="toonga-label" for="toongaNote">Note (optional)</label>
+          <textarea id="toongaNote" class="toonga-textarea" rows="3" name="note" placeholder="Add a short description"></textarea>
+        </div>
+        <div class="toonga-actions">
+          <button type="submit" class="toonga-btn">
+            <img src="/image/logo.png" alt="" width="18" height="18" style="border-radius:4px"> Pay with Toonga
+          </button>
+          <span id="toongaResult" class="toonga-helper"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script>
+    (function(){
+      const $ = (sel, root=document) => root.querySelector(sel);
+      const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+      const fab = $('#toongaFab');
+      const modal = $('#toongaPayModal');
+      const form = $('#toongaPayForm');
+      const vendorSelect = $('#toongaVendor');
+      const result = $('#toongaResult');
+      let loaded = false;
+
+      function open(){ modal.classList.add('open'); fab?.setAttribute('aria-expanded','true'); if(!loaded){ loadVendors(); } }
+      function close(){ modal.classList.remove('open'); fab?.setAttribute('aria-expanded','false'); }
+      fab?.addEventListener('click', open);
+      $$("[data-close]", modal).forEach(el=> el.addEventListener('click', close));
+      document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') close(); });
+
+      async function loadVendors(){
+        try{
+          const res = await fetch('/api/public/vendors-simple',{headers:{'Accept':'application/json'}});
+          const data = await res.json();
+          const vendors = (data && (data.vendors||data)) || [];
+          vendorSelect.innerHTML = '<option value="" disabled selected>Select a vendor</option>' +
+            vendors.map(v=>`<option value="${v.id}">${v.name}</option>`).join('');
+          loaded = true;
+        }catch(err){
+          vendorSelect.innerHTML = '<option value="" disabled selected>Failed to load vendors</option>';
+        }
+      }
+
+      form?.addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        result.textContent='';
+        const fd = new FormData(form);
+        try{
+          const csrf = form.querySelector('input[name="_token"]').value;
+          const res = await fetch(form.action, { method:'POST', body:fd, credentials:'same-origin', headers:{ 'X-CSRF-TOKEN': csrf, 'Accept':'application/json' }});
+          if(res.status === 401){ window.location.href='/login'; return; }
+          const data = await res.json();
+          if(!res.ok) throw new Error(data.error||'Payment failed');
+          result.textContent = `Success: Commission ${data.commission_amount} at ${data.commission_rate}% · Vendor gets ${data.vendor_amount} · Miles ${data.miles_earned}`;
+          result.style.color = '#c7f9cc';
+        }catch(err){
+          result.textContent = 'Error: '+ err.message;
+          result.style.color = '#fecaca';
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
