@@ -78,7 +78,8 @@ Route::post('/login', [UserAuthController::class, 'login'])->name('login.submit'
 
 // Register: serve classic lightweight Blade to avoid SPA blank screens
 Route::get('/register', function () { return view('auth.register'); });
-Route::get('/profile', function () { return view('auth'); });
+// Legacy profile URL → redirect to unified account dashboard
+Route::get('/profile', function () { return redirect('/account'); });
 Route::get('/build/login', function () { return redirect('/login'); });
 
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
