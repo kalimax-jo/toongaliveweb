@@ -740,13 +740,35 @@
           <span>Pay with Toonga</span>
         </a>
 
-        <a href="/login" class="hbtn" title="Sign In">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="12" cy="7" r="4" stroke-width="2"/>
-          </svg>
-          <span style="font-size:13px">Sign In</span>
-        </a>
+        @guest
+          <a href="/login" class="hbtn" title="Sign In">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="7" r="4" stroke-width="2"/>
+            </svg>
+            <span style="font-size:13px">Sign In</span>
+          </a>
+        @else
+          <div id="user-dropdown" class="dropdown" data-dropdown>
+            <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
+              <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
+              <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="dropdown-panel" style="min-width:220px">
+              <div class="dropdown-head">
+                <div class="dropdown-head-title">Signed in</div>
+                <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
+              </div>
+              <div style="padding:6px">
+                <a class="dropdown-item" href="/account">My Account</a>
+                <form id="logout-form" method="POST" action="/logout">@csrf
+                  <button type="submit" class="dropdown-item">Logout</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        @endguest
       </nav>
     </div>
   </header>
@@ -893,6 +915,8 @@
       const elRewardsToggle = document.getElementById('rewards-toggle');
       const elRewardsBadge = document.getElementById('rewards-badge');
       const elRewardsClose = document.getElementById('rewards-close');
+      const elUserDropdown = document.getElementById('user-dropdown');
+      const elUserToggle = document.getElementById('user-toggle');
 
       let scrolled = false;
       let selectedCategory = 'beverage';
@@ -915,6 +939,7 @@
         if (!tgt.closest('[data-dropdown]')) {
           openDropdown(elCatDropdown, false);
           openDropdown(elRewardsDropdown, false);
+          openDropdown(elUserDropdown, false);
         }
       });
 
@@ -922,6 +947,7 @@
         if (ev.key === 'Escape') {
           openDropdown(elCatDropdown, false);
           openDropdown(elRewardsDropdown, false);
+          openDropdown(elUserDropdown, false);
         }
       });
 
@@ -946,6 +972,12 @@
       elRewardsClose?.addEventListener('click', (e) => {
         e.stopPropagation();
         openDropdown(elRewardsDropdown, false);
+      });
+
+      elUserToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !elUserDropdown.classList.contains('open');
+        openDropdown(elUserDropdown, willOpen);
       });
 
       let scrollT;
