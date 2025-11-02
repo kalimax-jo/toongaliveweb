@@ -1293,6 +1293,77 @@
       scalePhonesGroup();
     })();
   </script>
+  <script>
+    // Enhance payment modal: show spinner and poll status until confirmed
+    (function(){
+      const form = document.getElementById('toongaPayForm');
+      const result = document.getElementById('toongaResult');
+      const btn = form?.querySelector('button[type="submit"]');
+      const spin = btn?.querySelector('.toonga-spinner');
+      if(!form || !result || !btn){ return; }
+
+      function setLoading(on){
+        if(on){ btn.setAttribute('disabled','disabled'); spin?.classList.add('spin'); }
+        else { btn.removeAttribute('disabled'); spin?.classList.remove('spin'); }
+      }
+
+      async function poll(paymentId, attempts=40, intervalMs=3000){
+        for(let i=0;i<attempts;i++){
+          try{
+            const r = await fetch(`/api/payments/${paymentId}/status`, { credentials:'same-origin', headers:{ 'Accept':'application/json' } });
+            if(r.status === 401){ setLoading(false); result.textContent='Session expired. Please sign in.'; return; }
+            const j = await r.json();
+            const status = j?.payment?.status;
+            if(status === 'completed'){
+              setLoading(false);
+              result.textContent = 'Payment confirmed. Thank you!';
+              result.style.color = '#c7f9cc';
+              return;
+            }
+            if(status === 'failed'){
+              setLoading(false);
+              result.textContent = 'Payment failed.';
+              result.style.color = '#fecaca';
+              return;
+            }
+            result.textContent = 'Waiting for payment confirmation…';
+            result.style.color = '#fef08a';
+          }catch{}
+          await new Promise(res=>setTimeout(res, intervalMs));
+        }
+        setLoading(false);
+        result.textContent = 'Timed out waiting for confirmation.';
+        result.style.color = '#fecaca';
+      }
+
+      // Show spinner immediately on submit (capture phase so it reliably fires first)
+      form.addEventListener('submit', function(){ setLoading(true); }, true);
+
+      // Intercept the response of POST /pay/toonga to start polling by payment_id
+      const _fetch = window.fetch.bind(window);
+      window.fetch = async function(input, init){
+        const res = await _fetch(input, init);
+        try{
+          const url = typeof input === 'string' ? input : input?.url || '';
+          const method = (init?.method || 'GET').toUpperCase();
+          if(method === 'POST' && url.includes('/pay/toonga')){
+            const clone = res.clone();
+            const data = await clone.json().catch(()=>null);
+            if(res.status === 202 && data?.payment_id){
+              result.textContent = `Payment initiated. Confirm on your phone. Ref: ${data.reference_id || 'pending'}`;
+              result.style.color = '#fef08a';
+              poll(data.payment_id);
+            } else if(!res.ok){
+              setLoading(false);
+            } else {
+              setLoading(false);
+            }
+          }
+        }catch{ setLoading(false); }
+        return res;
+      }
+    })();
+  </script>
 
   <!-- Pay with Toonga floating button and modal -->
   <style>
@@ -1312,6 +1383,10 @@
     .toonga-input:focus,.toonga-select:focus,.toonga-textarea:focus{border-color:rgba(243,185,58,.5);box-shadow:0 0 0 4px rgba(243,185,58,.12)}
     .toonga-actions{display:flex;gap:10px;align-items:center;margin-top:14px}
     .toonga-btn{display:inline-flex;align-items:center;gap:10px;border-radius:12px;padding:12px 16px;border:1px solid rgba(243,185,58,.25);background:linear-gradient(135deg,#fbbf24,#f3b93a);color:#111;font-weight:800;cursor:pointer}
+    .toonga-btn[disabled]{opacity:.75;cursor:wait}
+    .toonga-spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.25);border-top-color:#111;border-radius:50%;display:none}
+    @keyframes toongaSpin{to{transform:rotate(360deg)}}
+    .toonga-spinner.spin{display:inline-block;animation:toongaSpin .8s linear infinite}
     .toonga-helper{font-size:12px;color:#9aa3ad}
   </style>
   <button id="toongaFab" class="toonga-fab" aria-haspopup="dialog" aria-controls="toongaPayModal">
@@ -1348,6 +1423,7 @@
         </div>
         <div class="toonga-actions">
           <button type="submit" class="toonga-btn">
+            <span class="toonga-spinner" aria-hidden="true"></span>
             <img src="/image/logo.png" alt="" width="18" height="18" style="border-radius:4px"> Pay with Toonga
           </button>
           <span id="toongaResult" class="toonga-helper"></span>
