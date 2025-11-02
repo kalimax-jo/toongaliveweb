@@ -1,0 +1,17 @@
+    // Create product (admin create uses API controller store logic)
+    Route::post('/products', [\App\Http\Controllers\Api\ProductController::class, 'store']);
+    Route::put('/products/{id}', [ProductController::class, 'update']);
+    Route::put('/products/{id}/status', [ProductController::class, 'updateStatus']);
+    Route::post('/products/{id}/images', [ProductController::class, 'addImages']);
+    Route::delete('/products/{id}', [ProductController::class, 'destroy']);
+    Route::post('/products/bulk', [ProductController::class, 'bulkAction']);
+    // Orders Management (admin)
+    Route::get('/orders', [\App\Http\Controllers\Admin\OrderController::class, 'index']);
+    Route::get('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'show']);
+    Route::put('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'update']);
+    Route::delete('/orders/{id}', [\App\Http\Controllers\Admin\OrderController::class, 'destroy']);
+    
+    // Partner endpoints
+    Route::get('/partners', [\App\Http\Controllers\Admin\PartnerController::class, 'getPartners']);
+    Route::get('/partners/{id}', [\App\Http\Controllers\Admin\PartnerController::class, 'show'])->where('id', '[0-9]+');
+    Route::post('/partners', [\App\Http\Controllers\Admin\PartnerController::class, 'store']);

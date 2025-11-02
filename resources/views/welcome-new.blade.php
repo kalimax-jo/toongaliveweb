@@ -1087,7 +1087,8 @@
           const img = known[key] || known['beverage'];
 
           const a = document.createElement('a');
-          a.href = '/categories/' + rawKey;
+          const targetHref = (key === 'nightlife') ? '/reels' : ('/categories/' + rawKey);
+          a.href = targetHref;
           a.className = 'avatar-item';
           a.title = name;
           a.innerHTML = `
@@ -1134,11 +1135,11 @@
             elCatItems.innerHTML = '';
             cats.forEach(c => {
               const slug = (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'));
-              const a = document.createElement('a');
-              a.className = 'dropdown-item';
-              a.href = '/categories/' + slug;
-              a.setAttribute('data-cat', slug);
-              a.textContent = c.name || slug;
+            const a = document.createElement('a');
+            a.className = 'dropdown-item';
+            a.href = (slug === 'nightlife') ? '/reels' : ('/categories/' + slug);
+            a.setAttribute('data-cat', slug);
+            a.textContent = c.name || slug;
               a.tabIndex = 0;
               elCatItems.appendChild(a);
             });
@@ -1182,7 +1183,7 @@
             fallback.forEach(c => {
               const a = document.createElement('a');
               a.className = 'dropdown-item';
-              a.href = '/categories/' + c.slug;
+              a.href = (c.slug === 'nightlife') ? '/reels' : ('/categories/' + c.slug);
               a.setAttribute('data-cat', c.slug);
               a.textContent = c.name;
               elCatItems.appendChild(a);

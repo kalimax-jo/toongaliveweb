@@ -394,27 +394,10 @@
         </div>
         
         <div class="md:col-span-1">
-          <!-- Product Status -->
+          <!-- Product Options -->
           <div class="bg-gray-50 p-4 rounded-lg mb-6">
-            <h3 class="text-md font-semibold mb-4">Product Status</h3>
-            
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700 mb-1" for="status">
-                Status <span class="text-red-500">*</span>
-              </label>
-              <select 
-                id="status" 
-                v-model="productForm.status" 
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="pending">Pending</option>
-              </select>
-              <div v-if="errors.status" class="text-red-500 text-sm mt-1">{{ errors.status[0] }}</div>
-            </div>
-            
+            <h3 class="text-md font-semibold mb-4">Product Options</h3>
+
             <div class="mb-4">
               <div class="flex items-center">
                 <input 
@@ -520,7 +503,6 @@ export default {
       quantity: 0,
       category_id: '',
       subcategory_id: '',
-      status: 'active',
       featured: false,
       commission_rate: null,
   cashback_enabled: false,
@@ -563,20 +545,6 @@ export default {
         }
 
         productForm.miles_enabled = !!(response.data.can_have_miles || response.data.miles_enabled);
-
-        // Map different status column names into logical status
-        if (response.data.product_status) {
-          productForm.status = response.data.product_status;
-        } else if (response.data.approval_status) {
-          // approval_status uses: draft, pending, approved, rejected
-          const s = response.data.approval_status;
-          if (s === 'approved') productForm.status = 'active';
-          else if (s === 'pending') productForm.status = 'pending';
-          else productForm.status = 'inactive';
-        } else if (response.data.status) {
-          // legacy status may already be mapped
-          productForm.status = response.data.status;
-        }
 
         // Map featured variations
         if (response.data.is_featured !== undefined) {
@@ -790,7 +758,6 @@ export default {
           name: productForm.name,
           description: productForm.description,
           category_id: productForm.category_id,
-          status: productForm.status,
           sku: productForm.sku || '',  // Ensure SKU is always included, even if empty
           price: productForm.price,
           sale_price: productForm.sale_price,
@@ -896,7 +863,6 @@ export default {
             category_id: product.value.category_id,
             subcategory_id: product.value.subcategory_id,
             vendor_id: product.value.vendor_id,
-            status: product.value.status,
             sku: product.value.sku,
             price: product.value.price,
             sale_price: product.value.sale_price,

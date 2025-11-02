@@ -37,6 +37,22 @@ class ProductController extends Controller
             \Log::info('Initial query created');
             
             // Apply filters
+            // Ensure admin category landing can request only products that are approved AND storefront-active
+            $storefrontReady = (bool) $request->boolean('storefront_ready', false);
+            if ($storefrontReady) {
+                try {
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'status')) {
+                        $query->where('status', 'approved');
+                    } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'approval_status')) {
+                        $query->where('approval_status', 'approved');
+                    }
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'product_status')) {
+                        $query->where('product_status', 'active');
+                    } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'is_active')) {
+                        $query->where('is_active', true);
+                    }
+                } catch (\Throwable $e) { /* ignore schema errors */ }
+            }
             if ($request->status && $request->status !== 'all') {
                 // Use product status abstraction to handle different DB schemas
                 \Log::info('Applying status filter (logical)', ['status' => $request->status]);
@@ -190,6 +206,92 @@ class ProductController extends Controller
         $arr['can_have_cashback'] = (bool) $product->can_have_cashback;
         $arr['cashback_percentage'] = $product->cashback_percentage;
 
+        // Compute financial summary for UI (commission/vendor shares, cashback, miles)
+        try {
+            $price = (float) ($product->price ?? 0.0);
+
+            // Commission / revenue share
+            $defaultCommissionRate = (float) Setting::get('default_commission_rate', 0);
+            $effectiveCommission = $defaultCommissionRate;
+            $commissionSource = 'default';
+
+            if ($product->commission_rate !== null) {
+                $effectiveCommission = (float) $product->commission_rate;
+                $commissionSource = 'product';
+            } elseif ($product->vendor && $product->vendor->commission_rate !== null) {
+                $effectiveCommission = (float) $product->vendor->commission_rate;
+                $commissionSource = 'vendor';
+            }
+
+            if ($effectiveCommission < 0) {
+                $effectiveCommission = 0.0;
+            }
+
+            $platformShareValue = round($price * $effectiveCommission / 100, 2);
+            $vendorShareRate = max(0.0, 100.0 - $effectiveCommission);
+            $vendorShareValue = round($price * $vendorShareRate / 100, 2);
+
+            // Cashback
+            $cashbackEnabled = (bool) $product->can_have_cashback;
+            $defaultCashbackPercentage = (float) Setting::get('default_cashback_percentage', 0);
+            $cashbackPercentage = 0.0;
+            $cashbackSource = 'default';
+
+            if ($cashbackEnabled) {
+                if ($product->cashback_percentage !== null) {
+                    $cashbackPercentage = (float) $product->cashback_percentage;
+                    $cashbackSource = 'product';
+                } else {
+                    $cashbackPercentage = $defaultCashbackPercentage;
+                }
+
+                if ($cashbackPercentage <= 0) {
+                    $cashbackEnabled = false;
+                    $cashbackPercentage = 0.0;
+                }
+            }
+
+            $cashbackValue = $cashbackEnabled ? round($price * $cashbackPercentage / 100, 2) : 0.0;
+
+            // Miles
+            $milesEnabled = (bool) $product->can_have_miles;
+            $milesRateSetting = Setting::get('miles_conversion_rate', null);
+            if (empty($milesRateSetting)) {
+                $milesRateSetting = Setting::get('miles_to_currency_rate', null);
+            }
+            $milesRate = (float) ($milesRateSetting ?? 0.0);
+            $calculatedMiles = $milesEnabled ? Product::calculateMilesForPrice($price) : 0.0;
+
+            $arr['financial_breakdown'] = [
+                'price' => $price,
+                'commission_rate' => $effectiveCommission,
+                'commission_source' => $commissionSource,
+                'platform_share_rate' => $effectiveCommission,
+                'platform_share_value' => $platformShareValue,
+                'vendor_share_rate' => $vendorShareRate,
+                'vendor_share_value' => $vendorShareValue,
+            ];
+
+            $arr['cashback_breakdown'] = [
+                'enabled' => $cashbackEnabled,
+                'percentage' => $cashbackEnabled ? $cashbackPercentage : 0.0,
+                'value' => $cashbackValue,
+                'source' => $cashbackEnabled ? $cashbackSource : null,
+                'default_percentage' => $defaultCashbackPercentage,
+            ];
+
+            $arr['miles_breakdown'] = [
+                'enabled' => $milesEnabled,
+                'rate' => $milesRate,
+                'calculated_miles' => $milesEnabled ? $calculatedMiles : 0.0,
+            ];
+        } catch (\Throwable $e) {
+            \Log::warning('Failed computing product financial summary', [
+                'product_id' => $product->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         // Provide attribute values in two convenient shapes:
         // - product_attribute_values: raw array of records (attribute_id, value, option, etc.)
         // - attribute_values: a JSON object mapping attribute_id => value (or array for multiselect)
@@ -272,12 +374,6 @@ class ProductController extends Controller
                 // ignore minor logging failures
             }
 
-            // Enforce default approval status on create: pending (never draft)
-            $incomingStatus = strtolower((string) $request->input('status', ''));
-            if ($incomingStatus === '' || $incomingStatus === 'draft') {
-                $request->merge(['status' => 'pending']);
-            }
-
             // Normalize common boolean flags submitted as '1'/'0' strings
             $normalized = $request->all();
             foreach (['featured', 'cashback_enabled', 'miles_enabled'] as $boolKey) {
@@ -295,6 +391,12 @@ class ProductController extends Controller
                 if (!$request->has($boolDefault)) {
                     $request->merge([$boolDefault => false]);
                 }
+            }
+
+            // Normalize SKU input
+            if ($request->has('sku')) {
+                $sku = trim((string) $request->input('sku'));
+                $request->merge(['sku' => $sku === '' ? null : $sku]);
             }
 
             // Ensure numeric strings are accepted for these fields
@@ -575,6 +677,11 @@ class ProductController extends Controller
             }
         }
 
+        if ($request->has('sku')) {
+            $sku = trim((string) $request->input('sku'));
+            $request->merge(['sku' => $sku === '' ? null : $sku]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:products,slug,' . $id,
@@ -582,9 +689,10 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'sale_price' => 'nullable|numeric|min:0',
             'category_id' => 'required|exists:categories,id',
-            'status' => 'required|string|in:active,inactive,pending,rejected,approved,draft',
+            'status' => 'nullable|string|in:pending,approved,rejected',
             'quantity' => 'required|integer|min:0',
             'featured' => 'boolean',
+            'sku' => 'nullable|string|max:255|unique:products,sku,' . $id,
             // Reward/commission fields added so they are present in $validated and passed to filterAttributesForSave
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'cashback_enabled' => 'nullable|boolean',
@@ -805,7 +913,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
         
         $validated = $request->validate([
-            'status' => 'required|string|in:draft,pending,approved,rejected'
+            'status' => 'required|string|in:pending,approved,rejected'
         ]);
         
         $statusCol = Product::productStatusColumn();
@@ -818,6 +926,32 @@ class ProductController extends Controller
         return response()->json([
             'message' => 'Product status updated successfully',
             'status' => $validated['status']
+        ]);
+    }
+
+    /**
+     * Toggle storefront availability (product_status) between active and inactive.
+     */
+    public function updateStorefrontStatus(Request $request, $id)
+    {
+        $product = Product::findOrFail($id);
+
+        if (!Schema::hasColumn('products', 'product_status')) {
+            return response()->json([
+                'message' => 'Storefront status column is not available on this installation.'
+            ], 400);
+        }
+
+        $validated = $request->validate([
+            'product_status' => ['required', 'string', Rule::in(['active', 'inactive'])],
+        ]);
+
+        $product->product_status = $validated['product_status'];
+        $product->save();
+
+        return response()->json([
+            'message' => 'Product storefront status updated.',
+            'product_status' => $product->product_status,
         ]);
     }
     
@@ -883,7 +1017,7 @@ class ProductController extends Controller
             'action' => 'required|in:activate,deactivate,delete',
             'product_ids' => 'required|array',
             'product_ids.*' => 'exists:products,id',
-            'status_value' => 'nullable|string|in:draft,pending,approved,rejected'
+            'status_value' => 'nullable|string|in:pending,approved,rejected'
         ]);
         
         $count = 0;
@@ -904,7 +1038,7 @@ class ProductController extends Controller
                         break;
 
                     case 'deactivate':
-                        $statusVal = $request->status_value ?? 'draft';
+                        $statusVal = $request->status_value ?? 'pending';
                         $statusCol = Product::productStatusColumn();
                         if ($statusCol) {
                             $product->update([$statusCol => Product::resolveStatusValue($statusVal)]);

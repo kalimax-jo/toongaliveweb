@@ -14,6 +14,7 @@ use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Schema;
 
 class PaymentController extends Controller
 {
@@ -91,6 +92,9 @@ class PaymentController extends Controller
                 case 'status_asc':
                     $query->orderBy('status');
                     break;
+                case 'status_pending':
+                    $query->orderByRaw("FIELD(status, 'pending','processing','completed','failed','cancelled')");
+                    break;
                 case 'created_desc':
                     $query->orderByDesc('created_at');
                     break;
@@ -106,11 +110,20 @@ class PaymentController extends Controller
 
             // Add computed fields to each payment
             $payments->getCollection()->transform(function ($payment) {
+                // Ensure appended/computed attributes are available in the JSON response
                 $payment->status_badge = $payment->status_badge;
                 $payment->payment_type_badge = $payment->payment_type_badge;
                 $payment->recipient_name = $payment->recipient_name;
                 $payment->formatted_amount = $payment->formatted_amount;
-                
+                $payment->can_be_processed = $payment->canBeProcessed();
+                $payment->can_be_cancelled = $payment->canBeCancelled();
+                $payment->currency = $payment->currency ?? config('services.momo.currency', 'RWF');
+
+                if (is_string($payment->metadata)) {
+                    $decoded = json_decode($payment->metadata, true);
+                    $payment->metadata = json_last_error() === JSON_ERROR_NONE ? $decoded : null;
+                }
+
                 return $payment;
             });
 
@@ -120,53 +133,24 @@ class PaymentController extends Controller
         }
     }
 
-    public function getPaymentAnalytics(Request $request)
+    public function getAnalytics(Request $request)
     {
         try {
-            $analytics = [
-                'total_payments' => Payment::count(),
-                'pending_payments' => Payment::pending()->count(),
-                'completed_payments' => Payment::completed()->count(),
-                'failed_payments' => Payment::failed()->count(),
-                
-                // By type
-                'cashback_payments' => Payment::cashback()->count(),
-                'commission_payments' => Payment::commission()->count(),
-                'vendor_share_payments' => Payment::vendorShare()->count(),
-                
-                // Amounts
-                'total_amount' => Payment::sum('amount'),
-                'pending_amount' => Payment::pending()->sum('amount'),
-                'completed_amount' => Payment::completed()->sum('amount'),
-                'cashback_amount' => Payment::cashback()->sum('amount'),
-                'commission_amount' => Payment::commission()->sum('amount'),
-                'vendor_share_amount' => Payment::vendorShare()->sum('amount'),
-                
-                // Recent activity
-                'recent_payments' => Payment::with(['user', 'vendor', 'partner'])
-                    ->latest()
-                    ->limit(10)
-                    ->get()
-                    ->map(function($payment) {
-                        return [
-                            'id' => $payment->id,
-                            'reference_number' => $payment->reference_number,
-                            'payment_type' => $payment->payment_type,
-                            'recipient_name' => $payment->recipient_name,
-                            'amount' => $payment->amount,
-                            'status' => $payment->status,
-                            'created_at' => $payment->created_at
-                        ];
-                    }),
-                    
-                // Monthly trends
-                'monthly_trends' => $this->getMonthlyTrends(),
-                
-                // Top recipients
-                'top_recipients' => $this->getTopRecipients()
-            ];
+            $currency = config('services.momo.currency', 'RWF');
 
-            return response()->json($analytics);
+            return response()->json([
+                'currency' => $currency,
+                'total_cashback' => Payment::cashback()->sum('amount'),
+                'cashback_count' => Payment::cashback()->count(),
+                'total_commission' => Payment::commission()->sum('amount'),
+                'commission_count' => Payment::commission()->count(),
+                'total_vendor_share' => Payment::vendorShare()->sum('amount'),
+                'vendor_share_count' => Payment::vendorShare()->count(),
+                'total_order_amount' => Payment::orderPayments()->sum('amount'),
+                'order_payment_count' => Payment::orderPayments()->count(),
+                'pending_count' => Payment::pending()->count(),
+                'pending_amount' => Payment::pending()->sum('amount'),
+            ]);
         } catch (\Exception $e) {
             return response()->json(['error' => 'Failed to load analytics'], 500);
         }
@@ -233,7 +217,40 @@ class PaymentController extends Controller
         }
     }
 
-    public function bulkProcess(Request $request)
+    public function cancelPayment(Request $request, $id)
+    {
+        try {
+            $payment = Payment::findOrFail($id);
+
+            if (!$payment->canBeCancelled()) {
+                return response()->json(['error' => 'Payment cannot be cancelled'], 400);
+            }
+
+            $previous = $payment->status;
+            $payment->update([
+                'status' => Payment::STATUS_CANCELLED,
+                'failure_reason' => $request->input('reason')
+            ]);
+            if (\Schema::hasTable('payment_status_logs')) {
+                $payment->statusLogs()->create([
+                    'from_status' => $previous,
+                    'to_status' => Payment::STATUS_CANCELLED,
+                    'context' => 'cancelPayment',
+                    'message' => $request->input('reason'),
+                    'metadata' => null,
+                ]);
+            }
+
+            return response()->json([
+                'message' => 'Payment cancelled successfully',
+                'payment' => $payment->fresh(['user', 'vendor', 'partner'])
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Failed to cancel payment'], 500);
+        }
+    }
+
+    public function bulkProcessPayments(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'payment_ids' => 'required|array',
@@ -355,7 +372,7 @@ class PaymentController extends Controller
         }
     }
 
-    public function createVendorPayment(Request $request)
+    public function createVendorSharePayment(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'vendor_id' => 'required|exists:vendors,id',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Category;
+use App\Models\CategoryFeaturedProduct;
 
 class PublicController extends Controller
 {
@@ -45,7 +46,42 @@ class PublicController extends Controller
             abort(403, 'This category is currently not available');
         }
 
-        return view('categories.landing', compact('category'));
+        // Load featured products configured by admin for this category
+        $featured = CategoryFeaturedProduct::with(['product'])
+            ->where('category_id', $category->id)
+            ->where('is_active', true)
+            ->where(function ($q) {
+                $now = now();
+                $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
+            })
+            ->where(function ($q) {
+                $now = now();
+                $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
+            })
+            ->orderBy('order_index')
+            ->get();
+
+        // Prefer a category-specific Blade view if it exists
+        $slug = strtolower($category->slug);
+        $specificViewCandidates = [
+            "categories.$slug.landing",
+            "categories.$slug.index",
+        ];
+
+        foreach ($specificViewCandidates as $viewName) {
+            if (view()->exists($viewName)) {
+                return view($viewName, [
+                    'category' => $category,
+                    'featured' => $featured,
+                ]);
+            }
+        }
+
+        // Fallback to the generic category landing view
+        return view('categories.landing', [
+            'category' => $category,
+            'featured' => $featured,
+        ]);
     }
 
     public function categoryProducts(Request $request, $slug)
@@ -61,11 +97,30 @@ class PublicController extends Controller
             abort(403, 'This category is currently not available');
         }
 
-        // Base query: approved + active products under this category
+        // Include products directly under this category OR under its subcategories,
+        // and require approved + active storefront where those columns exist.
+        $subIds = \App\Models\Subcategory::where('category_id', $category->id)->pluck('id');
         $query = \App\Models\Product::with(['vendor', 'images'])
-            ->where('status', 'approved')
-            ->where('product_status', 'active')
-            ->where('category_id', $category->id);
+            ->where(function($q) use ($category, $subIds) {
+                $q->where('category_id', $category->id);
+                if ($subIds && $subIds->count() > 0) {
+                    $q->orWhereIn('subcategory_id', $subIds->all());
+                }
+            });
+
+        // Enforce approval status = approved
+        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'status')) {
+            $query->where('status', 'approved');
+        } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'approval_status')) {
+            $query->where('approval_status', 'approved');
+        }
+
+        // Enforce storefront status = active
+        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'product_status')) {
+            $query->where('product_status', 'active');
+        } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'is_active')) {
+            $query->where('is_active', true);
+        }
 
         // Search
         if ($request->filled('q')) {
@@ -136,14 +191,48 @@ class PublicController extends Controller
 
         // Sidebar data
         $subcategories = \App\Models\Subcategory::where('category_id', $category->id)->get();
-        $vendors = \App\Models\Vendor::whereHas('products', function ($q) use ($category) {
-                $q->where('category_id', $category->id)
-                  ->where('status', 'approved')
-                  ->where('product_status', 'active');
+        $vendors = \App\Models\Vendor::whereHas('products', function ($q) use ($category, $subIds) {
+                $q->where(function($qq) use ($category, $subIds) {
+                    $qq->where('category_id', $category->id);
+                    if ($subIds && $subIds->count() > 0) {
+                        $qq->orWhereIn('subcategory_id', $subIds->all());
+                    }
+                });
+                if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'status')) {
+                    $q->where('status', 'approved');
+                } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'approval_status')) {
+                    $q->where('approval_status', 'approved');
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'product_status')) {
+                    $q->where('product_status', 'active');
+                } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'is_active')) {
+                    $q->where('is_active', true);
+                }
             })
             ->orderBy('business_name')
             ->get(['id', 'business_name']);
 
+        // Prefer a category-specific "products" view if it exists
+        $slugLower = strtolower($category->slug);
+        $specificProductsView = "categories.$slugLower.products";
+        if (view()->exists($specificProductsView)) {
+            return view($specificProductsView, [
+                'category' => $category,
+                'products' => $products,
+                'subcategories' => $subcategories,
+                'vendors' => $vendors,
+                'filters' => [
+                    'q' => $request->input('q', ''),
+                    'sub' => $subs,
+                    'brand' => $brands,
+                    'min_price' => $minPrice,
+                    'max_price' => $maxPrice,
+                    'sort' => $sort,
+                ],
+            ]);
+        }
+
+        // Fallback to generic products view
         return view('categories.products', [
             'category' => $category,
             'products' => $products,

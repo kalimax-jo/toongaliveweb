@@ -1,0 +1,140 @@
+   1: Mobile User API Guide
+   2: 
+   3: Overview
+   4: - Purpose: Endpoints for the consumer (end‑user) mobile app (Flutter) to authenticate, browse basic data, track orders, and manage profile.
+   5: - Auth: Token‑based via Laravel Sanctum (Bearer tokens).
+   6: - Style: JSON over HTTPS; use `Accept: application/json`.
+   7: 
+   8: Base URL
+   9: - Dev: `http://127.0.0.1:8000/api`
+  10: - Prod: `https://<your-domain>/api`
+  11: - Attach tokens using `Authorization: Bearer <token>` on protected routes.
+  12: 
+  13: Authentication
+  14: - Send OTP
+  15:   - `POST /auth/send-code`
+  16:   - Body: `{ "email": "user@example.com" }`
+  17:   - 200: `{ "message": "Verification code sent" }`
+  18:   - 429: `{ "message": "...wait...", "retry_after": <seconds> }` (throttle ~60s)
+  19: 
+  20: - Verify OTP (login/register)
+  21:   - `POST /auth/verify-code`
+  22:   - Body: `{ "email": "user@example.com", "code": "123456", "name?": "John", "password?": "secret123" }`
+  23:   - 200: `{ "message": "Authentication successful", "user": { ... }, "token": "<SANCTUM_TOKEN>" }`
+  24: 
+  25: - Password Login
+  26:   - `POST /auth/login`
+  27:   - Body: `{ "email": "user@example.com", "password": "secret123" }`
+  28:   - 200: `{ "message": "Login successful", "user": { ... }, "token": "<SANCTUM_TOKEN>" }`
+  29: 
+  30: - Current User
+  31:   - `GET /auth/me` (Bearer)
+  32:   - 200: `User` JSON
+  33: 
+  34: - Update Profile
+  35:   - `POST /auth/update-profile` (Bearer)
+  36:   - Content-Type: `multipart/form-data`
+  37:   - Fields: `name?`, `phone?`, `bio?`, `avatar?` (image, <= 2MB)
+  38:   - 200: `{ "message": "Profile updated successfully", "user": { ... } }`
+  39: 
+  40: - Logout
+  41:   - `POST /auth/logout` (Bearer)
+  42:   - 200: `{ "message": "Logged out successfully" }`
+  43: 
+  44: Catalog (Public)
+  45: - Categories
+  46:   - `GET /categories`
+  47:   - 200: `[ { "id": 1, "name": "...", ... }, ... ]`
+  48: 
+  49: - Vendors
+  50:   - `GET /vendors`
+  51:   - 200: `[ { "id": 1, "business_name": "...", ... }, ... ]`
+  52: 
+  53: Products (Storefront)
+  54: - List Products
+  55:   - `GET /store/products`
+  56:   - Query (all optional):
+  57:     - `search` (string)
+  58:     - `category_id` (int) or `category_slug` (string)
+  59:     - `vendor_id` (int)
+  60:     - `min_price` (number), `max_price` (number)
+  61:     - `featured` (bool)
+  62:     - `sort` in [`newest`, `popular`, `price_asc`, `price_desc`]
+  63:     - `per_page` (int, default 20)
+  64:   - 200 (pagination):
+  65:     - `data[]`: `{ id, name, slug, price, sale_price, currency, image_url, vendor{ id,business_name }, category{ id,name,slug }, rating, reviews_count, in_stock, can_have_cashback, cashback_percentage, can_have_miles, estimated_earned_miles }`
+  66: 
+  67: - Product Detail
+  68:   - `GET /store/products/{id}`
+  69:   - 200: `{ id, name, slug, description, price, sale_price, currency, image_url, images:[{url,title,alt}], vendor{...}, category{...}, rating, reviews_count, in_stock, can_have_cashback, cashback_percentage, can_have_miles, estimated_earned_miles, attributes: { <attribute_id>: <value|option_id|array> } }`
+  70:   - 404 if not found or inactive
+  71: 
+  72: Orders (User)
+  73: - List Orders
+  74:   - `GET /orders` (Bearer)
+  75:   - Query: `per_page?` (int, default 15)
+  76:   - 200 (Laravel pagination):
+  77:     - `data[]`: `{ id, order_number, status, payment_status, total_amount, created_at, vendor{ id, business_name }, items_count }`
+  78:     - `current_page`, `last_page`, `per_page`, etc.
+  79: 
+  80: - Order Detail
+  81:   - `GET /orders/{id}` (Bearer)
+  82:   - 200: `{ id, order_number, status, payment_status, subtotal, tax_amount, shipping_amount, discount_amount, total_amount, created_at, vendor{...}, items:[{ product_id, name, sku, price, quantity, total }], payment?:{ id, status, amount, currency, reference_number, method } }`
+  83:   - 404 if order not found or not owned by the user
+  84: 
+  85: - Create Order (from cart)
+  86:   - `POST /orders` (Bearer)
+  87:   - Body: `{ items: [{ product_id: number, quantity: number }], notes?: string, billing_address?: object, shipping_address?: object }`
+  88:   - Rules: single vendor per order; prices computed server-side
+  89:   - 201: `{ message: "Order created", order: { id, order_number, status, payment_status, total_amount, vendor_id, created_at } }`
+  90: 
+  91: Payments (MoMo)
+  92: - Initiate Payment for an Order
+  93:   - `POST /orders/{order}/pay` (Bearer)
+  94:   - Body: `{ "msisdn": "07XXXXXXXX" }` (8–20 chars accepted)
+  95:   - 202: `{ "message": "Payment initiated", "payment": { ... } }`
+  96: 
+  97: - Payment Status
+  98:   - `GET /payments/{payment}/status` (Bearer)
+  99:   - 200: `{ "payment": { id, payment_type, status, amount, currency, user, vendor, order, transactions[] } }`
+ 100: 
+ 101: Reels (Optional Content)
+ 102: - Public (no token): `GET /reels`, `GET /reels/{id}`, `POST /reels/{id}/view`
+ 103: - Actions (Bearer): `POST /reels/{id}/like`, `POST /reels/{id}/comment`, `POST /reels/{id}/save`
+ 104: - Note: Alternate paths exist under `/public/reels/*` for legacy web clients; new mobile clients should prefer the canonical `/reels/*` routes above.
+ 105: 
+ 106: Status Reference
+ 107: - Order `status`: `pending`, `processing`, `shipped`, `delivered`, `completed`, `cancelled`
+ 108: - Payment `status`: `pending`, `processing`, `completed`, `failed`, `cancelled`
+ 109: 
+ 110: Errors
+ 111: - 401 Unauthorized: missing/invalid token
+ 112: - 422 Validation: `{ "message": "The given data was invalid.", "errors": { "field": ["..."] } }`
+ 113: - 429 Too Many Requests: OTP resend throttle (`retry_after` seconds)
+ 114: 
+ 115: cURL Examples
+ 116: - Send OTP
+ 117:   - `curl -X POST "$BASE/api/auth/send-code" -H "Content-Type: application/json" -d '{"email":"user@example.com"}'`
+ 118: 
+ 119: - Verify OTP
+ 120:   - `curl -X POST "$BASE/api/auth/verify-code" -H "Content-Type: application/json" -d '{"email":"user@example.com","code":"123456"}'`
+ 121: 
+ 122: - List Orders
+ 123:   - `curl -H "Authorization: Bearer $TOKEN" "$BASE/api/orders?per_page=20"`
+ 124: 
+ 125: - Order Detail
+ 126:   - `curl -H "Authorization: Bearer $TOKEN" "$BASE/api/orders/123"`
+ 127: 
+ 128: - Initiate Payment
+ 129:   - `curl -X POST "$BASE/api/orders/123/pay" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"msisdn":"0781234567"}'`
+ 130: 
+ 131: - Payment Status
+ 132:   - `curl -H "Authorization: Bearer $TOKEN" "$BASE/api/payments/456/status"`
+ 133: 
+ 134: Notes
+ 135: - Always use HTTPS in production.
+ 136: - Store tokens securely on device (e.g., Flutter `flutter_secure_storage`).
+ 137: - Mobile does not require CORS; CORS config affects browser apps only.
+ 138: 
+ 139: Changelog
+ 140: - 2025‑11‑01: Added user order tracking endpoints (`GET /orders`, `GET /orders/{id}`) and hardened route security.

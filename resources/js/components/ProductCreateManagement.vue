@@ -412,30 +412,10 @@
         </div>
         
         <div class="md:col-span-1">
-          <!-- Product Status (Admin Only) -->
+          <!-- Product Options (Admin Only) -->
           <div v-if="!vendorMode" class="bg-gray-50 p-4 rounded-lg mb-6">
-            <h3 class="text-md font-semibold mb-4">Product Status</h3>
-            
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                Status
-              </label>
-              <div class="flex flex-col space-y-2">
-                <label class="inline-flex items-center">
-                  <input type="radio" v-model="productForm.status" value="active" class="text-blue-500 focus:ring-blue-500">
-                  <span class="ml-2">Active</span>
-                </label>
-                <label class="inline-flex items-center">
-                  <input type="radio" v-model="productForm.status" value="inactive" class="text-blue-500 focus:ring-blue-500">
-                  <span class="ml-2">Inactive</span>
-                </label>
-                <label class="inline-flex items-center">
-                  <input type="radio" v-model="productForm.status" value="pending" class="text-blue-500 focus:ring-blue-500">
-                  <span class="ml-2">Pending</span>
-                </label>
-              </div>
-            </div>
-            
+            <h3 class="text-md font-semibold mb-4">Product Options</h3>
+
             <div class="mb-4">
               <label class="flex items-center">
                 <input type="checkbox" v-model="productForm.featured" class="text-blue-500 focus:ring-blue-500">
@@ -522,7 +502,6 @@ export default {
       category_id: '',
       subcategory_id: '',
       vendor_id: '',
-      status: 'active',
       featured: false,
       commission_rate: null,
   cashback_enabled: false,

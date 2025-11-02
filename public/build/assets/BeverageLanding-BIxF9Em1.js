@@ -1,1 +1,0 @@
-import{c as a,o as n,a as o}from"./vue.esm-bundler-De56WZdM.js";import{_ as r}from"./_plugin-vue_export-helper-DlAUqK2U.js";const s={name:"BeverageLanding"},t={class:"beverage-landing"};function c(d,e,_,i,p,l){return n(),a("div",t,[...e[0]||(e[0]=[o("h1",null,"Beverage",-1)])])}const m=r(s,[["render",c],["__scopeId","data-v-8be62685"]]);export{m as default};

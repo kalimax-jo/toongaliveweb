@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use App\Models\Setting;
 use App\Models\Category;
@@ -188,15 +189,11 @@ class Product extends Model
             // Default new products to pending approval and inactive storefront unless explicitly set
             try {
                 $columns = \Illuminate\Support\Facades\Schema::getColumnListing('products');
-                if (in_array('status', $columns)) {
-                    if (empty($product->status) || strtolower((string)$product->status) === 'draft') {
-                        $product->status = 'pending';
-                    }
+                if (in_array('status', $columns) && empty($product->status)) {
+                    $product->status = 'pending';
                 }
-                if (in_array('approval_status', $columns)) {
-                    if (empty($product->approval_status) || strtolower((string)$product->approval_status) === 'draft') {
-                        $product->approval_status = 'pending';
-                    }
+                if (in_array('approval_status', $columns) && empty($product->approval_status)) {
+                    $product->approval_status = 'pending';
                 }
                 if (in_array('product_status', $columns)) {
                     if (empty($product->product_status)) {
@@ -340,7 +337,7 @@ class Product extends Model
 
         // Mapping for different column schemas
         if ($col === 'status' || $col === 'approval_status') {
-            // These columns typically store: draft, pending, approved, rejected
+            // These columns typically store: pending, approved, rejected
             return match ($logical) {
                 'active' => 'approved',
                 'approved' => 'approved',
@@ -377,14 +374,6 @@ class Product extends Model
         }
 
         $logical = strtolower($logicalStatus);
-
-        // If we're using the approval/status column, treat draft as pending
-        if (in_array($col, ['status', 'approval_status'])) {
-            if ($logical === 'pending') {
-                return $query->whereIn($col, ['pending', 'draft']);
-            }
-        }
-
         $value = self::resolveStatusValue($logical);
         return $query->where($col, $value);
     }
@@ -815,4 +804,6 @@ class Product extends Model
     // Note: the per-product `miles_reward` numeric field is deprecated and
     // intentionally not exposed as a canonical attribute on the model. Use
     // `can_have_miles` and `estimated_earned_miles` instead.
+
+    
 }
