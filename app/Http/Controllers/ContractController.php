@@ -453,4 +453,19 @@ class ContractController extends Controller
         logger("Serving file download: {$filename}");
         return response()->download($filePath, $filename);
     }
+
+    /**
+     * Download signed contract for Sales users (approved only)
+     */
+    public function downloadSignedContractForSales($id)
+    {
+        // Ensure only approved contracts are downloadable by Sales
+        $contract = VendorContract::with('vendor')->findOrFail($id);
+        if (strtolower((string)$contract->status) !== 'approved') {
+            abort(403, 'Only approved contracts can be downloaded.');
+        }
+
+        // Reuse the robust by-id downloader which resolves multiple paths
+        return $this->downloadSignedContractById($id);
+    }
 }

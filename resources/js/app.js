@@ -1,4 +1,4 @@
-import './bootstrap';
+﻿import './bootstrap';
 import './bootstrap-welcome';
 import { createApp, h } from 'vue';
 import axios from 'axios';
@@ -56,6 +56,7 @@ import ProductEditManagement from './components/ProductEditManagement.vue';
 import ProductCreateManagement from './components/ProductCreateManagement.vue';
 import ProductApproval from './components/ProductApproval.vue';
 import AdminOrders from './components/AdminOrders.vue';
+import SalesManagement from './components/SalesManagement.vue';
 import AdminReelPreview from './components/AdminReelPreview.vue';
 import RewardsManagement from './components/RewardsManagement.vue';
 import NightlifeManagement from './components/NightlifeManagement.vue';
@@ -78,6 +79,10 @@ import AttributeManagement from './components/AttributeManagement.vue';
 import VendorDashboard from './components/VendorDashboard.vue';
 import UserDashboard from './components/UserDashboard.vue';
 import VendorOrders from './components/VendorOrders.vue';
+// Sales Portal components
+import SalesLayout from './components/sales/SalesLayout.vue';
+import SalesDashboard from './components/sales/SalesDashboard.vue';
+import SalesVendorsList from './components/sales/SalesVendorsList.vue';
 
 // Public Pages
 import PublicLayout from './layouts/PublicLayout.vue';
@@ -104,6 +109,7 @@ app.component('product-approval-page', ProductApproval);
 app.component('product-edit-management', ProductEditManagement);
 app.component('product-create-management', ProductCreateManagement);
 app.component('admin-orders', AdminOrders);
+app.component('sales-management', SalesManagement);
 app.component('admin-reel-preview', AdminReelPreview);
 app.component('rewards-management', RewardsManagement);
 app.component('nightlife-management', NightlifeManagement);
@@ -127,7 +133,10 @@ app.component('subcategory-management', SubcategoryManagement);
 app.component('attribute-management', AttributeManagement);
 app.component('vendor-dashboard', VendorDashboard);
 app.component('user-dashboard', UserDashboard);
-app.component('vendor-orders', VendorOrders);
+
+app.component('sales-vendors-list', SalesVendorsList);
+app.component('sales-layout', SalesLayout);
+app.component('sales-dashboard', SalesDashboard);
 app.component('vendor-profile', (await import('./components/VendorProfile.vue')).default);
 
 // Public components
@@ -164,3 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formApp.component('category-form', CategoryForm)
     formApp.mount('#category-form-root')
 })
+
+
+
+

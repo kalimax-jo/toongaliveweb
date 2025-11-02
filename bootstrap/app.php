@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'track.admin' => \App\Http\Middleware\TrackAdminNavigation::class,
             'ensure.admin' => \App\Http\Middleware\EnsureAdmin::class,
             'ensure.vendor' => \App\Http\Middleware\EnsureVendor::class,
+            'ensure.sales' => \App\Http\Middleware\EnsureSales::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
