@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -60,15 +61,8 @@
     .hero-categories-mobile { display: none; }
     .app-bottom-nav { display: none; }
     .mobile-topbar { display: none; }
-
-    /* ======= App CTAs + Contact ======= */
-    .app-cta { margin-top: 18px; padding: 12px 0 6px; border-top: 1px solid rgba(243,185,58,0.08); }
-    .store-buttons { display:flex; gap:12px; flex-wrap:wrap; }
-    .store-btn { display:inline-flex; align-items:center; gap:10px; padding:10px 14px; border-radius:12px; color:#111; background: linear-gradient(135deg,#fde68a,#fbbf24); font-weight:800; border:1px solid rgba(243,185,58,0.25); text-decoration:none }
-    .store-btn .fa-brands { font-size:18px; }
-    .store-btn .label { font-size:13px; letter-spacing:.2px }
-    .contact-row { display:flex; gap:16px; margin-top:10px; flex-wrap:wrap; }
-    .contact-link { color:#e8eef1; font-size:13px; display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid rgba(243,185,58,0.18); border-radius:10px; background: rgba(255,255,255,0.04); text-decoration:none }
+    .hbtn.small { padding:6px 8px; border-radius:10px; min-height:32px }
+    .header-cta .hbtn i { font-size:14px }
 
     /* ===================== ARTISTIC HEADER ===================== */
     header.site-header{
@@ -687,11 +681,6 @@
       .app-bottom-nav .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8eef1; text-decoration:none; font-size:11px; gap:4px; }
       .app-bottom-nav .bn-item .ico { width:22px; height:22px; display:block; }
       .app-bottom-nav .bn-item.active, .app-bottom-nav .bn-item:focus { color: #fbbf24; }
-
-      /* Mobile tweaks for CTAs */
-      .store-buttons { justify-content: space-between; }
-      .store-btn { flex:1 1 calc(50% - 6px); justify-content:center; }
-      .contact-row { flex-direction: column; }
     }
 
     @media (max-width: 380px) {
@@ -851,13 +840,6 @@
           <span>Search</span>
         </button>
 
-        <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin-right:8px">
-          <a class="hbtn" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
-          <a class="hbtn" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
-          <a class="hbtn" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
-          <a class="hbtn" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
-        </div>
-
         <div id="rewards-dropdown" class="dropdown" data-dropdown>
           <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
             <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
@@ -886,6 +868,14 @@
           </svg>
           <span>Cart</span>
         </button>
+
+        <!-- Contact + Store icons after Cart -->
+        <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
+          <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
+          <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
+          <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
+          <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
+        </div>
 
         <a href="#" id="toongaOpenNav" class="hbtn" title="Pay with Toonga" aria-label="Pay with Toonga" style="border-color: rgba(243,185,58,0.45); background: linear-gradient(135deg, rgba(243,185,58,0.15), rgba(30,25,20,0.6)); font-weight:700;">
           <img class="icon" src="/image/logo.png" alt="Toonga" width="18" height="18" style="border-radius:4px">
@@ -1059,8 +1049,6 @@
         </div>
       </div>
     </section>
-
-    <!-- App download + Contact removed (moved to header) -->
   </main>
   
   <!-- Bottom app navigation (mobile) -->
@@ -1939,3 +1927,4 @@
   </script>
 </body>
 </html>
+>>>>>>> theirs
