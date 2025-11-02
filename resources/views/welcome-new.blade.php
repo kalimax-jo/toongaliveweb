@@ -1001,10 +1001,6 @@
       <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
       <span>Home</span>
     </a>
-    <a href="/categories/beverage" class="bn-item" data-nav="categories" aria-label="Categories">
-      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 8v-8h8v8h-8z"/></svg>
-      <span>Categories</span>
-    </a>
     <a href="#" id="toongaOpenNavBottom" class="bn-item" data-nav="pay" aria-label="Pay with Toonga">
       <img src="/image/logo.png" alt="Toonga" class="ico" style="border-radius:6px"/>
       <span>Pay</span>
@@ -1791,7 +1787,6 @@
   </script>
 </body>
 </html>
-
 
 
 
