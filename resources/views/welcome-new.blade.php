@@ -859,7 +859,7 @@
           <!-- Right: hero copy -->
           <div class="hero-right">
             <div class="eyebrow">SAVE WHILE SPENDING</div>
-            <h1>Elevate your <span class="highlight">moment</span></h1>
+            <h1>Elevate your jj<span class="highlight">moment</span></h1>
             <p class="lead muted-2">Toonga is your gateway to an elevated lifestyle filled with flavor, rhythm, and connection.</p>
           </div>
         </div>

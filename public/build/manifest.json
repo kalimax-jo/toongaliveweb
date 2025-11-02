@@ -50,7 +50,7 @@
     "name": "vue.esm-bundler"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DRLCwIhG.css",
+    "file": "assets/app-pb1edjCp.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -58,7 +58,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-B3v7cJ41.js",
+    "file": "assets/app-BoTZbJ7l.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -73,7 +73,7 @@
       "resources/js/components/VendorProfile.vue"
     ],
     "css": [
-      "assets/app-C86o2is7.css"
+      "assets/app-LFFXoQBe.css"
     ]
   },
   "resources/js/bootstrap-auth.js": {

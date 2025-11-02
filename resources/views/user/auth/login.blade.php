@@ -15,6 +15,10 @@
         <!-- subtle glow -->
         <div class="absolute -z-10 inset-0 opacity-40" style="background: radial-gradient(600px 280px at 30% 30%, rgba(245,197,24,0.25), transparent), radial-gradient(400px 200px at 80% 70%, rgba(245,197,24,0.15), transparent);"></div>
         <div class="max-w-md text-left">
+          <!-- add login image here Form public/image/login.png -->
+          <div class="mb-8 flex justify-center">
+            <img src="{{ asset('image/login.png') }}" alt="Toonga Login" class="w-full max-w-sm h-auto rounded-lg">
+          </div>
           <h3 class="tracking-widest text-xs text-neutral-400 mb-2">SAVE WHILE SPENDING</h3>
           <h2 class="text-3xl md:text-4xl font-bold text-white">Elevate your <span class="text-amber-400">moments</span></h2>
           <p class="mt-3 text-neutral-300">Toonga is your gateway to an elevated lifestyle filled with flavor, rhythm, and connection.</p>
@@ -31,6 +35,7 @@
         <div class="mb-6">
           <div class="flex items-center gap-2">
             <span class="text-2xl font-extrabold tracking-tight text-amber-400">TOONGA</span>
+            
             <span class="text-xs text-neutral-400">Save While Spending</span>
           </div>
           <p class="text-sm text-neutral-300 mt-1">Sign in to your account</p>

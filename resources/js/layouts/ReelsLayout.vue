@@ -9,7 +9,7 @@
           </svg>
         </a>
         <span class="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-          Toonga Reels
+          Toonga Reels here
         </span>
         <a href="/search" class="text-white">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
