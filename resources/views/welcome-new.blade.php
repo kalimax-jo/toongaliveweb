@@ -647,13 +647,13 @@
       /* Card slider for categories (placed under hero copy) */
       .hero-categories-mobile { display:block; position: static; margin-top: 18px; }
       .cards-track {
-        display:flex; gap:12px; overflow-x:auto; padding: 8px 2px 12px; scroll-snap-type: x mandatory;
+        display:flex; gap:12px; overflow-x:auto; padding: 8px 2px calc(var(--bottom-nav-h) + 14px); scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
       }
       .cards-track::-webkit-scrollbar { height: 0; }
       .cat-card { scroll-snap-align: start; display:block; min-width: 88vw; max-width: 560px; margin-left: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(243,185,58,0.16); border-radius: 18px; box-shadow: 0 14px 36px rgba(0,0,0,0.6); overflow: hidden; }
       /* Responsive card height: clamp to viewport while reserving space for hero text, chips, and bottom nav */
-      .cat-card .card-img { width: 100%; height: clamp(260px, calc(100vh - var(--bottom-nav-h) - 220px), 520px); object-fit: cover; display:block; }
+      .cat-card .card-img { width: 100%; height: var(--card-img-h, clamp(260px, calc(100vh - var(--bottom-nav-h) - 220px), 520px)); object-fit: cover; display:block; }
       .cat-card .card-body { padding: 14px 16px; display:flex; align-items:center; justify-content:space-between; }
       .cat-card .card-title { font-size: 17px; font-weight: 800; color: #f7fafb; }
       .cat-card .card-cta { font-size: 12px; color: #111; background: linear-gradient(135deg, #fde68a, #fbbf24); padding: 7px 12px; border-radius: 999px; font-weight: 800; }
@@ -1386,6 +1386,30 @@
         });
       }
 
+      function recalcCardImgHeight() {
+        try {
+          if (window.innerWidth > 640) {
+            document.documentElement.style.removeProperty('--card-img-h');
+            return;
+          }
+          const topbar = document.querySelector('.mobile-topbar');
+          const right = document.querySelector('.hero-right');
+          const chips = document.getElementById('cat-chips');
+          const navHStr = getComputedStyle(document.documentElement).getPropertyValue('--bottom-nav-h').trim();
+          const navH = parseFloat(navHStr) || 64;
+          const topH = (topbar?.offsetHeight || 0);
+          const rightH = (right?.offsetHeight || 0);
+          const chipsH = (chips?.offsetHeight || 0);
+          const extra = 34; // small breathing space
+          let target = window.innerHeight - navH - (topH + rightH + chipsH + extra);
+          // Reserve space for card body area (~56px)
+          target -= 56;
+          const min = 260, max = 520;
+          target = Math.max(min, Math.min(max, target));
+          document.documentElement.style.setProperty('--card-img-h', target + 'px');
+        } catch (e) { /* ignore */ }
+      }
+
       async function loadCategories() {
         try {
           const res = await fetch('/api/categories', { headers: { Accept: 'application/json' }});
@@ -1407,6 +1431,7 @@
           buildAvatars(cats);
           buildCards(cats);
           buildChips(cats);
+          recalcCardImgHeight();
           
           // Update phone layers to show only active categories
           updatePhoneLayers();
@@ -1456,6 +1481,7 @@
           buildAvatars(fallback);
           buildCards(fallback);
           buildChips(fallback);
+          recalcCardImgHeight();
           
           // Update layers
           updatePhoneLayers();
@@ -1487,6 +1513,8 @@
       setRewardsCount(0);
       loadCategories();
       onScroll();
+      window.addEventListener('resize', () => { recalcCardImgHeight(); }, { passive: true });
+      window.addEventListener('orientationchange', () => { recalcCardImgHeight(); });
     })();
 
     // ========== Phone interactions + scaling ==========
