@@ -800,120 +800,7 @@
       @endguest
     </div>
   </div>
-  <header id="site-header" class="site-header" role="banner">
-    <div class="container header-inner">
-      <a class="logo-wrap" href="/categories/beverage" title="Toonga — Save While Spending">
-        <div class="logo-badge">
-          <img src="/image/logo.png" alt="Toonga logo" width="24" height="24">
-          <span class="logo-dot" aria-hidden="true"></span>
-        </div>
-        <div class="logo-text">
-          <div class="logo-title">Toonga</div>
-          <div class="logo-sub">Save While Spending</div>
-        </div>
-      </a>
-
-      <div class="spacer"></div>
-
-      <nav class="header-actions">
-        <div id="cat-dropdown" class="dropdown" data-dropdown>
-          <button id="cat-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false">
-            <span id="cat-label" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Beverage</span>
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-          <div class="dropdown-panel">
-            <div class="dropdown-head">
-              <div class="dropdown-head-title">Categories</div>
-              <div class="dropdown-muted">Choose a category</div>
-            </div>
-            <div id="cat-items" class="dropdown-list"></div>
-          </div>
-        </div>
-
-        <button class="hbtn" title="Search" aria-label="Search">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="11" cy="11" r="7" stroke-width="2"/>
-            <path d="M21 21l-3.5-3.5" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span>Search</span>
-        </button>
-
-        <div id="rewards-dropdown" class="dropdown" data-dropdown>
-          <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
-            <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
-            <span id="rewards-badge" class="badge" style="display:none">0</span>
-            <span>Offers</span>
-          </button>
-          <div id="rewards-panel" class="dropdown-panel" style="min-width:260px">
-            <div class="dropdown-head">
-              <div class="dropdown-head-title">Special Offers</div>
-              <div class="dropdown-muted">Redeem using your miles</div>
-            </div>
-            <div id="rewards-list" style="padding:6px">
-              <div class="dropdown-item" style="cursor:default;opacity:0.6">No offers available right now.</div>
-            </div>
-            <div style="padding:8px 10px;text-align:right">
-              <button id="rewards-close" class="hbtn" style="background:transparent;border:0;padding:8px 10px">Close</button>
-            </div>
-          </div>
-        </div>
-
-        <button class="hbtn" title="Cart" aria-label="Cart">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="9" cy="21" r="1"/>
-            <circle cx="20" cy="21" r="1"/>
-            <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>Cart</span>
-        </button>
-
-        <!-- Contact + Store icons after Cart -->
-        <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
-          <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
-          <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
-          <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
-          <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
-        </div>
-
-        <a href="#" id="toongaOpenNav" class="hbtn" title="Pay with Toonga" aria-label="Pay with Toonga" style="border-color: rgba(243,185,58,0.45); background: linear-gradient(135deg, rgba(243,185,58,0.15), rgba(30,25,20,0.6)); font-weight:700;">
-          <img class="icon" src="/image/logo.png" alt="Toonga" width="18" height="18" style="border-radius:4px">
-          <span>Pay with Toonga</span>
-        </a>
-
-        @guest
-          <a href="/login" class="hbtn" title="Sign In">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="12" cy="7" r="4" stroke-width="2"/>
-            </svg>
-            <span style="font-size:13px">Sign In</span>
-          </a>
-        @else
-          <div id="user-dropdown" class="dropdown" data-dropdown>
-            <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
-              <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
-              <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <div class="dropdown-panel" style="min-width:220px">
-              <div class="dropdown-head">
-                <div class="dropdown-head-title">Signed in</div>
-                <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
-              </div>
-              <div style="padding:6px">
-                <a class="dropdown-item" href="/account">My Account</a>
-                <form id="logout-form" method="POST" action="/logout">@csrf
-                  <button type="submit" class="dropdown-item">Logout</button>
-                </form>
-              </div>
-            </div>
-          </div>
-        @endguest
-      </nav>
-    </div>
-  </header>
+  @include('partials.site-header')
 
   <main>
     <section class="hero" role="region" aria-label="Hero">
@@ -1927,4 +1814,4 @@
   </script>
 </body>
 </html>
->>>>>>> theirs
+

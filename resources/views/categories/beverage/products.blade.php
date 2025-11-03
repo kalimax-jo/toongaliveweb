@@ -22,7 +22,7 @@
 <header id="site-header" class="site-header">
   <div class="container header-inner">
     <!-- Logo -->
-    <a href="/categories/beverage" class="logo-wrap" title="Toonga — Save While Spending">
+    <a href="/" class="logo-wrap" title="Toonga - Save While Spending">
       <div class="logo-badge" style="transition:transform .18s var(--ease)">
         <img src="/image/logo.png" alt="Toonga logo" width="20" height="20" style="display:block;width:20px;height:20px;border-radius:5px;object-fit:cover">
         <span class="logo-dot" aria-hidden="true"></span>
@@ -33,15 +33,15 @@
       </div>
     </a>
 
-    <div style="flex:1;min-width:6px"></div>
+    <div class="spacer"></div>
 
     <!-- Right actions (always visible) -->
-    <div class="header-actions">
+    <nav class="header-actions">
       <!-- Category dropdown -->
       <div id="cat-dropdown" class="dropdown" data-dropdown>
         <button id="cat-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false">
-          <span id="cat-label" style="max-width:120px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Beverage</span>
-          <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="cat-label" style="max-width:120px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $category->name ?? 'Browse' }}</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="dropdown-panel" role="menu">
           <div class="dropdown-head">
@@ -52,60 +52,75 @@
         </div>
       </div>
 
-      <!-- Search (icon button) -->
-      <button class="hbtn" title="Search" aria-label="Search">
-        <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7" stroke-width="2"/><path d="M21 21l-3.5-3.5" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-
-      <!-- Offers bell -->
+      <!-- Offers -->
       <div id="rewards-dropdown" class="dropdown" data-dropdown>
         <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
-          <div style="position:relative">
-            <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span id="rewards-badge" class="dot-badge" style="display:none">0</span>
-          </div>
+          <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
+          <span id="rewards-badge" class="badge" style="display:none">0</span>
+          <span>Offers</span>
         </button>
-        <div class="dropdown-panel" role="menu" style="width:240px">
+        <div id="rewards-panel" class="dropdown-panel" style="min-width:260px">
           <div class="dropdown-head">
-            <div style="font-weight:600">Special Offers</div>
+            <div class="dropdown-head-title">Special Offers</div>
             <div class="dropdown-muted">Redeem using your miles</div>
           </div>
-          <div id="rewards-list">
-            <div class="dropdown-item" style="cursor:default">No offers available right now.</div>
+          <div id="rewards-list" style="padding:6px">
+            <div class="dropdown-item" style="cursor:default;opacity:0.6">No offers available right now.</div>
           </div>
-          <div style="padding:8px 10px;text-align:right"><button id="rewards-close" class="dropdown-item" style="display:inline-block;width:auto">Close</button></div>
+          <div style="padding:8px 10px;text-align:right">
+            <button id="rewards-close" class="hbtn" style="background:transparent;border:0;padding:8px 10px">Close</button>
+          </div>
         </div>
       </div>
 
       <!-- Cart (visible on all screens) -->
       <a href="{{ route('cart.index', [], false) ?: '/cart' }}" class="hbtn cart-btn" title="Cart" aria-label="Cart">
-        <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
           <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
+        <span>Cart</span>
         @if((int)$cartCount > 0)
           <span class="cart-badge" aria-label="Cart items" title="{{ $cartCount }}">
             {{ (int)$cartCount > 99 ? '99+' : (int)$cartCount }}
           </span>
         @endif
-        <span class="sr-only">Cart</span>
+
       </a>
+
+      <!-- Contact + Stores -->
+      <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
+        <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
+        <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
+        <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
+        <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
+      </div>
 
       <!-- Auth -->
       @guest
-      <a href="/login" class="hbtn" title="Sign In">
-        <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg>
-        <span style="font-size:12px">Sign In</span>
-      </a>
+        <a href="/login" class="hbtn" title="Sign In"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg><span>Sign In</span></a>
       @else
-      <a href="{{ route('logout') }}" class="hbtn" title="Sign Out"
-         onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-        <svg class="hbtn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span style="font-size:12px">Sign Out</span>
-      </a>
-      <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">@csrf</form>
+        <div id="user-dropdown" class="dropdown" data-dropdown>
+          <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
+            <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="dropdown-panel" style="min-width:220px">
+            <div class="dropdown-head">
+              <div class="dropdown-head-title">Signed in</div>
+              <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
+            </div>
+            <div style="padding:6px">
+              <a class="dropdown-item" href="/account">My Account</a>
+              <form id="logout-form" method="POST" action="/logout">@csrf
+                <button type="submit" class="dropdown-item">Logout</button>
+              </form>
+            </div>
+          </div>
+        </div>
       @endguest
-    </div>
+    </nav>
   </div>
 </header>
 
@@ -417,12 +432,15 @@
 @endsection
 
 @push('styles')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" />
 <style>
     :root{
         --primary:#bd8624;
         --primary-contrast:#0a0a0a;
         --bg:#000000; --bg-deep:#030305;
         --accent:#bd8624; --accent-strong:#d39a2c;
+        --accent-glow: rgba(189,134,36,0.3);
         --muted:#8b93a0; --muted-2:#aeb6bd;
         --focus-color: rgba(189,134,36,0.14);
         --shadow-soft: 0 8px 26px rgba(0,0,0,0.6);
@@ -432,57 +450,51 @@
         --container-w: 1100px; --trans: 160ms var(--ease);
     }
 
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
     .site-header, .site-header *{ font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
     .container{max-width:var(--container-w);margin:0 auto;padding:0 12px}
 
     /* Header sizing and layering */
-    .site-header{
-      position:fixed;top:0;left:0;right:0;z-index:1000;width:100%;
-      transition:background .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease), transform .15s var(--ease);
-      background: linear-gradient(180deg, rgba(6,6,6,0.6), rgba(6,6,6,0.45));
-      border-bottom:1px solid rgba(255,255,255,0.02);
-      backdrop-filter: blur(8px) saturate(110%);
+    header.site-header{
+      position:fixed;top:0;left:0;right:0;z-index:1000;width:100%;height:var(--header-h);
+      transition:all .35s var(--ease);
+      background: linear-gradient(135deg, rgba(10,10,10,0.85) 0%, rgba(20,15,10,0.9) 50%, rgba(15,10,5,0.85) 100%);
+      border-bottom:2px solid transparent;
+      backdrop-filter: blur(20px) saturate(120%);
+      -webkit-backdrop-filter: blur(20px) saturate(120%);
+      overflow:visible;
     }
-    .site-header.scrolled{
-      background: linear-gradient(180deg, rgba(6,6,6,0.85), rgba(3,3,3,0.88));
-      box-shadow: var(--shadow-strong);
-    }
-    .header-inner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;height:var(--header-h)}
+    header.site-header::before{content:'';position:absolute;bottom:-2px;left:-100%;width:300%;height:2px;background:linear-gradient(90deg,transparent 0%,var(--accent) 25%,var(--accent-strong) 50%,var(--accent) 75%,transparent 100%);animation:borderFlow 8s linear infinite;opacity:.6;z-index:1}
+    @keyframes borderFlow{0%{left:-100%}100%{left:100%}}
+    header.site-header::after{content:'';position:absolute;top:50%;left:20%;width:150px;height:150px;background:radial-gradient(circle,var(--accent-glow) 0%,transparent 70%);border-radius:50%;animation:orbFloat 15s ease-in-out infinite;pointer-events:none;filter:blur(40px);opacity:.3;transform:translateY(-50%);z-index:0}
+    @keyframes orbFloat{0%,100%{transform:translate(0,-50%) scale(1)}33%{transform:translate(30px,calc(-50% + 10px)) scale(1.1)}66%{transform:translate(-20px,calc(-50% - 5px)) scale(.9)}}
+    header.site-header.scrolled{background: linear-gradient(135deg, rgba(5,5,5,0.98) 0%, rgba(15,10,8,0.98) 50%, rgba(10,8,5,0.98) 100%);box-shadow: 0 10px 40px rgba(243,185,58,0.1), 0 20px 60px rgba(0,0,0,0.9);border-bottom-color: rgba(243,185,58,0.2)}
+    .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;height:var(--header-h);position:relative;z-index:2}
     @media(min-width:640px){ .header-inner{height:var(--header-h-lg)} }
 
-    .header-actions{display:flex;align-items:center;gap:8px}
+    .spacer{flex:1;min-width:8px}
+    .header-actions{display:flex;align-items:center;gap:8px;position:relative;z-index:2}
 
-    .logo-wrap{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px}
-    .logo-badge{
-      position:relative;padding:4px;border-radius:8px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      border: 1px solid rgba(255,255,255,0.04);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
-      display:flex;align-items:center;justify-content:center;width:32px;height:32px;
-    }
-    .logo-badge img{display:block;width:20px;height:20px;border-radius:5px;object-fit:cover;filter:brightness(.97)}
-    .logo-dot{position:absolute;top:-3px;right:-3px;width:7px;height:7px;background:#10b981;border-radius:999px;box-shadow:0 2px 6px rgba(16,185,129,0.18);animation:dotPulse 2000ms infinite;}
-    @keyframes dotPulse{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+    .logo-wrap{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;transition:transform .35s var(--ease), filter .35s var(--ease);position:relative;z-index:2}
+    .logo-wrap::before{content:'';position:absolute;inset:-4px;background:radial-gradient(circle at center,var(--accent-glow),transparent);border-radius:14px;opacity:0;transition:opacity .35s var(--ease);z-index:-1;filter:blur(12px)}
+    .logo-wrap:hover{transform:translateY(-2px)}
+    .logo-wrap:hover::before{opacity:1}
+    .logo-badge{position:relative;padding:8px;border-radius:12px;background:linear-gradient(135deg, rgba(243,185,58,0.1), rgba(251,191,36,0.05));border:1px solid rgba(243,185,58,0.3);box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1);display:flex;align-items:center;justify-content:center;width:36px;height:36px;animation:logoGlow 3s ease-in-out infinite}
+    @keyframes logoGlow{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1)}50%{box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 30px rgba(243,185,58,0.3)}}
+    .logo-badge img{display:block;width:20px;height:20px;border-radius:6px;object-fit:cover;filter:brightness(1.1) drop-shadow(0 2px 4px rgba(0,0,0,0.5))}
+    .logo-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#10b981;border-radius:999px;box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);animation:dotPulse 2000ms infinite;z-index:10}
+    @keyframes dotPulse{0%{transform:scale(1); box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);}50%{transform:scale(1.2); box-shadow:0 0 0 3px rgba(0,0,0,0.8), 0 0 20px rgba(16,185,129,0.8);}100%{transform:scale(1); box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);}}
     .logo-text{display:none}
     @media(min-width:480px){ .logo-text{display:block} }
-    .logo-title{font-size:13px;font-weight:700;line-height:1;color:#eef4f6}
-    .logo-sub{font-size:10px;opacity:.85;line-height:1.1;color:var(--muted)}
+    .logo-title{font-size:15px;font-weight:800;line-height:1.2;background:linear-gradient(135deg,#fef3c7,var(--accent-strong),#fde68a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.5px;filter:drop-shadow(0 0 10px var(--accent-glow))}
+    .logo-sub{font-size:11px;opacity:.7;line-height:1.3;color:var(--muted-2);font-weight:500;letter-spacing:.3px}
 
-    .hbtn{
-      display:inline-flex;align-items:center;justify-content:center;gap:6px;
-      min-height:32px;height:32px;padding:0 10px;border-radius:10px;
-      border:1px solid rgba(255,255,255,0.04);
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-      color:#e6eef0;cursor:pointer;font-size:13px;
-      transition:transform .14s var(--ease), box-shadow .14s var(--ease), background .14s var(--ease);
-      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
-      position:relative; /* ensure badges position correctly */
-      z-index: 1;        /* ensure above any header background layers */
-    }
-    .hbtn:hover{ transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.45); background: rgba(255,255,255,0.04); }
-    .hbtn:active{ transform: translateY(0); }
-    .hbtn-icon{width:14px;height:14px;display:inline-block;flex:0 0 auto;opacity:.95}
+    .hbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;height:36px;padding:0 14px;border-radius:11px;border:1px solid rgba(243,185,58,0.15);background:linear-gradient(135deg, rgba(30,30,30,0.6), rgba(20,20,20,0.8));color:#e6eef0;cursor:pointer;transition:all .25s var(--ease);box-shadow:0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);-webkit-tap-highlight-color:transparent;font-weight:500;font-size:13px;position:relative;overflow:hidden;z-index:1}
+    .hbtn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent-glow),transparent);opacity:0;transition:opacity .25s var(--ease);border-radius:11px;z-index:0}
+    .hbtn>*{position:relative;z-index:1}
+    .hbtn:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.6), 0 0 30px rgba(243,185,58,0.2), inset 0 1px 0 rgba(255,255,255,0.1);background:linear-gradient(135deg, rgba(40,35,30,0.8), rgba(30,25,20,0.9));border-color:rgba(243,185,58,0.4)}
+    .hbtn:hover::before{opacity:.3}
+    .hbtn:active{transform:translateY(-1px)}
+    .hbtn .icon{width:18px;height:18px;display:inline-block;flex:0 0 auto;opacity:.95;filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3))}
 
     /* Cart badge: always on top, not clipped */
     .cart-btn{ position:relative; }
@@ -494,31 +506,16 @@
       box-shadow: 0 0 0 1px rgba(0,0,0,0.5), 0 6px 12px rgba(0,0,0,0.45);
     }
 
-    /* Small dot badge used by offers bell */
-    .dot-badge{
-      position:absolute; top:-6px; right:-6px; width:14px; height:14px; border-radius:50%;
-      background:#10b981; color:#0b0b0b; font-size:9px; display:flex; align-items:center; justify-content:center; font-weight:700;
-      z-index: 2; pointer-events:none; box-shadow: 0 6px 12px rgba(0,0,0,0.45);
-    }
-
     .dropdown{position:relative}
-    .dropdown-panel{
-      position:absolute;top:calc(100% + 6px);right:0;width:220px;border-radius:12px;overflow:hidden;
-      border:1px solid rgba(255,255,255,0.04);
-      backdrop-filter: blur(10px) saturate(110%);
-      background: linear-gradient(180deg, rgba(8,8,8,0.95), rgba(10,10,10,0.97));
-      box-shadow: 0 22px 52px rgba(0,0,0,0.6);
-      display:none;
-      transform-origin: top right;
-      transition: opacity .14s var(--ease), transform .14s var(--ease);
-      opacity:0; transform: translateY(-6px) scale(.995);
-      z-index: 1001; /* above header buttons */
-    }
+    .dropdown-panel{position:absolute;top:calc(100% + 10px);right:0;min-width:240px;border-radius:16px;overflow:hidden;border:1px solid rgba(243,185,58,0.2);backdrop-filter: blur(16px) saturate(120%);-webkit-backdrop-filter: blur(16px) saturate(120%);background: linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(243,185,58,0.1), inset 0 1px 0 rgba(255,255,255,0.05);display:none;transform-origin: top right;transition: opacity .2s var(--ease), transform .2s var(--ease);opacity:0;transform: translateY(-6px) scale(.98);z-index: 1001}
     .dropdown.open .dropdown-panel{ display:block; opacity:1; transform: translateY(0) scale(1); }
-    .dropdown-item{width:100%;display:block;text-align:left;padding:10px 12px;color:#e9eef0;background:transparent;border:none;cursor:pointer;font-size:13px}
-    .dropdown-item:hover{ background: rgba(255,255,255,0.02); transform: translateX(4px); }
-    .dropdown-head{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03); color:#eef4f6}
-    .dropdown-muted{color:var(--muted);font-size:12px;margin-top:4px}
+    .dropdown-list{max-height:400px;overflow-y:auto}
+    .dropdown-item{width:100%;display:block;text-align:left;padding:12px 16px;color:#e9eef0;background:transparent;border:none;cursor:pointer;font-size:14px;transition:all .2s var(--ease);position:relative}
+    .dropdown-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),var(--accent-strong));opacity:0;transition:opacity .2s var(--ease)}
+    .dropdown-item:hover{ background: rgba(243,185,58,0.08); transform: translateX(4px); color: var(--accent-strong) }
+    .dropdown-item:hover::before{opacity:1}
+    .dropdown-head{padding:14px 16px;border-bottom:1px solid rgba(243,185,58,0.15); color:#eef4f6; background: linear-gradient(180deg, rgba(243,185,58,0.05), transparent)}
+    .dropdown-muted{color:var(--muted);font-size:13px;margin-top:4px}
 
     /* Force-hide any legacy/first header that may come from layouts.app */
     header:not(#site-header){ display:none !important; }
@@ -610,6 +607,16 @@
         transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 200ms; }
 
     .filter { filter: drop-shadow(0 25px 25px rgba(0,0,0,0.4)); }
+
+    .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#000;font-size:11px;font-weight:700;line-height:1}
+
+    /* small icon buttons for contact links */
+    .hbtn.small{ padding:6px 8px; border-radius:10px; min-height:32px }
+    .header-cta .hbtn i{ font-size:14px }
+    /* Hide header Pay button if present */
+    #toongaOpenNav{ display:none !important }
+    /* Hide Search button to mirror homepage */
+    .header-actions .hbtn[title="Search"], .header-actions .hbtn[aria-label="Search"]{ display:none !important }
 </style>
 @endpush
 
@@ -618,9 +625,7 @@
   // Header interactions (dropdowns, scroll state, categories)
   (function(){
     const SCROLL_THRESHOLD = 10;
-    let scrolled = false;
-    let selectedCategory = 'beverage';
-
+    const dropdowns = document.querySelectorAll('[data-dropdown]');
     const elHeader = document.getElementById('site-header');
     const elCatDropdown = document.getElementById('cat-dropdown');
     const elCatToggle = document.getElementById('cat-toggle');
@@ -629,109 +634,87 @@
     const elRewardsBadge = document.getElementById('rewards-badge');
     const elRewardsClose = document.getElementById('rewards-close');
     const elCatItems = document.getElementById('cat-items');
+    const elUserDropdown = document.getElementById('user-dropdown');
+    const elUserToggle = document.getElementById('user-toggle');
+    const logoLink = document.querySelector('a.logo-wrap');
+    if (logoLink) { logoLink.setAttribute('href','/'); logoLink.setAttribute('title','Toonga - Save While Spending'); }
 
-    function isNight(cat){
-      if(!cat) return false;
-      return cat === 'nightlife' || cat === 'night-life' || (typeof cat === 'string' && cat.toLowerCase().includes('night'));
-    }
-
-    function setHeaderBackground(){
-      let bg;
-      if(isNight(selectedCategory)){
-        bg = 'linear-gradient(90deg, #3b003f, #030306 55%, #5a003f)';
-      } else if(selectedCategory === 'beverage'){
-        bg = 'rgba(3,3,3,0.95)';
-      } else {
-        bg = scrolled ? 'rgba(2,2,2,0.98)' : 'rgba(6,6,6,0.6)';
-      }
-      if(elHeader){
-        elHeader.style.background = bg;
-        elHeader.classList.toggle('scrolled', scrolled && !isNight(selectedCategory));
-      }
-    }
-
-    function toggleDropdown(dropEl, state){
-      if(!dropEl) return;
-      const open = (typeof state === 'boolean') ? state : !dropEl.classList.contains('open');
-      dropEl.classList.toggle('open', open);
-      const btn = dropEl.querySelector('button[aria-haspopup]');
+    function openDropdown(el, open){
+      if(!el) return;
+      dropdowns.forEach(d => { if(d !== el) d.classList.remove('open'); });
+      el.classList.toggle('open', open);
+      const btn = el.querySelector('button[aria-haspopup]');
+      const panel = el.querySelector('.dropdown-panel');
       if(btn) btn.setAttribute('aria-expanded', String(open));
+      if(panel) panel.setAttribute('aria-hidden', String(!open));
     }
 
     document.addEventListener('click', (e)=>{
       const t = e.target;
       if(!(t instanceof Element)) return;
-      const inDrop = t.closest('[data-dropdown]');
-      if(!inDrop){
-        toggleDropdown(elCatDropdown, false);
-        toggleDropdown(elRewardsDropdown, false);
-      }
+      const wrap = t.closest('[data-dropdown]');
+      dropdowns.forEach(d => { if(d !== wrap) d.classList.remove('open'); });
+    });
+
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape'){ dropdowns.forEach(d => d.classList.remove('open')); }
     });
 
     elCatToggle?.addEventListener('click', (e)=>{
       e.stopPropagation();
-      toggleDropdown(elCatDropdown);
+      const willOpen = !elCatDropdown?.classList.contains('open');
+      openDropdown(elCatDropdown, willOpen);
     });
+
     elRewardsToggle?.addEventListener('click', (e)=>{
       e.stopPropagation();
-      toggleDropdown(elRewardsDropdown);
+      const willOpen = !elRewardsDropdown?.classList.contains('open');
+      openDropdown(elRewardsDropdown, willOpen);
     });
+
     elRewardsClose?.addEventListener('click', ()=>{
-      toggleDropdown(elRewardsDropdown, false);
+      openDropdown(elRewardsDropdown, false);
+    });
+
+    elUserToggle?.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const willOpen = !elUserDropdown?.classList.contains('open');
+      openDropdown(elUserDropdown, willOpen);
     });
 
     async function loadCategories(){
       try{
         const res = await fetch('/api/categories', { headers: { 'Accept':'application/json' }});
         const data = await res.json();
-        if(!Array.isArray(data)) return;
-        const cats = data
-          .filter(c => c && (typeof c.is_active === 'undefined' || c.is_active))
-          .sort((a,b)=>{
-            if(typeof a.sort_order === 'number' && typeof b.sort_order === 'number') return a.sort_order - b.sort_order;
-            return String(a.name||'').localeCompare(String(b.name||''));
+        const cats = Array.isArray(data) ? data : (data?.data || []);
+        if(!elCatItems) return;
+        elCatItems.innerHTML = '';
+        cats.filter(c => c && (typeof c.is_active === 'undefined' || c.is_active)).forEach(c => {
+          const slug = (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'));
+          const a = document.createElement('a');
+          a.className = 'dropdown-item';
+          a.href = slug === 'nightlife' ? '/reels' : ('/categories/' + slug);
+          a.setAttribute('data-cat', slug);
+          a.textContent = c.name || slug;
+          a.addEventListener('click', ()=>{
+            const label = document.getElementById('cat-label');
+            if(label) label.textContent = c.name || slug;
+            openDropdown(elCatDropdown, false);
           });
-        if(elCatItems){
-          elCatItems.innerHTML = '';
-          cats.forEach(c => {
-            const slug = (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'));
-            const a = document.createElement('a');
-            a.className = 'dropdown-item';
-            a.href = '/categories/' + slug;
-            a.setAttribute('data-cat', slug);
-            a.textContent = c.name || slug;
-            elCatItems.appendChild(a);
-          });
-          elCatItems.querySelectorAll('[data-cat]').forEach(el=>{
-            el.addEventListener('click', (ev)=>{
-              const slug = ev.currentTarget.getAttribute('data-cat');
-              if(slug){ selectedCategory = slug; setHeaderBackground(); }
-            });
-          });
+          elCatItems.appendChild(a);
+        });
+        const label = document.getElementById('cat-label');
+        if(label && !label.textContent.trim() && cats.length){
+          label.textContent = cats[0]?.name || label.textContent;
         }
-        const first = cats[0];
-        const hasBev = cats.find(c => (c.slug||'') === 'beverage');
-        if(hasBev) { selectedCategory = 'beverage'; } else if(first && first.slug) { selectedCategory = first.slug; }
-        setHeaderBackground();
-        const logo = document.querySelector('a.logo-wrap');
-        if(logo && first && first.slug){ logo.setAttribute('href', '/categories/' + (hasBev ? 'beverage' : first.slug)); }
       } catch(e){
         console.warn('Failed to load categories', e);
       }
     }
 
-    let scrollTimer;
-    function onScroll(){
-      clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(()=>{
-        const next = window.scrollY > SCROLL_THRESHOLD;
-        if(next !== scrolled){ scrolled = next; setHeaderBackground(); }
-      }, 10);
-    }
-    window.addEventListener('scroll', onScroll, { passive:true });
+    loadCategories();
 
-    // Demo rewards count
-    function setRewardsCount(n){
+    const setRewardsCount = (n)=>{
       if(!elRewardsBadge) return;
       if(n > 0){
         elRewardsBadge.style.display = 'flex';
@@ -739,11 +722,15 @@
       } else {
         elRewardsBadge.style.display = 'none';
       }
-    }
-
+    };
     setRewardsCount(0);
-    setHeaderBackground();
-    loadCategories();
+
+    const syncScrollState = ()=>{
+      const next = window.scrollY > SCROLL_THRESHOLD;
+      elHeader?.classList.toggle('scrolled', next);
+    };
+    window.addEventListener('scroll', syncScrollState, { passive:true });
+    syncScrollState();
   })();
 
   // Existing page JS
@@ -790,3 +777,5 @@
   });
 </script>
 @endpush
+
+
