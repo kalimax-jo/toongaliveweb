@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use App\Models\Setting;
 use App\Models\Category;
+use App\Models\Subcategory;
 use App\Models\ProductAttributeValue;
 
 class Product extends Model
@@ -102,6 +103,11 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function subcategory(): BelongsTo
+    {
+        return $this->belongsTo(Subcategory::class);
     }
 
     public function currency(): BelongsTo

@@ -309,6 +309,25 @@
                   </p>
                 </div>
 
+                <div v-if="selectedProduct.subcategory || selectedProduct.subcategory_name" class="mt-2">
+                  <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">Subcategory</p>
+                  <p class="text-sm text-gray-800">{{ selectedProduct.subcategory?.name || selectedProduct.subcategory_name }}</p>
+                </div>
+
+                <div v-if="selectedProduct.attribute_summary && selectedProduct.attribute_summary.length" class="mt-2 space-y-1">
+                  <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">Attributes</p>
+                  <dl class="space-y-1 text-sm text-gray-700">
+                    <div
+                      v-for="attr in selectedProduct.attribute_summary"
+                      :key="attr.id || attr.name"
+                      class="flex flex-wrap gap-2"
+                    >
+                      <dt class="font-semibold text-gray-800">{{ attr.name }}:</dt>
+                      <dd class="flex-1 text-gray-700">{{ attr.value }}</dd>
+                    </div>
+                  </dl>
+                </div>
+
                 <div v-if="selectedProduct.tags && selectedProduct.tags.length">
                   <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">Tags</p>
                   <div class="flex flex-wrap gap-2">
@@ -782,11 +801,75 @@ export default {
 
         const normalizedImages = Array.isArray(data.images) ? data.images : []
 
+        const attributeSummary = Array.isArray(data.attribute_summary)
+          ? data.attribute_summary
+              .map(entry => ({
+                id: entry.id,
+                name: entry.name,
+                value: Array.isArray(entry.value) ? entry.value.join(', ') : (entry.value || '')
+              }))
+              .filter(entry => entry.value && entry.value.trim() !== '')
+          : (() => {
+              const summary = []
+              const attributeAccumulator = new Map()
+              const rawAttributes = Array.isArray(data.product_attribute_values) ? data.product_attribute_values : []
+
+              const addValue = (entry, value) => {
+                if (value === null || value === undefined) return
+                const str = String(value).trim()
+                if (!str || entry.values.includes(str)) return
+                entry.values.push(str)
+              }
+
+              rawAttributes.forEach(item => {
+                const attrId = item.attribute_id
+                const attrName = (item.attribute && item.attribute.name) ? item.attribute.name : `Attribute ${attrId}`
+                const existing = attributeAccumulator.get(attrId) || { id: attrId, name: attrName, values: [] }
+                attributeAccumulator.set(attrId, existing)
+
+                if (item.option && (item.option.label || item.option.value)) {
+                  addValue(existing, item.option.label || item.option.value)
+                } else if (item.value_json !== null && item.value_json !== undefined) {
+                  let parsed = item.value_json
+                  if (typeof parsed === 'string') {
+                    try {
+                      parsed = JSON.parse(parsed)
+                    } catch (e) {
+                      parsed = item.value_json
+                    }
+                  }
+                  if (Array.isArray(parsed)) {
+                    parsed.forEach(val => addValue(existing, val))
+                  } else if (parsed && typeof parsed === 'object') {
+                    addValue(existing, JSON.stringify(parsed))
+                  } else {
+                    addValue(existing, parsed)
+                  }
+                } else if (item.value !== null && item.value !== undefined) {
+                  addValue(existing, item.value)
+                }
+              })
+
+              attributeAccumulator.forEach(entry => {
+                if (!entry.values.length) return
+                summary.push({
+                  id: entry.id,
+                  name: entry.name,
+                  value: entry.values.join(', ')
+                })
+              })
+
+              summary.sort((a, b) => a.name.localeCompare(b.name))
+              return summary
+            })()
+
         this.selectedProduct = {
           ...data,
           product_status: data.product_status || data.status || 'inactive',
+          subcategory_name: data.subcategory?.name || data.subcategory_name || null,
           tags: normalizedTags,
-          images: normalizedImages
+          images: normalizedImages,
+          attribute_summary: attributeSummary
         }
       } catch (error) {
         console.error('Failed to load product details', error)
@@ -858,3 +941,4 @@ export default {
   opacity: 0;
 }
 </style>
+

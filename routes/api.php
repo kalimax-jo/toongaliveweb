@@ -63,7 +63,8 @@ Route::prefix('public')->group(function () {
     Route::post('/reels/{id}/view', [\App\Http\Controllers\Api\PublicReelsController::class, 'view']);
     Route::get('/reels/{id}', [\App\Http\Controllers\Api\PublicReelsController::class, 'show']);
     Route::get('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'comments']);
-    Route::middleware('auth:sanctum')->group(function () {
+    // Allow session-authenticated web users (Sanctum cookie) to perform actions
+    Route::middleware(['web', 'auth:sanctum'])->group(function () {
         Route::post('/reels/{id}/like', [\App\Http\Controllers\Api\PublicReelsController::class, 'like']);
         Route::post('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'postComment']);
     });

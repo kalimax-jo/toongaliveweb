@@ -34,20 +34,6 @@
     </div>
 
     <form v-else @submit.prevent="updateProduct" class="bg-white rounded-lg shadow p-6">
-      <div class="flex items-center justify-between mb-6">
-        <h2 class="text-lg font-semibold">
-          <i class="fas fa-edit mr-2"></i> Edit Product: {{ product.name }}
-        </h2>
-        <div>
-          <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 mr-2">
-            <i class="fas fa-save mr-1"></i> Save Changes
-          </button>
-          <a href="/admin/products" class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300">
-            Cancel
-          </a>
-        </div>
-      </div>
-
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="md:col-span-2">
           <!-- Basic Information -->
@@ -137,48 +123,137 @@
                   <option v-for="s in subcategories" :key="s.id" :value="s.id">{{ s.name }}</option>
                 </select>
               </div>
-              <!-- Attribute and Option (cascading) -->
-              <div v-if="attributes && attributes.length" class="mt-4">
-                <label class="block text-sm font-medium text-gray-700 mb-1" for="attribute_id">
-                  Attribute
-                </label>
-                <select id="attribute_id" v-model="selectedAttributeId" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  <option value="">-- Select Attribute --</option>
-                  <option v-for="attr in attributes" :key="attr.id" :value="attr.id">{{ attr.name }}</option>
-                </select>
-
-                <div v-if="currentAttribute" class="mt-3">
-                  <label class="block text-sm font-medium text-gray-700 mb-1" for="attribute_option">
-                    Option
-                  </label>
-                  <!-- Single select (select/radio) -->
-                  <select v-if="['select','radio'].includes(currentAttribute.type)"
-                          id="attribute_option"
-                          v-model="selectedOption"
-                          class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="">-- Select Option --</option>
-                    <option v-for="o in (currentAttribute.options || [])" :key="o.value" :value="o.value">{{ o.label }}</option>
-                  </select>
-
-                  <!-- Multi-select (checkbox list) -->
-                  <div v-else-if="['multiselect','checkbox'].includes(currentAttribute.type)"
-                       id="attribute_option_multi"
-                       class="flex flex-col gap-2">
-                    <label v-for="o in (currentAttribute.options || [])" :key="o.value" class="inline-flex items-center gap-2">
-                      <input type="checkbox" class="h-4 w-4 text-blue-600" :value="o.value" v-model="selectedOptions" />
-                      <span class="text-sm">{{ o.label }}</span>
+              <!-- Attributes -->
+              <div v-if="attributes && attributes.length" class="md:col-span-2">
+                <div class="mt-6 space-y-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <h4 class="text-sm font-semibold text-gray-800">Attributes</h4>
+                <p class="text-xs text-gray-500">Toggle the attributes that apply to this product and adjust their values.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div
+                  v-for="attr in attributes"
+                  :key="attr.id"
+                  class="border border-gray-200 rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow duration-150 flex flex-col"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-semibold text-gray-900">{{ attr.name }}</span>
+                        <span class="text-xs uppercase tracking-wide text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                          {{ (attr.type || attr.input_type || '').toUpperCase() || 'TYPE' }}
+                        </span>
+                        <span
+                          v-if="attr.is_required"
+                          class="text-xs uppercase tracking-wide text-red-500 bg-red-50 px-2 py-0.5 rounded-full"
+                        >
+                          Required
+                        </span>
+                      </div>
+                      <p v-if="attr.subcategory_name" class="text-xs text-gray-500 mt-1">
+                        Linked to {{ attr.subcategory_name }}
+                      </p>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs text-gray-600">
+                      <input
+                        type="checkbox"
+                        class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                        :checked="isAttributeActive(attr)"
+                        :disabled="attr.is_required"
+                        @change="toggleAttribute(attr, $event.target.checked)"
+                      />
+                      <span>{{ attr.is_required ? 'Auto-included' : 'Include' }}</span>
                     </label>
                   </div>
 
-                  <!-- Free text -->
-                  <input v-else type="text" id="attribute_text_value" v-model="selectedTextValue" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter value" />
+                  <div
+                    class="mt-4 space-y-3"
+                    :class="{
+                      'pointer-events-none opacity-40': !isAttributeActive(attr) && !attr.is_required
+                    }"
+                  >
+                    <template v-if="isSingleChoice(attr) && attr.options && attr.options.length">
+                      <div class="flex flex-wrap gap-2">
+                        <label
+                          v-for="opt in attr.options"
+                          :key="getOptionValue(opt)"
+                          class="px-3 py-2 border rounded-lg cursor-pointer transition flex items-center gap-2 text-sm"
+                          :class="{
+                            'border-blue-500 bg-blue-50 text-blue-700': attributeValues[attr.id] === getOptionValue(opt),
+                            'border-gray-200 text-gray-700 bg-white hover:border-gray-300': attributeValues[attr.id] !== getOptionValue(opt)
+                          }"
+                        >
+                          <input
+                            type="radio"
+                            class="sr-only"
+                            :value="getOptionValue(opt)"
+                            v-model="attributeValues[attr.id]"
+                            :disabled="!isAttributeActive(attr)"
+                          />
+                          <span class="font-medium">{{ getOptionLabel(opt) }}</span>
+                          <i
+                            v-if="attributeValues[attr.id] === getOptionValue(opt)"
+                            class="fas fa-check text-xs text-blue-600"
+                          ></i>
+                        </label>
+                      </div>
+                    </template>
 
-                  <p class="text-xs text-gray-500 mt-1">
-                    {{ currentAttribute.type === 'text' ? 'Enter a value' : 'Choose from available options' }}
-                  </p>
+                    <template v-else-if="isMultiChoice(attr) && attr.options && attr.options.length">
+                      <div class="flex flex-wrap gap-2">
+                        <label
+                          v-for="opt in attr.options"
+                          :key="getOptionValue(opt)"
+                          class="px-3 py-2 border rounded-lg cursor-pointer transition flex items-center gap-2 text-sm"
+                          :class="{
+                            'border-blue-500 bg-blue-50 text-blue-700': isOptionSelected(attr.id, getOptionValue(opt)),
+                            'border-gray-200 text-gray-700 bg-white hover:border-gray-300': !isOptionSelected(attr.id, getOptionValue(opt))
+                          }"
+                        >
+                          <input
+                            type="checkbox"
+                            class="sr-only"
+                            :value="getOptionValue(opt)"
+                            v-model="attributeValues[attr.id]"
+                            :disabled="!isAttributeActive(attr)"
+                          />
+                          <span class="font-medium">{{ getOptionLabel(opt) }}</span>
+                          <i
+                            v-if="isOptionSelected(attr.id, getOptionValue(opt))"
+                            class="fas fa-check text-xs text-blue-600"
+                          ></i>
+                        </label>
+                      </div>
+                    </template>
+
+                    <template v-else-if="!isMultiChoice(attr) && !isSingleChoice(attr)">
+                      <input
+                        type="text"
+                        :placeholder="'Enter ' + attr.name"
+                        v-model="attributeValues[attr.id]"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        :disabled="!isAttributeActive(attr)"
+                      />
+                    </template>
+
+                    <p
+                      v-if="isAttributeActive(attr) && (!attr.options || !attr.options.length) && (isSingleChoice(attr) || isMultiChoice(attr))"
+                      class="text-xs text-gray-500"
+                    >
+                      No options configured yet for this attribute.
+                    </p>
+                    <p
+                      v-if="!isAttributeActive(attr) && !attr.is_required"
+                      class="text-xs text-gray-500"
+                    >
+                      Check "Include" to keep values for {{ attr.name }}.
+                    </p>
+                  </div>
                 </div>
               </div>
-              <div>
+                </div>
+              </div>
+              <div class="md:col-span-2 lg:col-span-1">
                 <label class="block text-sm font-medium text-gray-700 mb-1" for="vendor">
                   Vendor
                 </label>
@@ -285,11 +360,11 @@
                 required
               >
               <div v-if="errors.quantity" class="text-red-500 text-sm mt-1">{{ errors.quantity[0] }}</div>
-            </div>
           </div>
-          
-          <!-- Product Images -->
-          <div class="bg-gray-50 p-4 rounded-lg">
+        </div>
+        
+        <!-- Product Images -->
+        <div class="bg-gray-50 p-4 rounded-lg">
             <h3 class="text-md font-semibold mb-4">Product Images</h3>
             
             <div class="mb-4">
@@ -318,7 +393,7 @@
               </div>
               <div v-else class="bg-gray-100 p-8 flex flex-col items-center justify-center rounded border border-gray-200">
                 <i class="fas fa-image text-gray-400 text-3xl mb-2"></i>
-                <p class="text-gray-500">No images uploaded</p>
+                    <p class="text-gray-500">No images uploaded</p>
               </div>
             </div>
             
@@ -387,69 +462,55 @@
                 accept="image/*"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-              <p class="text-gray-500 text-sm mt-1">You can select multiple images. Max file size: 2MB each.</p>
-              <div v-if="errors.images" class="text-red-500 text-sm mt-1">{{ errors.images[0] }}</div>
-            </div>
+            <p class="text-gray-500 text-sm mt-1">You can select multiple images. Max file size: 2MB each.</p>
+            <div v-if="errors.images" class="text-red-500 text-sm mt-1">{{ errors.images[0] }}</div>
           </div>
         </div>
-        
-        <div class="md:col-span-1">
-          <!-- Product Options -->
-          <div class="bg-gray-50 p-4 rounded-lg mb-6">
-            <h3 class="text-md font-semibold mb-4">Product Options</h3>
 
-            <div class="mb-4">
-              <div class="flex items-center">
-                <input 
-                  type="checkbox" 
-                  id="featured" 
-                  v-model="productForm.featured"
-                  class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                >
-                <label class="ml-2 block text-sm text-gray-700" for="featured">
-                  Featured Product
-                </label>
-              </div>
-              <p class="text-gray-500 text-sm mt-1">
-                Featured products appear in special sections of the store.
-              </p>
-              <div v-if="errors.featured" class="text-red-500 text-sm mt-1">{{ errors.featured[0] }}</div>
+        <!-- Product Options -->
+        <div class="bg-gray-50 p-4 rounded-lg mb-6">
+          <h3 class="text-md font-semibold mb-4">Product Options</h3>
+
+          <div class="mb-4">
+            <div class="flex items-center">
+              <input 
+                type="checkbox" 
+                id="featured" 
+                v-model="productForm.featured"
+                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              >
+              <label class="ml-2 block text-sm text-gray-700" for="featured">
+                Featured Product
+              </label>
             </div>
-            
-            <div>
-              <h4 class="text-sm font-medium text-gray-700 mb-2">Product Info</h4>
-              <ul class="bg-white rounded border border-gray-200 divide-y divide-gray-200">
-                <li class="flex justify-between px-4 py-2 text-sm">
-                  <span class="text-gray-500">Created</span>
-                  <span>{{ formatDate(product.created_at) }}</span>
-                </li>
-                <li class="flex justify-between px-4 py-2 text-sm">
-                  <span class="text-gray-500">Last Updated</span>
-                  <span>{{ formatDate(product.updated_at) }}</span>
-                </li>
-                <li class="flex justify-between px-4 py-2 text-sm">
-                  <span class="text-gray-500">Product ID</span>
-                  <span>{{ product.id }}</span>
-                </li>
-              </ul>
-            </div>
+            <p class="text-gray-500 text-sm mt-1">
+              Featured products appear in special sections of the store.
+            </p>
+            <div v-if="errors.featured" class="text-red-500 text-sm mt-1">{{ errors.featured[0] }}</div>
           </div>
           
-          <div class="flex flex-col gap-2">
-            <button 
-              type="submit" 
-              class="w-full bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 flex justify-center items-center"
-            >
-              <i class="fas fa-save mr-2"></i> Save Changes
-            </button>
-            <a 
-              href="/admin/products" 
-              class="w-full bg-gray-200 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-300 flex justify-center items-center"
-            >
-              Cancel
-            </a>
+          <div>
+            <h4 class="text-sm font-medium text-gray-700 mb-2">Product Info</h4>
+            <ul class="bg-white rounded border border-gray-200 divide-y divide-gray-200">
+              <li class="flex justify-between px-4 py-2 text-sm">
+                <span class="text-gray-500">Created</span>
+                <span>{{ formatDate(product.created_at) }}</span>
+              </li>
+              <li class="flex justify-between px-4 py-2 text-sm">
+                <span class="text-gray-500">Last Updated</span>
+                <span>{{ formatDate(product.updated_at) }}</span>
+              </li>
+              <li class="flex justify-between px-4 py-2 text-sm">
+                <span class="text-gray-500">Product ID</span>
+                <span>{{ product.id }}</span>
+              </li>
+            </ul>
           </div>
         </div>
+      </div>
+      
+      <div class="md:col-span-1">
+      </div>
       </div>
     </form>
   </div>
@@ -484,15 +545,133 @@ export default {
     const subcategories = ref([]);
     const attributes = ref([]);
     const attributeValues = ref({});
-    // Cascading attribute → option controls
-    const selectedAttributeId = ref('');
-    const selectedOption = ref('');
-    const selectedOptions = ref([]);
-    const selectedTextValue = ref('');
-    const currentAttribute = computed(() => {
-      const id = Number(selectedAttributeId.value || 0);
-      return attributes.value.find(a => Number(a.id) === id) || null;
+    const activeAttributes = ref({});
+
+    const singleChoiceTypes = ['select', 'radio'];
+    const multiChoiceTypes = ['checkbox', 'multiselect'];
+
+    const isSingleChoice = (attr) => singleChoiceTypes.includes((attr?.type || '').toLowerCase());
+    const isMultiChoice = (attr) => multiChoiceTypes.includes((attr?.type || '').toLowerCase());
+
+    const getOptionValue = (opt) => {
+      if (opt === null || opt === undefined) return '';
+      if (typeof opt === 'string') return opt;
+      if (Array.isArray(opt)) return opt[1] ?? opt[0] ?? '';
+      if (typeof opt === 'object') {
+        return opt.value ?? opt.id ?? opt.label ?? '';
+      }
+      return String(opt);
+    };
+
+    const getOptionLabel = (opt) => {
+      if (opt === null || opt === undefined) return '';
+      if (typeof opt === 'string') return opt;
+      if (Array.isArray(opt)) return opt[0] ?? opt[1] ?? '';
+      if (typeof opt === 'object') {
+        return opt.label ?? opt.value ?? opt.id ?? '';
+      }
+      return String(opt);
+    };
+
+    const normalizeAttributeValue = (attr, value) => {
+      if (isMultiChoice(attr)) {
+        if (Array.isArray(value)) {
+          value = value.filter(v => v !== null && v !== undefined && v !== '');
+        } else if (value === null || value === undefined || value === '') {
+          value = [];
+        } else {
+          value = [value];
+        }
+      } else {
+        if (Array.isArray(value)) {
+          value = value.length ? value[0] : '';
+        }
+        if (value === null || value === undefined) {
+          value = '';
+        }
+      }
+      return value;
+    };
+
+    const syncAttributeValueShape = (list, existing = {}) => {
+      const next = {};
+      const prevActive = activeAttributes.value || {};
+      const nextActive = {};
+      list.forEach((attr) => {
+        const key = String(attr.id);
+        let value = normalizeAttributeValue(attr, existing[key] ?? existing[attr.id]);
+        const hasExistingSelection = Array.isArray(value)
+          ? value.length > 0
+          : value !== '' && value !== null && value !== undefined;
+        const shouldActivate = attr.is_required || prevActive[key] || hasExistingSelection;
+        nextActive[key] = !!shouldActivate;
+        if (!nextActive[key]) {
+          value = isMultiChoice(attr) ? [] : '';
+        }
+        next[key] = value;
+        next[attr.id] = value;
+      });
+      activeAttributes.value = nextActive;
+      return next;
+    };
+
+    const attributeLookup = computed(() => {
+      const map = new Map();
+      (attributes.value || []).forEach((attr) => {
+        map.set(String(attr.id), attr);
+      });
+      return map;
     });
+
+    const buildAttributePayload = () => {
+      const payload = {};
+      const source = attributeValues.value || {};
+      Object.entries(source).forEach(([key, raw]) => {
+        const attr = attributeLookup.value.get(String(key));
+        if (!attr) return;
+        const isActive = attr.is_required || !!activeAttributes.value[String(key)];
+        if (Array.isArray(raw)) {
+          const filtered = raw.filter(v => v !== null && v !== undefined && v !== '');
+          if (filtered.length) {
+            payload[key] = filtered;
+          } else if (!isActive) {
+            payload[key] = [];
+          }
+        } else if (raw !== null && raw !== undefined && raw !== '') {
+          payload[key] = raw;
+        } else if (!isActive) {
+          payload[key] = null;
+        }
+      });
+      return payload;
+    };
+    const isAttributeActive = (attr) => {
+      if (!attr) return false;
+      if (attr.is_required) return true;
+      return !!activeAttributes.value[String(attr.id)];
+    };
+
+    const toggleAttribute = (attr, checked) => {
+      if (!attr || attr.is_required) return;
+      const key = String(attr.id);
+      const nextActive = { ...activeAttributes.value, [key]: checked };
+      if (!checked) {
+        attributeValues.value[key] = isMultiChoice(attr) ? [] : '';
+      } else {
+        attributeValues.value[key] = normalizeAttributeValue(attr, attributeValues.value[key]);
+      }
+      attributeValues.value[attr.id] = attributeValues.value[key];
+      activeAttributes.value = nextActive;
+    };
+
+    const isOptionSelected = (attrId, optionValue) => {
+      const key = String(attrId);
+      const current = attributeValues.value[key];
+      if (Array.isArray(current)) {
+        return current.includes(optionValue);
+      }
+      return current === optionValue;
+    };
     const productForm = reactive({
       name: '',
       slug: '',
@@ -597,6 +776,7 @@ export default {
               })
               attributeValues.value = map
             }
+            attributeValues.value = syncAttributeValueShape(attributes.value, attributeValues.value)
           }
         }
 
@@ -674,14 +854,12 @@ export default {
         const params = {}
         if (subcategoryId) params.subcategory_id = subcategoryId
         else if (productForm.category_id) params.category_id = productForm.category_id
-        else { attributes.value = []; attributeValues.value = {}; return }
+        else { attributes.value = []; attributeValues.value = {}; activeAttributes.value = {}; return }
         const r = await axios.get('/api/admin/attributes', { params })
-        attributes.value = Array.isArray(r.data) ? r.data : (r.data.attributes || r.data.data || [])
-        // initialize attributeValues
-        const map = {}
-        attributes.value.forEach(a => { map[a.id] = a.type === 'multiselect' ? [] : '' })
-        attributeValues.value = map
-      } catch (e) { attributes.value = []; attributeValues.value = {}; console.error(e) }
+        const list = Array.isArray(r.data) ? r.data : (r.data.attributes || r.data.data || [])
+        attributes.value = list
+        attributeValues.value = syncAttributeValueShape(list, attributeValues.value)
+      } catch (e) { attributes.value = []; attributeValues.value = {}; activeAttributes.value = {}; console.error(e) }
     }
     
     const updateProduct = async () => {
@@ -733,11 +911,8 @@ export default {
         });
 
         // Append attribute values so backend can persist them into product_attribute_values
-        try {
-          formData.append('attribute_values', JSON.stringify(attributeValues.value));
-        } catch (e) {
-          console.warn('Failed to append attribute_values to formData', e);
-        }
+        const attributePayload = buildAttributePayload()
+        formData.append('attribute_values', JSON.stringify(attributePayload))
         
         // NOTE: do NOT set the Content-Type header manually when sending FormData.
         // Let the browser set the boundary automatically. Setting it here causes
@@ -884,12 +1059,16 @@ export default {
       }
     });
     
-    // When category changes, load subcategories and clear selected subcategory and attributes
+    // When category changes, load subcategories; only reset selections on user-initiated changes
     watch(() => productForm.category_id, async (newVal, oldVal) => {
+      if (newVal === oldVal) return
       await getSubcategories(newVal || null)
-      productForm.subcategory_id = ''
-      attributes.value = []
-      attributeValues.value = {}
+      if (oldVal && newVal !== oldVal) {
+        productForm.subcategory_id = ''
+        attributes.value = []
+        attributeValues.value = {}
+        activeAttributes.value = {}
+      }
     })
 
     // When subcategory changes, fetch attributes
@@ -897,34 +1076,6 @@ export default {
       await getAttributesForSubcategory(newVal || null)
     })
 
-    // When attribute selection changes, initialize local selection from attributeValues
-    watch(selectedAttributeId, (newId) => {
-      const attr = currentAttribute.value
-      if (!attr) { selectedOption.value = ''; selectedOptions.value = []; selectedTextValue.value=''; return }
-      const existing = attributeValues.value[newId]
-      if (['select','radio'].includes(attr.type)) {
-        selectedOption.value = existing ?? ''
-      } else if (['multiselect','checkbox'].includes(attr.type)) {
-        selectedOptions.value = Array.isArray(existing) ? existing : (existing ? [existing] : [])
-      } else {
-        selectedTextValue.value = typeof existing === 'string' ? existing : ''
-      }
-    })
-
-    // Push option changes back into attributeValues map
-    watch([currentAttribute, selectedOption], ([attr]) => {
-      if (!attr || !['select','radio'].includes(attr.type)) return
-      attributeValues.value[selectedAttributeId.value] = selectedOption.value || ''
-    })
-    watch([currentAttribute, selectedOptions], ([attr]) => {
-      if (!attr || !['multiselect','checkbox'].includes(attr.type)) return
-      attributeValues.value[selectedAttributeId.value] = selectedOptions.value || []
-    })
-    watch([currentAttribute, selectedTextValue], ([attr]) => {
-      if (!attr || attr.type !== 'text') return
-      attributeValues.value[selectedAttributeId.value] = selectedTextValue.value || ''
-    })
-    
     const estimatedMiles = computed(() => {
       // If API returned estimated_earned_miles on the product object, prefer that
       if (product.value && product.value.estimated_earned_miles) return product.value.estimated_earned_miles
@@ -949,17 +1100,17 @@ export default {
       errors,
       imageUrl,
       imageUrls,
-
-      // new bindings
       subcategories,
       attributes,
       attributeValues,
-      selectedAttributeId,
-      selectedOption,
-      selectedOptions,
-      selectedTextValue,
-      currentAttribute,
-
+      activeAttributes,
+      isSingleChoice,
+      isMultiChoice,
+      getOptionLabel,
+      getOptionValue,
+      isAttributeActive,
+      toggleAttribute,
+      isOptionSelected,
       updateProduct,
       deleteImage,
       handleImageUpload,
@@ -967,12 +1118,16 @@ export default {
       removeImageUrl,
       handleImageError,
       formatDate,
-      handlePageChange
-      ,estimatedMiles
+      handlePageChange,
+      estimatedMiles
     };
   }
 };
 </script>
+
+
+
+
 
 
 

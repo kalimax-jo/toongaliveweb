@@ -341,9 +341,12 @@ class AdminController extends Controller
                     'slug' => $a->slug,
                     // map new input_type to expected "type" used in frontend
                     'type' => $a->input_type,
+                    'category_id' => $a->category_id,
+                    'category_name' => $a->category?->name,
                     'unit' => null,
                     'is_filterable' => (bool) $a->is_filterable,
                     'is_required' => (bool) $a->is_required,
+                    'is_active' => (bool) $a->is_active,
                     'metadata' => null,
                     'subcategory_id' => $a->subcategory_id,
                     'subcategory_name' => $a->subcategory?->name ?? null,
@@ -380,19 +383,47 @@ class AdminController extends Controller
 
     public function storeAttribute(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'input_type' => 'required|string|in:text,select,checkbox,radio,range',
-            'category_id' => 'required|exists:categories,id',
+            'category_id' => 'nullable|exists:categories,id',
             'subcategory_id' => 'nullable|exists:subcategories,id',
         ]);
 
+        $categoryId = $validated['category_id'] ?? null;
+        if (!$categoryId && !empty($validated['subcategory_id'])) {
+            $categoryId = \App\Models\Subcategory::where('id', $validated['subcategory_id'])->value('category_id');
+        }
+
+        if (!$categoryId) {
+            return response()->json([
+                'message' => 'Unable to determine category for this attribute. Please select a category or choose a subcategory linked to a category.',
+            ], 422);
+        }
+
+        $slugBase = \Str::slug($validated['name']);
+        if ($slugBase === '') {
+            $slugBase = 'attribute-' . \Str::random(8);
+        }
+        $slug = $slugBase;
+        $counter = 2;
+
+        while (
+            \App\Models\CategoryAttribute::where('slug', $slug)
+                ->where('category_id', $categoryId)
+                ->where('subcategory_id', $validated['subcategory_id'] ?? null)
+                ->exists()
+        ) {
+            $slug = $slugBase . '-' . $counter;
+            $counter++;
+        }
+
         $attr = \App\Models\CategoryAttribute::create([
             'name' => $request->name,
-            'slug' => \Str::slug($request->name),
+            'slug' => $slug,
             'input_type' => $request->input_type,
-            'category_id' => $request->category_id,
-            'subcategory_id' => $request->subcategory_id,
+            'category_id' => $categoryId,
+            'subcategory_id' => $validated['subcategory_id'] ?? null,
             'options' => $request->has('options') ? $request->options : null,
             'is_filterable' => $request->boolean('is_filterable', true),
             'is_required' => $request->boolean('is_required', false),

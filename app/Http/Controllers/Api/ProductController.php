@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Vendor;
-use App\Models\Attribute;
 use App\Models\AttributeOption;
 use App\Models\ProductAttributeValue;
 use App\Models\CategoryAttribute;
@@ -197,11 +196,19 @@ class ProductController extends Controller
     {
         // Eager-load related data including attribute values so the admin edit
         // page can pre-populate attribute inputs.
-        $product = Product::with(['category', 'vendor', 'images', 'attributeValues.attribute', 'attributeValues.option'])->findOrFail($id);
+        $product = Product::with([
+            'category',
+            'subcategory',
+            'vendor',
+            'images',
+            'attributeValues.attribute',
+            'attributeValues.option'
+        ])->findOrFail($id);
 
         // Ensure the response explicitly includes canonical reward flags/values so
         // frontend edit form always receives them regardless of schema.
         $arr = $product->toArray();
+        $arr['subcategory_name'] = $product->subcategory ? $product->subcategory->name : null;
         $arr['can_have_miles'] = (bool) $product->can_have_miles;
         $arr['can_have_cashback'] = (bool) $product->can_have_cashback;
         $arr['cashback_percentage'] = $product->cashback_percentage;
@@ -303,13 +310,25 @@ class ProductController extends Controller
                     'attribute_option_id' => $v->attribute_option_id,
                     'value' => $v->value,
                     'value_json' => $v->value_json,
+                    'attribute' => $v->attribute ? $v->attribute->toArray() : null,
                     'option' => $v->option ? $v->option->toArray() : null,
                 ];
             })->toArray();
 
             $map = [];
+            $summaryAccumulator = [];
             foreach ($product->attributeValues as $v) {
                 $attrId = $v->attribute_id;
+                $attrName = optional($v->attribute)->name ?? "Attribute {$attrId}";
+                if (!isset($summaryAccumulator[$attrId])) {
+                    $summaryAccumulator[$attrId] = [
+                        'id' => $attrId,
+                        'name' => $attrName,
+                        'values' => [],
+                    ];
+                }
+                $summaryEntry = &$summaryAccumulator[$attrId];
+
                 // If option id present, prefer option id for select types
                 if ($v->attribute_option_id) {
                     // For multiselect, accumulate into array
@@ -326,6 +345,24 @@ class ProductController extends Controller
                 // If value_json present, use it (likely multiselect arbitrary values)
                 if (!empty($v->value_json)) {
                     $map[$attrId] = $v->value_json;
+                    $decoded = $v->value_json;
+                    if (is_string($decoded)) {
+                        $jsonDecoded = json_decode($decoded, true);
+                        $decoded = json_last_error() === JSON_ERROR_NONE ? $jsonDecoded : $decoded;
+                    }
+                    if (is_array($decoded)) {
+                        foreach ($decoded as $val) {
+                            $valStr = trim((string) $val);
+                            if ($valStr !== '' && !in_array($valStr, $summaryEntry['values'], true)) {
+                                $summaryEntry['values'][] = $valStr;
+                            }
+                        }
+                    } else {
+                        $valStr = trim((string) $decoded);
+                        if ($valStr !== '' && !in_array($valStr, $summaryEntry['values'], true)) {
+                            $summaryEntry['values'][] = $valStr;
+                        }
+                    }
                     continue;
                 }
 
@@ -340,15 +377,34 @@ class ProductController extends Controller
                 } else {
                     $map[$attrId] = $v->value;
                 }
+
+                $displayValue = $v->value;
+                if ($displayValue === null && $v->option && $v->option->label) {
+                    $displayValue = $v->option->label;
+                }
+                $displayValue = trim((string) $displayValue);
+                if ($displayValue !== '' && !in_array($displayValue, $summaryEntry['values'], true)) {
+                    $summaryEntry['values'][] = $displayValue;
+                }
             }
 
             $arr['product_attribute_values'] = $raw;
             $arr['attribute_values'] = $map;
+            $arr['attribute_summary'] = collect($summaryAccumulator)
+                ->map(function ($entry) {
+                    $entry['value'] = implode(', ', $entry['values']);
+                    unset($entry['values']);
+                    return $entry;
+                })
+                ->filter(fn ($entry) => $entry['value'] !== '')
+                ->values()
+                ->toArray();
         } catch (\Throwable $e) {
             // If anything goes wrong building maps, still return product with raw relations
             \Log::error('Failed to build attribute values map for product show', ['id' => $id, 'error' => $e->getMessage()]);
             $arr['product_attribute_values'] = $product->attributeValues->toArray();
             $arr['attribute_values'] = [];
+            $arr['attribute_summary'] = [];
         }
 
         return response()->json($arr);
@@ -443,7 +499,7 @@ class ProductController extends Controller
                     }
 
                     if ($firstAttrId) {
-                        $attr = Attribute::find($firstAttrId);
+                        $attr = CategoryAttribute::find($firstAttrId);
                         if ($attr && isset($attr->subcategory_id)) {
                             $product->subcategory_id = $attr->subcategory_id;
                             $product->save();
@@ -885,7 +941,7 @@ class ProductController extends Controller
             try {
                 reset($attributeValues);
                 $firstAttrId = key($attributeValues);
-                $attr = Attribute::find($firstAttrId);
+                $attr = CategoryAttribute::find($firstAttrId);
                 if ($attr && isset($attr->subcategory_id)) {
                     $product->subcategory_id = $attr->subcategory_id;
                     $product->save();

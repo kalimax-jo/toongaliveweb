@@ -1,0 +1,1 @@
+import{c as t,o as a,a as o}from"./vue.esm-bundler-De56WZdM.js";import{_ as s}from"./_plugin-vue_export-helper-DlAUqK2U.js";const n={name:"RentPage"},r={class:"rent-page"};function c(p,e,_,d,f,i){return a(),t("div",r,[...e[0]||(e[0]=[o("h1",null,"Car Rent",-1)])])}const u=s(n,[["render",c],["__scopeId","data-v-63359385"]]);export{u as default};

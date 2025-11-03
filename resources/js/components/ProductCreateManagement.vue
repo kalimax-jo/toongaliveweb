@@ -167,45 +167,135 @@
               </select>
             </div>
 
-            <!-- Attribute and Option (cascading) -->
-            <div v-if="attributes && attributes.length" class="mt-4">
-              <label class="block text-sm font-medium text-gray-700 mb-1" for="attribute_id">
-                Attribute
-              </label>
-              <select id="attribute_id" v-model="selectedAttributeId" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">-- Select Attribute --</option>
-                <option v-for="attr in attributes" :key="attr.id" :value="attr.id">{{ attr.name }}</option>
-              </select>
+            <!-- Attributes -->
+            <div v-if="attributes && attributes.length" class="mt-6 space-y-4">
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-semibold text-gray-800">Attributes</h4>
+                <p class="text-xs text-gray-500">Choose which attributes apply to this product and set their values.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div
+                  v-for="attr in attributes"
+                  :key="attr.id"
+                  class="border border-gray-200 rounded-xl bg-white p-4 shadow-sm hover:shadow-md transition-shadow duration-150"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-semibold text-gray-900">{{ attr.name }}</span>
+                        <span class="text-xs uppercase tracking-wide text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                          {{ (attr.type || attr.input_type || '').toUpperCase() || 'TYPE' }}
+                        </span>
+                        <span
+                          v-if="attr.is_required"
+                          class="text-xs uppercase tracking-wide text-red-500 bg-red-50 px-2 py-0.5 rounded-full"
+                        >
+                          Required
+                        </span>
+                      </div>
+                      <p v-if="attr.subcategory_name" class="text-xs text-gray-500 mt-1">
+                        Linked to {{ attr.subcategory_name }}
+                      </p>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs text-gray-600">
+                      <input
+                        type="checkbox"
+                        class="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                        :checked="isAttributeActive(attr)"
+                        :disabled="attr.is_required"
+                        @change="toggleAttribute(attr, $event.target.checked)"
+                      />
+                      <span>{{ attr.is_required ? 'Auto-included' : 'Include' }}</span>
+                    </label>
+                  </div>
 
-              <div v-if="currentAttribute" class="mt-3">
-                <label class="block text-sm font-medium text-gray-700 mb-1" for="attribute_option">
-                  Option
-                </label>
-                <!-- Single select (select/radio) -->
-                <select v-if="['select','radio'].includes(currentAttribute.type)"
-                        id="attribute_option"
-                        v-model="selectedOption"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
-                  <option value="">-- Select Option --</option>
-                  <option v-for="o in (currentAttribute.options || [])" :key="getOptionValue(o)" :value="getOptionValue(o)">{{ o.label || o.value || o }}</option>
-                </select>
+                  <div
+                    class="mt-4 space-y-3"
+                    :class="{
+                      'pointer-events-none opacity-40': !isAttributeActive(attr) && !attr.is_required
+                    }"
+                  >
+                    <template v-if="isSingleChoice(attr) && attr.options && attr.options.length">
+                      <div class="flex flex-wrap gap-2">
+                        <label
+                          v-for="opt in attr.options"
+                          :key="getOptionValue(opt)"
+                          class="px-3 py-2 border rounded-lg cursor-pointer transition flex items-center gap-2 text-sm"
+                          :class="{
+                            'border-blue-500 bg-blue-50 text-blue-700': attributeValues[attr.id] === getOptionValue(opt),
+                            'border-gray-200 text-gray-700 bg-white hover:border-gray-300': attributeValues[attr.id] !== getOptionValue(opt)
+                          }"
+                        >
+                          <input
+                            type="radio"
+                            class="sr-only"
+                            :value="getOptionValue(opt)"
+                            v-model="attributeValues[attr.id]"
+                            :disabled="!isAttributeActive(attr)"
+                          />
+                          <span class="font-medium">{{ getOptionLabel(opt) }}</span>
+                          <i
+                            v-if="attributeValues[attr.id] === getOptionValue(opt)"
+                            class="fas fa-check text-xs text-blue-600"
+                          ></i>
+                        </label>
+                      </div>
+                    </template>
 
-                <!-- Multi-select (checkbox) -->
-                <div v-else-if="['multiselect','checkbox'].includes(currentAttribute.type)" class="flex flex-col gap-2">
-                  <label v-for="o in (currentAttribute.options || [])" :key="getOptionValue(o)" class="inline-flex items-center gap-2">
-                    <input type="checkbox" class="h-4 w-4 text-blue-600" :value="getOptionValue(o)" v-model="selectedOptions" />
-                    <span class="text-sm">{{ o.label || o.value || o }}</span>
-                  </label>
+                    <template v-else-if="isMultiChoice(attr) && attr.options && attr.options.length">
+                      <div class="flex flex-wrap gap-2">
+                        <label
+                          v-for="opt in attr.options"
+                          :key="getOptionValue(opt)"
+                          class="px-3 py-2 border rounded-lg cursor-pointer transition flex items-center gap-2 text-sm"
+                          :class="{
+                            'border-blue-500 bg-blue-50 text-blue-700': isOptionSelected(attr.id, getOptionValue(opt)),
+                            'border-gray-200 text-gray-700 bg-white hover:border-gray-300': !isOptionSelected(attr.id, getOptionValue(opt))
+                          }"
+                        >
+                          <input
+                            type="checkbox"
+                            class="sr-only"
+                            :value="getOptionValue(opt)"
+                            v-model="attributeValues[attr.id]"
+                            :disabled="!isAttributeActive(attr)"
+                          />
+                          <span class="font-medium">{{ getOptionLabel(opt) }}</span>
+                          <i
+                            v-if="isOptionSelected(attr.id, getOptionValue(opt))"
+                            class="fas fa-check text-xs text-blue-600"
+                          ></i>
+                        </label>
+                      </div>
+                    </template>
+
+                    <template v-else-if="!isMultiChoice(attr) && !isSingleChoice(attr)">
+                      <input
+                        type="text"
+                        :placeholder="'Enter ' + attr.name"
+                        v-model="attributeValues[attr.id]"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        :disabled="!isAttributeActive(attr)"
+                      />
+                    </template>
+
+                    <p
+                      v-if="isAttributeActive(attr) && (!attr.options || !attr.options.length) && (isSingleChoice(attr) || isMultiChoice(attr))"
+                      class="text-xs text-gray-500"
+                    >
+                      No options configured yet for this attribute.
+                    </p>
+                    <p
+                      v-if="!isAttributeActive(attr) && !attr.is_required"
+                      class="text-xs text-gray-500"
+                    >
+                      Check "Include" to add a value for {{ attr.name }}.
+                    </p>
+                  </div>
                 </div>
-
-                <!-- Free text -->
-                <input v-else type="text" id="attribute_text_value" v-model="selectedTextValue" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter value" />
-
-                <p class="text-xs text-gray-500 mt-1">
-                  {{ currentAttribute.type === 'text' ? 'Enter a value' : 'Choose from available options' }}
-                </p>
               </div>
             </div>
+
           </div>
           
           <!-- Pricing and Inventory -->
@@ -476,15 +566,131 @@ export default {
     const subcategories = ref([]);
     const attributes = ref([]);
     const attributeValues = ref({});
-    // Cascading attribute → option controls
-    const selectedAttributeId = ref('');
-    const selectedOption = ref('');
-    const selectedOptions = ref([]);
-    const selectedTextValue = ref('');
-    const currentAttribute = computed(() => {
-      const id = Number(selectedAttributeId.value || 0);
-      return attributes.value.find(a => Number(a.id) === id) || null;
+    const activeAttributes = ref({});
+
+    const singleChoiceTypes = ['select', 'radio'];
+    const multiChoiceTypes = ['checkbox', 'multiselect'];
+
+    const isSingleChoice = (attr) => singleChoiceTypes.includes((attr?.type || '').toLowerCase());
+    const isMultiChoice = (attr) => multiChoiceTypes.includes((attr?.type || '').toLowerCase());
+
+    const getOptionValue = (opt) => {
+      if (opt === null || opt === undefined) return '';
+      if (typeof opt === 'string') return opt;
+      if (Array.isArray(opt)) return opt[1] ?? opt[0] ?? '';
+      if (typeof opt === 'object') {
+        return opt.value ?? opt.id ?? opt.label ?? '';
+      }
+      return String(opt);
+    };
+
+    const getOptionLabel = (opt) => {
+      if (opt === null || opt === undefined) return '';
+      if (typeof opt === 'string') return opt;
+      if (Array.isArray(opt)) return opt[0] ?? opt[1] ?? '';
+      if (typeof opt === 'object') {
+        return opt.label ?? opt.value ?? opt.id ?? '';
+      }
+      return String(opt);
+    };
+
+    const normalizeAttributeValue = (attr, value) => {
+      if (isMultiChoice(attr)) {
+        if (Array.isArray(value)) {
+          value = value.filter(v => v !== null && v !== undefined && v !== '');
+        } else if (value === null || value === undefined || value === '') {
+          value = [];
+        } else {
+          value = [value];
+        }
+      } else {
+        if (Array.isArray(value)) {
+          value = value.length ? value[0] : '';
+        }
+        if (value === null || value === undefined) {
+          value = '';
+        }
+      }
+      return value;
+    };
+
+    const syncAttributeValueShape = (list, existing = {}) => {
+      const next = {};
+      const prevActive = activeAttributes.value || {};
+      const nextActive = {};
+      list.forEach((attr) => {
+        const key = String(attr.id);
+        let value = normalizeAttributeValue(attr, existing[key]);
+        const hasExistingSelection = Array.isArray(value)
+          ? value.length > 0
+          : value !== '' && value !== null && value !== undefined;
+        const shouldActivate = attr.is_required || prevActive[key] || hasExistingSelection;
+        nextActive[key] = !!shouldActivate;
+        if (!nextActive[key]) {
+          value = isMultiChoice(attr) ? [] : '';
+        }
+        next[key] = value;
+        next[attr.id] = value;
+      });
+      activeAttributes.value = nextActive;
+      return next;
+    };
+
+    const attributeLookup = computed(() => {
+      const map = new Map();
+      (attributes.value || []).forEach((attr) => {
+        map.set(String(attr.id), attr);
+      });
+      return map;
     });
+
+    const buildAttributePayload = () => {
+      const payload = {};
+      const source = attributeValues.value || {};
+      Object.entries(source).forEach(([key, raw]) => {
+        const attr = attributeLookup.value.get(String(key));
+        if (!attr) return;
+        const isActive = attr.is_required || !!activeAttributes.value[String(key)];
+        if (!isActive) return;
+        if (Array.isArray(raw)) {
+          const filtered = raw.filter(v => v !== null && v !== undefined && v !== '');
+          if (filtered.length) {
+            payload[key] = filtered;
+          }
+        } else if (raw !== null && raw !== undefined && raw !== '') {
+          payload[key] = raw;
+        }
+      });
+      return payload;
+    };
+
+    const isAttributeActive = (attr) => {
+      if (!attr) return false;
+      if (attr.is_required) return true;
+      return !!activeAttributes.value[String(attr.id)];
+    };
+
+    const toggleAttribute = (attr, checked) => {
+      if (!attr || attr.is_required) return;
+      const key = String(attr.id);
+      const nextActive = { ...activeAttributes.value, [key]: checked };
+      if (!checked) {
+        attributeValues.value[key] = isMultiChoice(attr) ? [] : '';
+      } else {
+        attributeValues.value[key] = normalizeAttributeValue(attr, attributeValues.value[key]);
+      }
+      attributeValues.value[attr.id] = attributeValues.value[key];
+      activeAttributes.value = nextActive;
+    };
+
+    const isOptionSelected = (attrId, optionValue) => {
+      const key = String(attrId);
+      const current = attributeValues.value[key];
+      if (Array.isArray(current)) {
+        return current.includes(optionValue);
+      }
+      return current === optionValue;
+    };
     const loading = ref(true);
     const errors = ref({});
     const imageUrl = ref('');
@@ -563,43 +769,15 @@ export default {
       const params = {}
       if (subcategoryId) params.subcategory_id = subcategoryId
       else if (productForm.category_id) params.category_id = productForm.category_id
-      else { attributes.value = []; attributeValues.value = {}; return }
+      else { attributes.value = []; attributeValues.value = {}; activeAttributes.value = {}; return }
       const url = (typeof props !== 'undefined' && props.vendorMode)
         ? '/api/vendor/attributes'
         : '/api/admin/attributes'
       const r = await axios.get(url, { params })
-      attributes.value = Array.isArray(r.data) ? r.data : (r.data.attributes || r.data.data || [])
-      // initialize attributeValues
-      const map = {}
-      attributes.value.forEach(a => { map[a.id] = (a.type === 'multiselect' || a.type === 'checkbox') ? [] : '' })
-      attributeValues.value = map
-      // reset current attribute selection when list changes
-      selectedAttributeId.value = ''
-      selectedOption.value = ''
-      selectedOptions.value = []
-      selectedTextValue.value = ''
-    } catch (e) { attributes.value = []; attributeValues.value = {}; console.error(e) }
-  }
-
-  // Helpers for options and multi-checkbox handling
-  const getOptionValue = (opt) => {
-    if (opt === null || opt === undefined) return opt
-    if (typeof opt === 'object') return opt.value ?? opt.id ?? opt.label ?? JSON.stringify(opt)
-    return opt
-  }
-  const getOptionKey = (opt, idx) => {
-    if (opt && typeof opt === 'object') return opt.id ?? opt.value ?? idx
-    return opt ?? idx
-  }
-
-  const toggleCheckbox = (attrId, val) => {
-    if (!attributeValues.value[attrId]) attributeValues.value[attrId] = []
-    const arr = attributeValues.value[attrId]
-    const idx = arr.indexOf(val)
-    if (idx === -1) arr.push(val)
-    else arr.splice(idx, 1)
-    // ensure reactivity
-    attributeValues.value = { ...attributeValues.value }
+      const list = Array.isArray(r.data) ? r.data : (r.data.attributes || r.data.data || [])
+      attributes.value = list
+      attributeValues.value = syncAttributeValueShape(list, attributeValues.value)
+    } catch (e) { attributes.value = []; attributeValues.value = {}; activeAttributes.value = {}; console.error(e) }
   }
 
   // Compute estimated miles using global conversion rate (RWF per mile)
@@ -726,8 +904,14 @@ export default {
             if (attributes.value && attributes.value.length) {
               for (const a of attributes.value) {
                 if (attributeValues.value && Object.prototype.hasOwnProperty.call(attributeValues.value, a.id)) {
-                  inferred = a
-                  break
+                  const selected = attributeValues.value[a.id]
+                  const hasSelection = Array.isArray(selected)
+                    ? selected.filter(v => v !== null && v !== undefined && v !== '').length > 0
+                    : (selected !== null && selected !== undefined && selected !== '')
+                  if (hasSelection) {
+                    inferred = a
+                    break
+                  }
                 }
               }
               // fallback to first attribute definition
@@ -775,8 +959,9 @@ export default {
         });
 
         // Append attribute values as JSON so backend can persist into product_attribute_values
-        if (attributeValues.value && Object.keys(attributeValues.value).length) {
-          formData.append('attribute_values', JSON.stringify(attributeValues.value))
+        const attributePayload = buildAttributePayload()
+        if (Object.keys(attributePayload).length) {
+          formData.append('attribute_values', JSON.stringify(attributePayload))
         }
         
         const postUrl = (typeof props !== 'undefined' && props.vendorMode) ? '/api/vendor/products' : '/api/admin/products'
@@ -858,6 +1043,7 @@ export default {
       productForm.subcategory_id = ''
       attributes.value = []
       attributeValues.value = {}
+      activeAttributes.value = {}
       // maintain vendors logic: if we filter vendors by category elsewhere, keep as-is; do not auto-clear vendor
     })
 
@@ -867,6 +1053,7 @@ export default {
       productForm.subcategory_id = ''
       attributes.value = []
       attributeValues.value = {}
+      activeAttributes.value = {}
       // If vendors aren't preloaded with categories, ensure categories are available
       // We already load categories on mount; filteredCategories will show vendor categories when present
     })
@@ -887,34 +1074,6 @@ export default {
       } catch (e) { /* ignore */ }
 
       await getAttributesForSubcategory(newVal || null)
-    })
-
-    // When attribute selection changes, initialize local selection from attributeValues
-    watch(selectedAttributeId, (newId) => {
-      const attr = currentAttribute.value
-      if (!attr) { selectedOption.value = ''; selectedOptions.value = []; selectedTextValue.value=''; return }
-      const existing = attributeValues.value[newId]
-      if (['select','radio'].includes(attr.type)) {
-        selectedOption.value = existing ?? ''
-      } else if (['multiselect','checkbox'].includes(attr.type)) {
-        selectedOptions.value = Array.isArray(existing) ? existing : (existing ? [existing] : [])
-      } else {
-        selectedTextValue.value = typeof existing === 'string' ? existing : ''
-      }
-    })
-
-    // Push option changes back into attributeValues map
-    watch([currentAttribute, selectedOption], ([attr]) => {
-      if (!attr || !['select','radio'].includes(attr.type)) return
-      attributeValues.value[selectedAttributeId.value] = selectedOption.value || ''
-    })
-    watch([currentAttribute, selectedOptions], ([attr]) => {
-      if (!attr || !['multiselect','checkbox'].includes(attr.type)) return
-      attributeValues.value[selectedAttributeId.value] = selectedOptions.value || []
-    })
-    watch([currentAttribute, selectedTextValue], ([attr]) => {
-      if (!attr || attr.type !== 'text') return
-      attributeValues.value[selectedAttributeId.value] = selectedTextValue.value || ''
     })
 
     onMounted(async () => {
@@ -959,17 +1118,17 @@ export default {
       subcategories,
       attributes,
       attributeValues,
-      selectedAttributeId,
-      selectedOption,
-      selectedOptions,
-      selectedTextValue,
-      currentAttribute,
+      activeAttributes,
+      isSingleChoice,
+      isMultiChoice,
+      getOptionValue,
+      getOptionLabel,
+      isAttributeActive,
+      toggleAttribute,
+      isOptionSelected,
 
       // actions
       createProduct,
-      getOptionValue,
-      getOptionKey,
-      toggleCheckbox,
       addImageUrl,
       removeImageUrl,
       handleImageUpload,
@@ -982,3 +1141,5 @@ export default {
   }
 };
 </script>
+
+

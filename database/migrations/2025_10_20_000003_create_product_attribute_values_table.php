@@ -11,7 +11,8 @@ return new class extends Migration
         Schema::create('product_attribute_values', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
-            $table->foreignId('attribute_id')->constrained('attributes')->onDelete('cascade');
+            // Attribute definitions now live in category_attributes
+            $table->foreignId('attribute_id')->constrained('category_attributes')->onDelete('cascade');
             // For options, store referenced option id if applicable
             $table->unsignedBigInteger('attribute_option_id')->nullable();
             $table->string('value')->nullable()->comment('Canonical stored value (stringified)');
