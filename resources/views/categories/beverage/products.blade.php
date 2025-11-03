@@ -19,110 +19,201 @@
       }
   }
 @endphp
-<header id="site-header" class="site-header">
-  <div class="container header-inner">
-    <!-- Logo -->
-    <a href="/" class="logo-wrap" title="Toonga - Save While Spending">
-      <div class="logo-badge" style="transition:transform .18s var(--ease)">
-        <img src="/image/logo.png" alt="Toonga logo" width="20" height="20" style="display:block;width:20px;height:20px;border-radius:5px;object-fit:cover">
-        <span class="logo-dot" aria-hidden="true"></span>
-      </div>
-      <div class="logo-text">
-        <div class="logo-title">Toonga</div>
-        <div class="logo-sub">Save While Spending</div>
-      </div>
-    </a>
+<header id="site-header" class="site-header" role="banner">
+        <div class="container header-inner">
+            <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
+                <div class="logo-badge">
+                    <img src="/image/logo.png" alt="Toonga logo" width="20" height="20">
+                    <span class="logo-dot" aria-hidden="true"></span>
+                </div>
+                <div class="logo-text">
+                    <div class="logo-title">Toonga</div>
+                    <div class="logo-sub">Save While Spending</div>
+                </div>
+            </a>
 
-    <div class="spacer"></div>
+            <div class="spacer"></div>
 
-    <!-- Right actions (always visible) -->
-    <nav class="header-actions">
-      <!-- Category dropdown -->
-      <div id="cat-dropdown" class="dropdown" data-dropdown>
-        <button id="cat-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false">
-          <span id="cat-label" style="max-width:120px;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $category->name ?? 'Browse' }}</span>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <div class="dropdown-panel" role="menu">
-          <div class="dropdown-head">
-            <div style="font-weight:600">Categories</div>
-            <div class="dropdown-muted">Choose a category</div>
-          </div>
-          <div id="cat-items"><!-- populated by JS from /api/categories --></div>
+            <nav class="header-actions">
+                <!-- Category dropdown -->
+                <div id="cat-dropdown" class="dropdown" data-dropdown>
+                    <button id="cat-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false">
+                        <span id="cat-label" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ isset($category) ? ($category->name ?? 'Browse') : 'Browse' }}</span>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <div class="dropdown-panel">
+                        <div class="dropdown-head">
+                            <div class="dropdown-head-title">Categories</div>
+                            <div class="dropdown-muted">Choose a category</div>
+                        </div>
+                        <div id="cat-items" class="dropdown-list"></div>
+                    </div>
+                </div>
+
+                <!-- Offers -->
+                <div id="rewards-dropdown" class="dropdown" data-dropdown>
+                    <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
+                        <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
+                        <span id="rewards-badge" class="badge" style="display:none">0</span>
+                        <span>Offers</span>
+                    </button>
+                    <div id="rewards-panel" class="dropdown-panel" style="min-width:260px">
+                        <div class="dropdown-head">
+                            <div class="dropdown-head-title">Special Offers</div>
+                            <div class="dropdown-muted">Redeem using your miles</div>
+                        </div>
+                        <div id="rewards-list" style="padding:6px">
+                            <div class="dropdown-item" style="cursor:default;opacity:0.6">No offers available right now.</div>
+                        </div>
+                        <div style="padding:8px 10px;text-align:right">
+                            <button id="rewards-close" class="hbtn" style="background:transparent;border:0;padding:8px 10px">Close</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cart -->
+                <a class="hbtn" href="{{ route('cart.index') }}" title="Cart" aria-label="Cart">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <circle cx="9" cy="21" r="1"/>
+                        <circle cx="20" cy="21" r="1"/>
+                        <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Cart</span>
+                </a>
+
+                <!-- Contact + Stores -->
+                <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
+                    <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
+                    <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
+                    <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
+                    <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
+                </div>
+
+                <!-- Auth -->
+                @guest
+                    <a href="/login" class="hbtn" title="Sign In"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg><span>Sign In</span></a>
+                @else
+                    <div id="user-dropdown" class="dropdown" data-dropdown>
+                        <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
+                            <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
+                            <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <div class="dropdown-panel" style="min-width:220px">
+                            <div class="dropdown-head">
+                                <div class="dropdown-head-title">Signed in</div>
+                                <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
+                            </div>
+                            <div style="padding:6px">
+                                <a class="dropdown-item" href="/account">My Account</a>
+                                <form id="logout-form" method="POST" action="/logout">@csrf
+                                    <button type="submit" class="dropdown-item">Logout</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endguest
+            </nav>
         </div>
-      </div>
 
-      <!-- Offers -->
-      <div id="rewards-dropdown" class="dropdown" data-dropdown>
-        <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
-          <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
-          <span id="rewards-badge" class="badge" style="display:none">0</span>
-          <span>Offers</span>
-        </button>
-        <div id="rewards-panel" class="dropdown-panel" style="min-width:260px">
-          <div class="dropdown-head">
-            <div class="dropdown-head-title">Special Offers</div>
-            <div class="dropdown-muted">Redeem using your miles</div>
-          </div>
-          <div id="rewards-list" style="padding:6px">
-            <div class="dropdown-item" style="cursor:default;opacity:0.6">No offers available right now.</div>
-          </div>
-          <div style="padding:8px 10px;text-align:right">
-            <button id="rewards-close" class="hbtn" style="background:transparent;border:0;padding:8px 10px">Close</button>
-          </div>
-        </div>
-      </div>
+        <style>
+            /* Artistic Header CSS (mirrors homepage) */
+            header.site-header{
+                position:fixed;top:0;left:0;right:0;z-index:70;width:100%;height:var(--header-h);
+                transition:all .35s var(--ease);
+                background: linear-gradient(135deg, rgba(10,10,10,0.85) 0%, rgba(20,15,10,0.9) 50%, rgba(15,10,5,0.85) 100%);
+                border-bottom:2px solid transparent;
+                backdrop-filter: blur(20px) saturate(120%);
+                -webkit-backdrop-filter: blur(20px) saturate(120%);
+                overflow:visible;
+            }
+            header.site-header::before{
+                content:'';position:absolute;bottom:-2px;left:-100%;width:300%;height:2px;
+                background:linear-gradient(90deg,transparent 0%,var(--accent) 25%,var(--accent-strong) 50%,var(--accent) 75%,transparent 100%);
+                animation:borderFlow 8s linear infinite;opacity:.6;z-index:1;
+            }
+            @keyframes borderFlow{0%{left:-100%}100%{left:100%}}
+            header.site-header::after{
+                content:'';position:absolute;top:50%;left:20%;width:150px;height:150px;
+                background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+                border-radius:50%;animation:orbFloat 15s ease-in-out infinite;pointer-events:none;
+                filter:blur(40px);opacity:.3;transform:translateY(-50%);z-index:0;
+            }
+            @keyframes orbFloat{0%,100%{transform:translate(0,-50%) scale(1)}33%{transform:translate(30px,calc(-50% + 10px)) scale(1.1)}66%{transform:translate(-20px,calc(-50% - 5px)) scale(.9)}}
+            header.site-header.scrolled{
+                background: linear-gradient(135deg, rgba(5,5,5,0.98) 0%, rgba(15,10,8,0.98) 50%, rgba(10,8,5,0.98) 100%);
+                box-shadow: 0 10px 40px rgba(243,185,58,0.1), 0 20px 60px rgba(0,0,0,0.9);
+                border-bottom-color: rgba(243,185,58,0.2);
+            }
+            .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;height:100%;position:relative;z-index:2}
+            .logo-wrap{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;transition:transform .35s var(--ease), filter .35s var(--ease);position:relative;z-index:2}
+            .logo-wrap::before{content:'';position:absolute;inset:-4px;background:radial-gradient(circle at center,var(--accent-glow),transparent);border-radius:14px;opacity:0;transition:opacity .35s var(--ease);z-index:-1;filter:blur(12px)}
+            .logo-wrap:hover{transform:translateY(-2px)}
+            .logo-wrap:hover::before{opacity:1}
+            .logo-badge{position:relative;padding:8px;border-radius:12px;background:linear-gradient(135deg, rgba(243,185,58,0.1), rgba(251,191,36,0.05));border:1px solid rgba(243,185,58,0.3);box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1);display:flex;align-items:center;justify-content:center;width:36px;height:36px;animation:logoGlow 3s ease-in-out infinite}
+            @keyframes logoGlow{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1)}50%{box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 30px rgba(243,185,58,0.3)}}
+            .logo-badge img{display:block;width:20px;height:20px;border-radius:6px;object-fit:cover;filter:brightness(1.1) drop-shadow(0 2px 4px rgba(0,0,0,0.5))}
+            .logo-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#10b981;border-radius:999px;box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);animation:dotPulse 2000ms infinite;z-index:10}
+            @keyframes dotPulse{0%{transform:scale(1);box-shadow:0 0 0 2px rgba(0,0,0,0.8),0 0 10px rgba(16,185,129,0.5)}50%{transform:scale(1.2);box-shadow:0 0 0 3px rgba(0,0,0,0.8),0 0 20px rgba(16,185,129,0.8)}100%{transform:scale(1);box-shadow:0 0 0 2px rgba(0,0,0,0.8),0 0 10px rgba(16,185,129,0.5)}}
+            .logo-text{display:none}
+            @media(min-width:480px){.logo-text{display:block}}
+            .logo-title{font-size:15px;font-weight:800;line-height:1.2;background:linear-gradient(135deg,#fef3c7,var(--accent-strong),#fde68a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.5px;filter:drop-shadow(0 0 10px var(--accent-glow))}
+            .logo-sub{font-size:11px;opacity:.7;line-height:1.3;color:var(--muted-2);font-weight:500;letter-spacing:.3px}
+            .spacer{flex:1;min-width:8px}
+            .header-actions{display:flex;align-items:center;gap:8px;position:relative;z-index:2}
+            .hbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;height:36px;padding:0 14px;border-radius:11px;border:1px solid rgba(243,185,58,0.15);background:linear-gradient(135deg, rgba(30,30,30,0.6), rgba(20,20,20,0.8));color:#e6eef0;cursor:pointer;transition:all .25s var(--ease);box-shadow:0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);-webkit-tap-highlight-color:transparent;font-weight:500;font-size:13px;position:relative;overflow:hidden}
+            .hbtn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent-glow),transparent);opacity:0;transition:opacity .25s var(--ease);border-radius:11px;z-index:0}
+            .hbtn>*{position:relative;z-index:1}
+            .hbtn:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.6), 0 0 30px rgba(243,185,58,0.2), inset 0 1px 0 rgba(255,255,255,0.1);background:linear-gradient(135deg, rgba(40,35,30,0.8), rgba(30,25,20,0.9));border-color:rgba(243,185,58,0.4)}
+            .hbtn:hover::before{opacity:.3}
+            .hbtn:active{transform:translateY(-1px)}
+            .hbtn .icon{width:18px;height:18px;display:inline-block;flex:0 0 auto;opacity:.95;filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3))}
+            .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#000;font-size:11px;font-weight:700;line-height:1}
+            .divider{width:1px;height:14px;background:rgba(243,185,58,0.2);margin:0 6px}
+            .dropdown{position:relative}
+            .dropdown-panel{position:absolute;top:calc(100% + 10px);right:0;min-width:240px;border-radius:16px;overflow:hidden;border:1px solid rgba(243,185,58,0.2);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);background:linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(243,185,58,0.1), inset 0 1px 0 rgba(255,255,255,0.05);display:none;transform-origin:top right;transition:opacity .2s var(--ease), transform .2s var(--ease);opacity:0;transform:translateY(-6px) scale(.98);z-index:100}
+            .dropdown.open .dropdown-panel{display:block;opacity:1;transform:translateY(0) scale(1)}
+            .dropdown-list{max-height:400px;overflow-y:auto}
+            .dropdown-item{width:100%;display:block;text-align:left;padding:12px 16px;color:#e9eef0;background:transparent;border:none;cursor:pointer;font-size:14px;transition:all .2s var(--ease);position:relative}
+            .dropdown-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),var(--accent-strong));opacity:0;transition:opacity .2s var(--ease)}
+            .dropdown-item:hover{background:rgba(243,185,58,0.08);transform:translateX(4px);color:var(--accent-strong)}
+            .dropdown-item:hover::before{opacity:1}
+            .dropdown-head{padding:14px 16px;border-bottom:1px solid rgba(243,185,58,0.15);color:#eef4f6;background:linear-gradient(180deg, rgba(243,185,58,0.05), transparent)}
+            .dropdown-head-title{font-weight:600;font-size:15px}
+            .dropdown-muted{color:var(--muted);font-size:13px;margin-top:4px}
 
-      <!-- Cart (visible on all screens) -->
-      <a href="{{ route('cart.index', [], false) ?: '/cart' }}" class="hbtn cart-btn" title="Cart" aria-label="Cart">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-          <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>Cart</span>
-        @if((int)$cartCount > 0)
-          <span class="cart-badge" aria-label="Cart items" title="{{ $cartCount }}">
-            {{ (int)$cartCount > 99 ? '99+' : (int)$cartCount }}
-          </span>
-        @endif
+            /* small icon buttons for contact links */
+            .hbtn.small{ padding:6px 8px; border-radius:10px; min-height:32px }
+            .header-cta .hbtn i{ font-size:14px }
+            /* Hide header Pay button if present */
+            #toongaOpenNav{ display:none !important }
+            /* Hide Search button if present */
+            .header-actions .hbtn[title="Search"], .header-actions .hbtn[aria-label="Search"]{ display:none !important }
+        </style>
 
-      </a>
+        <script>
+            (function(){
+                const dropdowns = document.querySelectorAll('[data-dropdown]');
+                function openDropdown(el, open){ if(!el) return; el.classList.toggle('open', open); const btn=el.querySelector('button[aria-haspopup]'); const panel=el.querySelector('.dropdown-panel'); if(btn) btn.setAttribute('aria-expanded', String(open)); if(panel) panel.setAttribute('aria-hidden', String(!open)); }
+                document.addEventListener('click', (e)=>{ const t=e.target; if(!(t instanceof Element)) return; const wrap=t.closest('[data-dropdown]'); dropdowns.forEach(d=>{ if(d!==wrap) d.classList.remove('open'); }); });
+                document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ dropdowns.forEach(d=>d.classList.remove('open')); }});
 
-      <!-- Contact + Stores -->
-      <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
-        <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
-        <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
-        <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
-        <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
-      </div>
+                // Populate categories
+                const elCatItems=document.getElementById('cat-items'); const elCatLabel=document.getElementById('cat-label'); const elCatDropdown=document.getElementById('cat-dropdown');
+                async function loadCats(){ try{ const res=await fetch('/api/categories',{headers:{Accept:'application/json'}}); const data=await res.json(); const cats=Array.isArray(data)?data:(data.data||[]); if(!elCatItems) return; elCatItems.innerHTML=''; cats.filter(c=>c&&c.is_active).forEach(c=>{ const slug=(c.slug||(c.name||'').toLowerCase().replace(/\s+/g,'-')); const a=document.createElement('a'); a.className='dropdown-item'; a.href=(slug==='nightlife')?'/reels':('/categories/'+slug); a.setAttribute('data-cat',slug); a.textContent=c.name||slug; elCatItems.appendChild(a); }); elCatItems.querySelectorAll('[data-cat]').forEach(a=>a.addEventListener('click',(ev)=>{ const s=ev.currentTarget.getAttribute('data-cat'); if(s&&elCatLabel){ elCatLabel.textContent=s.charAt(0).toUpperCase()+s.slice(1); openDropdown(elCatDropdown,false);} })); }catch(e){} }
+                loadCats();
+                document.getElementById('cat-toggle')?.addEventListener('click',(e)=>{ e.stopPropagation(); const dd=document.getElementById('cat-dropdown'); const willOpen=!dd.classList.contains('open'); openDropdown(dd,willOpen); });
+                document.getElementById('rewards-toggle')?.addEventListener('click',(e)=>{ e.stopPropagation(); const dd=document.getElementById('rewards-dropdown'); const willOpen=!dd.classList.contains('open'); openDropdown(dd,willOpen); });
+                document.getElementById('rewards-close')?.addEventListener('click',()=>{ openDropdown(document.getElementById('rewards-dropdown'),false); });
 
-      <!-- Auth -->
-      @guest
-        <a href="/login" class="hbtn" title="Sign In"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg><span>Sign In</span></a>
-      @else
-        <div id="user-dropdown" class="dropdown" data-dropdown>
-          <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
-            <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
-            <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="dropdown-panel" style="min-width:220px">
-            <div class="dropdown-head">
-              <div class="dropdown-head-title">Signed in</div>
-              <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
-            </div>
-            <div style="padding:6px">
-              <a class="dropdown-item" href="/account">My Account</a>
-              <form id="logout-form" method="POST" action="/logout">@csrf
-                <button type="submit" class="dropdown-item">Logout</button>
-              </form>
-            </div>
-          </div>
-        </div>
-      @endguest
-    </nav>
-  </div>
-</header>
+                // header scrolled state
+                const elHeader = document.getElementById('site-header');
+                const THRESH = 10; let scrolled=false; function onScroll(){ const next = window.scrollY > THRESH; if(next!==scrolled){ scrolled = next; elHeader?.classList.toggle('scrolled', scrolled); } }
+                window.addEventListener('scroll', onScroll, { passive:true });
+                onScroll();
+            })();
+                </script>
+        </header>
 
 <!-- Page wrapper (offset by fixed header) -->
 <div class="min-h-screen bg-black text-white flex" style="margin-top: var(--header-h);">
