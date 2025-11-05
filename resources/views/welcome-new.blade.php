@@ -4,7 +4,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Toonga — Marketplace</title>
+  <title>Toonga Marketplace</title>
+  <link rel="icon" type="image/png" href="{{ asset('image/logo.png') }}">
+  <link rel="shortcut icon" type="image/png" href="{{ asset('image/logo.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('image/logo.png') }}">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Font Awesome for phone UI icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -677,10 +680,28 @@
 
       /* Space for bottom app nav */
       body { padding-bottom: calc(var(--bottom-nav-h) + 12px); }
-      .app-bottom-nav { display:flex; position:fixed; left:0; right:0; bottom:0; height: var(--bottom-nav-h); background: rgba(10,10,10,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(243,185,58,0.18); z-index: 60; padding-bottom: env(safe-area-inset-bottom, 0px); }
-      .app-bottom-nav .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8eef1; text-decoration:none; font-size:11px; gap:4px; }
-      .app-bottom-nav .bn-item .ico { width:22px; height:22px; display:block; }
-      .app-bottom-nav .bn-item.active, .app-bottom-nav .bn-item:focus { color: #fbbf24; }
+    .app-bottom-nav { display:flex; position:fixed; left:0; right:0; bottom:0; height: var(--bottom-nav-h); background: rgba(10,10,10,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(243,185,58,0.18); z-index: 60; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .app-bottom-nav .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8eef1; text-decoration:none; font-size:11px; gap:4px; position:relative; }
+    .app-bottom-nav .bn-item .ico { width:22px; height:22px; display:block; }
+    .app-bottom-nav .bn-item.active, .app-bottom-nav .bn-item:focus { color: #fbbf24; }
+    .bn-count{
+      position:absolute;
+      top:6px;
+      right:18px;
+      min-width:18px;
+      height:18px;
+      padding:0 6px;
+      border-radius:999px;
+      background:var(--accent-strong);
+      color:#111;
+      font-size:11px;
+      font-weight:700;
+      line-height:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 6px 16px rgba(0,0,0,0.45);
+    }
     }
 
     @media (max-width: 380px) {
@@ -775,6 +796,34 @@
   </style>
 </head>
 <body>
+@php
+  if (!isset($cartCount)) {
+      $cartCount = ($cartItemsCount ?? null)
+          ?? ($cart_item_count ?? null)
+          ?? ($cart_items_count ?? null)
+          ?? ($cart_count ?? null)
+          ?? (session('cart_count') ?? null);
+  }
+
+  if ($cartCount === null) {
+      $cartCount = 0;
+      $cartSession = session('cart');
+      if (is_array($cartSession)) {
+          if (isset($cartSession['items']) && is_array($cartSession['items'])) {
+              foreach ($cartSession['items'] as $item) {
+                  $cartCount += (int) ($item['quantity'] ?? 0);
+              }
+          } else {
+              foreach ($cartSession as $item) {
+                  if (is_array($item)) {
+                      $cartCount += (int) ($item['quantity'] ?? 0);
+                  }
+              }
+          }
+      }
+  }
+  $cartCount = max(0, (int) $cartCount);
+@endphp
   <!-- Compact mobile top bar: logo left, user right -->
   <div class="mobile-topbar" role="banner">
     <div class="container mtb-inner">
@@ -951,6 +1000,9 @@
     <a href="{{ route('cart.index') }}" class="bn-item" data-nav="cart" aria-label="Cart">
       <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14h9.66c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0018.89 5H6.21l-.94-2H2v2h2l3.6 7.59-1.35 2.44A2 2 0 006 17h12v-2H7.42a.25.25 0 01-.25-.25c0-.04.01-.08.03-.11L7.17 14z"/></svg>
       <span>Cart</span>
+      @if(($cartCount ?? 0) > 0)
+        <span class="bn-count" aria-hidden="true">{{ min($cartCount, 99) }}</span>
+      @endif
     </a>
     @guest
       <a href="/login" class="bn-item" data-nav="account" aria-label="Account">
@@ -1018,20 +1070,20 @@
 
       elCatToggle?.addEventListener('click', (e) => {
         e.stopPropagation();
-        const willOpen = !elCatDropdown.classList.contains('open');
-        openDropdown(elCatDropdown, willOpen);
-        if (willOpen) {
-          setTimeout(() => {
-            const first = elCatItems && elCatItems.querySelector('.dropdown-item');
-            if (first) first.focus();
-          }, 120);
-        }
+        requestAnimationFrame(() => {
+          if (!elCatDropdown?.classList.contains('open')) return;
+          const first = elCatItems?.querySelector('.dropdown-item');
+          if (first) first.focus();
+        });
       });
 
       elRewardsToggle?.addEventListener('click', (e) => {
         e.stopPropagation();
-        const willOpen = !elRewardsDropdown.classList.contains('open');
-        openDropdown(elRewardsDropdown, willOpen);
+        requestAnimationFrame(() => {
+          if (!elRewardsDropdown?.classList.contains('open')) return;
+          const focusable = elRewardsDropdown?.querySelector('button, a, .dropdown-item');
+          focusable?.focus();
+        });
       });
 
       elRewardsClose?.addEventListener('click', (e) => {
@@ -1118,7 +1170,7 @@
           const isActive = activeLayers.has(phone.layer);
           
           if (isActive) {
-            console.log(`✓ Showing ${phone.name} (has active category)`);
+            console.log(`Ô£ô Showing ${phone.name} (has active category)`);
             phone.el.style.display = 'block';
             phone.el.style.opacity = '1';
             phone.el.style.pointerEvents = 'auto';
@@ -1141,7 +1193,7 @@
               }
             }
           } else {
-            console.log(`✗ Hiding ${phone.name} (no active category)`);
+            console.log(`Ô£ù Hiding ${phone.name} (no active category)`);
             phone.el.style.opacity = '0';
             phone.el.style.pointerEvents = 'none';
             setTimeout(() => {
@@ -1719,7 +1771,7 @@
           <div class="toonga-field">
             <label class="toonga-label" for="toongaVendor">Vendor</label>
             <select id="toongaVendor" name="vendor_id" class="toonga-select" required>
-              <option value="" disabled selected>Loading vendors…</option>
+              <option value="" disabled selected>Loading vendorsÔÇª</option>
             </select>
           </div>
           <div class="toonga-field">
@@ -1812,6 +1864,133 @@
       // Submit handled by spinner+poll script; avoid duplicate fetch here.
       })();
   </script>
+
+  <!-- Footer -->
+  <footer style="background: linear-gradient(180deg, #000 0%, #0a0a0a 100%); border-top: 1px solid rgba(243,185,58,0.1); padding: 60px 0 30px; margin-top: 80px;">
+    <div class="container">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 40px; margin-bottom: 40px;">
+        <!-- Brand Column -->
+        <div>
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <img src="/image/logo.png" alt="Toonga" width="32" height="32" style="border-radius: 8px;">
+            <span style="font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #fef3c7, #f3b93a); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Toonga</span>
+          </div>
+          <p style="color: var(--muted-2); font-size: 14px; line-height: 1.6; margin-bottom: 20px;">
+            Your gateway to an elevated lifestyle filled with flavor, rhythm, and connection. Save while spending.
+          </p>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="Facebook">
+              <i class="fab fa-facebook-f"></i>
+            </a>
+            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="Twitter">
+              <i class="fab fa-twitter"></i>
+            </a>
+            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="Instagram">
+              <i class="fab fa-instagram"></i>
+            </a>
+            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="LinkedIn">
+              <i class="fab fa-linkedin-in"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Legal -->
+        <div>
+          <h3 style="font-size: 16px; font-weight: 700; color: #e9eef8; margin-bottom: 16px; letter-spacing: 0.05em;">Legal</h3>
+          <ul style="list-style: none; padding: 0; margin: 0;">
+            <li style="margin-bottom: 10px;"><a href="/privacy" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Privacy Policy</a></li>
+            <li style="margin-bottom: 10px;"><a href="/terms" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Terms of Service</a></li>
+            <li style="margin-bottom: 10px;"><a href="/cookies" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Cookie Policy</a></li>
+          </ul>
+        </div>
+
+        <!-- Support -->
+        <div>
+          <h3 style="font-size: 16px; font-weight: 700; color: #e9eef8; margin-bottom: 16px; letter-spacing: 0.05em;">Support</h3>
+          <ul style="list-style: none; padding: 0; margin: 0;">
+            <li style="margin-bottom: 10px;"><a href="/about" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">About Us</a></li>
+            <li style="margin-bottom: 10px;"><a href="/contact" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Contact</a></li>
+            <li style="margin-bottom: 10px;"><a href="/faq" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">FAQ</a></li>
+            <li style="margin-bottom: 10px;"><a href="/privacy" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Privacy Policy</a></li>
+            <li style="margin-bottom: 10px;"><a href="/terms" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Terms of Service</a></li>
+          </ul>
+        </div>
+
+        <!-- Contact Info -->
+        <div>
+          <h3 style="font-size: 16px; font-weight: 700; color: #e9eef8; margin-bottom: 16px; letter-spacing: 0.05em;">Get in Touch</h3>
+          <ul style="list-style: none; padding: 0; margin: 0;">
+            <li style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px; color: var(--muted-2); font-size: 14px;">
+              <i class="fas fa-phone" style="color: var(--accent);"></i>
+              <a href="tel:1111" style="color: var(--muted-2);" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">1111</a>
+            </li>
+            <li style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px; color: var(--muted-2); font-size: 14px;">
+              <i class="fas fa-envelope" style="color: var(--accent);"></i>
+              <a href="mailto:info@toonga.com" style="color: var(--muted-2); word-break: break-all;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">info@toonga.com</a>
+            </li>
+            <li style="margin-bottom: 12px; display: flex; align-items: start; gap: 10px; color: var(--muted-2); font-size: 14px;">
+              <i class="fas fa-map-marker-alt" style="color: var(--accent); margin-top: 2px;"></i>
+              <span>Kigali, Rwanda</span>
+            </li>
+          </ul>
+          <div style="margin-top: 20px;">
+            <p style="color: var(--muted-2); font-size: 13px; margin-bottom: 8px;">Download our app</p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="https://apps.apple.com/app/toonga" target="_blank" rel="noopener noreferrer" style="display: inline-block;">
+                <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on App Store" style="height: 36px; max-width: 120px;">
+              </a>
+              <a href="https://play.google.com/store/apps" target="_blank" rel="noopener noreferrer" style="display: inline-block;">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" style="height: 36px; max-width: 135px;">
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div style="border-top: 1px solid rgba(243,185,58,0.08); padding-top: 24px; text-align: center;">
+        <p style="color: var(--muted); font-size: 13px; margin: 0;">
+          &copy; {{ date('Y') }} Toonga. All rights reserved.
+        </p>
+      </div>
+    </div>
+    
+    <!-- Footer Responsive Styles -->
+    <style>
+      @media (max-width: 767px) {
+        footer {
+          padding: 40px 0 24px !important;
+          margin-top: 50px !important;
+        }
+        footer .container > div:first-child {
+          grid-template-columns: 1fr !important;
+          gap: 32px !important;
+          margin-bottom: 32px !important;
+        }
+        footer h3 {
+          font-size: 15px !important;
+          margin-bottom: 12px !important;
+        }
+        footer p, footer li, footer a {
+          font-size: 13px !important;
+        }
+        footer .container > div:last-child {
+          padding-top: 20px !important;
+        }
+      }
+      
+      @media (max-width: 479px) {
+        footer {
+          padding: 32px 0 20px !important;
+          margin-top: 40px !important;
+        }
+        footer .container > div:first-child {
+          gap: 28px !important;
+          margin-bottom: 28px !important;
+        }
+      }
+    </style>
+  </footer>
 </body>
 </html>
 

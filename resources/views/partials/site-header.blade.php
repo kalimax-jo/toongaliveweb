@@ -1,3 +1,30 @@
+@php
+  $cartCount = $cartCount
+      ?? ($cartItemsCount ?? null)
+      ?? ($cart_item_count ?? null)
+      ?? ($cart_items_count ?? null)
+      ?? ($cart_count ?? null)
+      ?? (session('cart_count') ?? null);
+
+  if ($cartCount === null) {
+      $cartCount = 0;
+      $cartSession = session('cart');
+      if (is_array($cartSession)) {
+          if (isset($cartSession['items']) && is_array($cartSession['items'])) {
+              foreach ($cartSession['items'] as $item) {
+                  $cartCount += (int) ($item['quantity'] ?? 0);
+              }
+          } else {
+              foreach ($cartSession as $item) {
+                  if (is_array($item)) {
+                      $cartCount += (int) ($item['quantity'] ?? 0);
+                  }
+              }
+          }
+      }
+  }
+  $cartCount = max(0, (int) $cartCount);
+@endphp
 <header id="site-header" class="site-header" role="banner">
   <div class="container header-inner">
     <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
@@ -51,13 +78,16 @@
       </div>
 
       <!-- Cart -->
-      <a class="hbtn" href="{{ route('cart.index') }}" title="Cart" aria-label="Cart">
+      <a class="hbtn cart-link" href="{{ route('cart.index') }}" title="Cart" aria-label="Cart">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
           <circle cx="9" cy="21" r="1"/>
           <circle cx="20" cy="21" r="1"/>
           <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Cart</span>
+        @if($cartCount > 0)
+          <span class="badge-count" aria-live="polite">{{ min($cartCount, 99) }}</span>
+        @endif
       </a>
 
       <!-- Contact + Stores -->
@@ -103,6 +133,23 @@
     #toongaOpenNav{ display:none !important }
     /* Hide Search button if present */
     .header-actions .hbtn[title="Search"], .header-actions .hbtn[aria-label="Search"]{ display:none !important }
+    .hbtn.cart-link{ position:relative; overflow:visible; }
+    .hbtn.cart-link .badge-count{
+      position:absolute;
+      top:-6px; right:-6px;
+      min-width:18px; height:18px;
+      padding:0 6px;
+      border-radius:999px;
+      background:var(--accent, #f3b93a);
+      color:#111;
+      font-size:11px;
+      font-weight:700;
+      line-height:1;
+      box-shadow:0 6px 16px rgba(0,0,0,0.45);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
   </style>
 
   <script>
@@ -122,3 +169,4 @@
     })();
   </script>
 </header>
+

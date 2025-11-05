@@ -43,6 +43,16 @@ class CartController extends Controller
 
         $request->session()->put('cart', $cart);
 
+        $cartCount = $this->cartItemCount($cart);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Added to cart.',
+                'cart_count' => $cartCount,
+                'cart_total' => $cart['total'],
+            ]);
+        }
+
         return back()->with('success', 'Added to cart.');
     }
 
@@ -120,5 +130,13 @@ class CartController extends Controller
         }
         return round($sum, 2);
     }
-}
 
+    private function cartItemCount(array $cart): int
+    {
+        $count = 0;
+        foreach ($cart['items'] as $item) {
+            $count += (int) ($item['quantity'] ?? 0);
+        }
+        return $count;
+    }
+}

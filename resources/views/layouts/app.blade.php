@@ -4,7 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Toonga â€” Marketplace</title>
+    <title>Toonga - Marketplace</title>
+    <link rel="icon" type="image/png" href="{{ asset('image/logo.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('image/logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('image/logo.png') }}">
     @vite(['resources/css/app.css','resources/js/app.js'])
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
@@ -74,14 +77,7 @@
 
     <!-- Pay with Toonga floating action + modal -->
     @auth
-    <button id="toonga-pay-fab" aria-haspopup="dialog" title="Pay with Toonga"
-      class="fixed bottom-6 right-6 z-40 rounded-full shadow-xl text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none"
-      style="width:56px;height:56px;display:flex;align-items:center;justify-content:center">
-      
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
-      </svg>
-    </button>
+    
 
     <div id="toonga-pay-modal" role="dialog" aria-modal="true" aria-labelledby="toonga-pay-title"
       class="fixed inset-0 z-50 hidden">

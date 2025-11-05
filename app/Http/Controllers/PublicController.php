@@ -97,10 +97,13 @@ class PublicController extends Controller
             abort(403, 'This category is currently not available');
         }
 
+        // For AJAX requests, we'll return JSON with HTML partial
+        $isAjax = $request->ajax() || $request->input('ajax') === '1';
+        
         // Include products directly under this category OR under its subcategories,
         // and require approved + active storefront where those columns exist.
         $subIds = \App\Models\Subcategory::where('category_id', $category->id)->pluck('id');
-        $query = \App\Models\Product::with(['vendor', 'images'])
+        $query = \App\Models\Product::with(['vendor', 'images', 'attributeValues.attribute'])
             ->where(function($q) use ($category, $subIds) {
                 $q->where('category_id', $category->id);
                 if ($subIds && $subIds->count() > 0) {
@@ -154,6 +157,44 @@ class PublicController extends Controller
         }
         if ($maxPrice !== null && $maxPrice !== '') {
             $query->where('price', '<=', (float) $maxPrice);
+        }
+
+        // Attribute filters (attr[slug][]=value)
+        $attributeFiltersRaw = [];
+        foreach ((array) $request->input('attr', []) as $slug => $values) {
+            $normalized = array_values(array_filter(array_map(function ($value) {
+                if (is_array($value)) {
+                    return null;
+                }
+                $trimmed = trim((string) $value);
+                return $trimmed === '' ? null : $trimmed;
+            }, (array) $values)));
+
+            if (!empty($normalized)) {
+                $attributeFiltersRaw[$slug] = $normalized;
+            }
+        }
+
+        if (!empty($attributeFiltersRaw)) {
+            foreach ($attributeFiltersRaw as $attrSlug => $values) {
+                $query->whereHas('attributeValues', function ($attrQuery) use ($attrSlug, $values) {
+                    $attrQuery->whereHas('attribute', function ($def) use ($attrSlug) {
+                        $def->where('slug', $attrSlug)->where('is_active', true);
+                    })->where(function ($valueQuery) use ($values) {
+                        $valueQuery->whereIn('value', $values);
+
+                        $numericValues = array_filter($values, fn ($v) => is_numeric($v));
+                        if (!empty($numericValues)) {
+                            $valueQuery->orWhereIn('attribute_option_id', $numericValues);
+                        }
+
+                        $valueQuery->orWhereHas('option', function ($optionQuery) use ($values) {
+                            $optionQuery->whereIn('value', $values)
+                                ->orWhereIn('label', $values);
+                        });
+                    });
+                });
+            }
         }
 
         // Sort
@@ -212,32 +253,64 @@ class PublicController extends Controller
             ->orderBy('business_name')
             ->get(['id', 'business_name']);
 
-        // Prefer a category-specific "products" view if it exists
-        $slugLower = strtolower($category->slug);
-        $specificProductsView = "categories.$slugLower.products";
-        if (view()->exists($specificProductsView)) {
-            return view($specificProductsView, [
-                'category' => $category,
-                'products' => $products,
-                'subcategories' => $subcategories,
-                'vendors' => $vendors,
-                'filters' => [
-                    'q' => $request->input('q', ''),
-                    'sub' => $subs,
-                    'brand' => $brands,
-                    'min_price' => $minPrice,
-                    'max_price' => $maxPrice,
-                    'sort' => $sort,
-                ],
-            ]);
-        }
+        $categoryAttributes = \App\Models\CategoryAttribute::query()
+            ->where('category_id', $category->id)
+            ->where('is_active', true)
+            ->where('is_filterable', true)
+            ->orderByRaw('CASE WHEN subcategory_id IS NULL THEN 0 ELSE 1 END')
+            ->orderBy('subcategory_id')
+            ->orderBy('name')
+            ->get();
 
-        // Fallback to generic products view
-        return view('categories.products', [
+        $attributeGroups = $categoryAttributes->map(function ($attribute) {
+            $options = collect($attribute->options ?? [])->map(function ($option) {
+                if (is_string($option)) {
+                    return [
+                        'label' => $option,
+                        'value' => $option,
+                        'id' => null,
+                    ];
+                }
+
+                if (is_array($option)) {
+                    $label = $option['label'] ?? ($option['value'] ?? '');
+                    $value = $option['value'] ?? $label;
+
+                    return [
+                        'label' => $label,
+                        'value' => $value,
+                        'id' => $option['id'] ?? ($option['value'] ?? null),
+                    ];
+                }
+
+                $stringValue = (string) $option;
+
+                return [
+                    'label' => $stringValue,
+                    'value' => $stringValue,
+                    'id' => null,
+                ];
+            })->filter(fn ($opt) => $opt['value'] !== '');
+
+            return [
+                'id' => $attribute->id,
+                'name' => $attribute->name,
+                'slug' => $attribute->slug,
+                'input_type' => $attribute->input_type,
+                'subcategory_id' => $attribute->subcategory_id,
+                'options' => $options->values(),
+            ];
+        })->filter(fn ($attr) => $attr['options']->isNotEmpty())
+          ->groupBy(function ($attr) {
+              return $attr['subcategory_id'] ?: 'general';
+          });
+
+        $viewData = [
             'category' => $category,
             'products' => $products,
             'subcategories' => $subcategories,
             'vendors' => $vendors,
+            'attributeGroups' => $attributeGroups,
             'filters' => [
                 'q' => $request->input('q', ''),
                 'sub' => $subs,
@@ -245,8 +318,19 @@ class PublicController extends Controller
                 'min_price' => $minPrice,
                 'max_price' => $maxPrice,
                 'sort' => $sort,
+                'attributes' => $attributeFiltersRaw,
             ],
-        ]);
+        ];
+
+        // Prefer a category-specific "products" view if it exists
+        $slugLower = strtolower($category->slug);
+        $specificProductsView = "categories.$slugLower.products";
+        if (view()->exists($specificProductsView)) {
+            return view($specificProductsView, $viewData);
+        }
+
+        // Fallback to generic products view
+        return view('categories.products', $viewData);
     }
 
     public function subcategory($slug)

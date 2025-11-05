@@ -25,8 +25,8 @@ use App\Http\Controllers\Api\AuthController as ApiAuthController;
 Route::get('/', [PublicController::class, 'welcome']);
 
 // Public Category Pages
-Route::get('/categories/{slug}', [PublicController::class, 'categoryLanding']);
-Route::get('/categories/{slug}/products', [PublicController::class, 'categoryProducts']);
+Route::get('/categories/{slug}', [PublicController::class, 'categoryLanding'])->name('categories.show');
+Route::get('/categories/{slug}/products', [PublicController::class, 'categoryProducts'])->name('categories.products');
 Route::get('/subcategories/{slug}', [PublicController::class, 'subcategory']);
 
 // Simple pay-with-toonga: landing form (public) + submit (auth)

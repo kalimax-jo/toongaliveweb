@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Toonga — Marketplace (Single Page)</title>
 
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
     :root{
       /* base */
@@ -33,10 +35,13 @@
       --radius: 10px;
       --ease: cubic-bezier(.2,.9,.25,1);
       --container-w: 1100px;
+      --bottom-nav-h: 64px;
       --trans: 160ms var(--ease);
+      --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
 
-    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    *{box-sizing:border-box;font-family:var(--font-body);}
     html,body{height:100%;margin:0;background:
       radial-gradient(1200px 600px at 10% 10%, rgba(255,255,255,0.01), transparent 6%),
       radial-gradient(1000px 500px at 90% 80%, rgba(255,255,255,0.01), transparent 6%),
@@ -56,6 +61,91 @@
     .lg-flex{display:none}
     @media(min-width:1024px){ .lg-flex{display:flex} }
     @media(min-width:640px){ :root{ --header-h:var(--header-h-lg) } }
+
+    /* mobile nav defaults */
+    .mobile-topbar{display:none}
+    .mtb-inner{display:flex;align-items:center;gap:10px;height:56px}
+    .mtb-btn,
+    .mtb-avatar{
+      display:inline-flex;align-items:center;justify-content:center;
+      width:36px;height:36px;border-radius:10px;
+      background: rgba(255,255,255,0.06);
+      border:1px solid rgba(243,185,58,0.18);
+      color:#e8eef1;
+    }
+    .mtb-btn i{font-size:16px}
+    .mtb-avatar{color:inherit}
+    .mtb-initial{
+      color:#111;
+      background: linear-gradient(135deg, #fde68a, #fbbf24);
+      width:28px;height:28px;border-radius:8px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:13px;font-weight:900;
+    }
+
+    .app-bottom-nav{
+      display:none;
+      position:fixed;left:0;right:0;bottom:0;
+      height:var(--bottom-nav-h);
+      background:rgba(10,10,10,0.96);
+      border-top:1px solid rgba(243,185,58,0.18);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      z-index:60;
+      padding-bottom:env(safe-area-inset-bottom, 0px);
+    }
+    .app-bottom-nav .bn-item{
+      flex:1;
+      display:flex;flex-direction:column;
+      align-items:center;justify-content:center;
+      color:#e8eef1;text-decoration:none;
+      font-size:11px;gap:4px;
+      position:relative;
+    }
+    .app-bottom-nav .bn-item .ico{width:22px;height:22px;display:block}
+    .app-bottom-nav .bn-item.active,
+    .app-bottom-nav .bn-item:focus{color:#fbbf24}
+    .bn-count{
+      position:absolute;
+      top:6px;
+      right:18px;
+      min-width:18px;
+      height:18px;
+      padding:0 6px;
+      border-radius:999px;
+      background:var(--accent-strong);
+      color:#111;
+      font-size:11px;
+      font-weight:700;
+      line-height:1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 6px 16px rgba(0,0,0,0.45);
+    }
+
+    .cart-toast{
+      position:fixed;
+      top:18px;
+      right:18px;
+      z-index:120;
+      background:rgba(20,20,20,0.92);
+      border:1px solid rgba(243,185,58,0.3);
+      color:#f6fbfd;
+      padding:10px 14px;
+      border-radius:10px;
+      box-shadow:0 18px 36px rgba(0,0,0,0.55);
+      font-size:13px;
+      font-weight:500;
+      opacity:0;
+      transform:translateY(-10px);
+      pointer-events:none;
+      transition:opacity .25s var(--ease), transform .25s var(--ease);
+    }
+    .cart-toast.show{
+      opacity:1;
+      transform:translateY(0);
+    }
 
     /* Header - compact */
     .site-header{
@@ -165,13 +255,52 @@
     }
     .card:hover{ transform: translateY(-4px); box-shadow: 0 18px 46px rgba(0,0,0,0.68); border-color: rgba(255,255,255,0.04); }
     .type{color:var(--accent);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;font-weight:700}
-    .title{font-size:18px;margin:0 0 6px;color:#f6fbfd;font-weight:700}
-    .desc{color:var(--muted-2);font-size:13px;margin:0 0 10px}
+    .title{
+      font-family:var(--font-heading);
+      font-size:19px;
+      margin:0 0 8px;
+      color:#f6fbfd;
+      font-weight:700;
+      letter-spacing:0.01em;
+    }
+    .desc{
+      font-family:var(--font-body);
+      color:#d1d6dc;
+      font-size:14px;
+      margin:0 0 12px;
+      line-height:1.6;
+    }
 
     .actions{display:flex;gap:8px;flex-wrap:wrap}
-    .btn-primary{background: linear-gradient(180deg, var(--accent), var(--accent-strong));color:#050505;padding:8px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700;box-shadow: 0 8px 22px rgba(243,185,58,0.12);font-size:13px}
+    .btn-primary{
+      background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+      color:#050505;
+      padding:8px 12px;
+      border-radius:8px;
+      border:none;
+      cursor:pointer;
+      font-weight:700;
+      box-shadow: 0 8px 22px rgba(243,185,58,0.12);
+      font-size:13px;
+      font-family:var(--font-heading);
+      letter-spacing:0.01em;
+    }
+    .btn-primary.is-loading{
+      opacity:0.65;
+      pointer-events:none;
+    }
     .btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 14px 34px rgba(243,185,58,0.14); }
-    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted-2);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+    .btn-ghost{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.04);
+      color:var(--muted-2);
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      font-size:13px;
+      font-family:var(--font-heading);
+      letter-spacing:0.01em;
+    }
     .btn-ghost:hover{ transform: translateY(-2px); background: rgba(255,255,255,0.02); color:#eef4f6; }
 
     /* carousel - smaller ring */
@@ -238,6 +367,32 @@
       .bottles{margin:14px 0 18px;gap:10px}
     }
 
+    @media(max-width:640px){
+      :root{ --container-w:100%; --header-h:56px; --bottom-nav-h:calc(64px + env(safe-area-inset-bottom, 0px)); }
+      .container{padding:0 14px}
+      header.site-header{display:none}
+      .mobile-topbar{
+        display:block;
+        position:sticky;
+        top:0;
+        z-index:65;
+        height:56px;
+        background: linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(20,15,10,0.95) 50%, rgba(15,10,5,0.92) 100%);
+        border-bottom:1px solid rgba(243,185,58,0.18);
+        backdrop-filter:blur(10px);
+        -webkit-backdrop-filter:blur(10px);
+      }
+      body{
+        padding-top:0;
+        padding-bottom:calc(var(--bottom-nav-h) + 12px);
+      }
+      .header-inner{gap:8px}
+      .header-actions .hbtn{padding:6px 8px;gap:6px}
+      .header-actions .hbtn span{display:none}
+      #toongaOpenNav{display:none !important}
+      .app-bottom-nav{display:flex;align-items:center}
+    }
+
     @media(max-width:480px){
       .header-inner{padding:4px 6px}
       .logo-text{display:none}
@@ -251,7 +406,61 @@
   </style>
   @vite(['resources/js/public/category-featured.js'])
 </head>
-<body>
+@php
+    $cartCount = $cartCount
+        ?? ($cartItemsCount ?? null)
+        ?? ($cart_item_count ?? null)
+        ?? ($cart_items_count ?? null)
+        ?? ($cart_count ?? null)
+        ?? (session('cart_count') ?? null);
+
+    if ($cartCount === null) {
+        $cartCount = 0;
+        $cartSession = session('cart');
+        if (is_array($cartSession)) {
+            if (isset($cartSession['items']) && is_array($cartSession['items'])) {
+                foreach ($cartSession['items'] as $item) {
+                    $cartCount += (int) ($item['quantity'] ?? 0);
+                }
+            } else {
+                foreach ($cartSession as $item) {
+                    if (is_array($item)) {
+                        $cartCount += (int) ($item['quantity'] ?? 0);
+                    }
+                }
+            }
+        }
+    }
+    $cartCount = max(0, (int) $cartCount);
+@endphp
+<body data-cart-count="{{ $cartCount }}">
+  <div id="cart-toast" class="cart-toast" role="status" aria-live="polite"></div>
+  <!-- Compact mobile top bar -->
+  <div class="mobile-topbar" role="banner">
+    <div class="container mtb-inner">
+      <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
+        <div class="logo-badge">
+          <img src="/image/logo.png" alt="Toonga logo" width="20" height="20">
+          <span class="logo-dot" aria-hidden="true"></span>
+        </div>
+        <div class="logo-text">
+          <div class="logo-title">Toonga</div>
+          <div class="logo-sub">Save While Spending</div>
+        </div>
+      </a>
+      <div class="spacer"></div>
+      @guest
+        <a href="/login" class="mtb-btn" aria-label="Account">
+          <i class="fas fa-user"></i>
+        </a>
+      @else
+        <a href="/profile" class="mtb-avatar" aria-label="Account">
+          <span class="mtb-initial">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
+        </a>
+      @endguest
+    </div>
+  </div>
+
   <header id="site-header" class="site-header" role="banner">
     <div class="container header-inner">
       <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
@@ -305,13 +514,16 @@
         </div>
 
         <!-- Cart -->
-        <a class="hbtn" href="{{ route('cart.index') }}" title="Cart" aria-label="Cart">
+        <a class="hbtn cart-link" href="{{ route('cart.index') }}" title="Cart" aria-label="Cart">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <circle cx="9" cy="21" r="1"/>
             <circle cx="20" cy="21" r="1"/>
             <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <span>Cart</span>
+          @if($cartCount > 0)
+            <span class="badge-count" aria-live="polite">{{ min($cartCount, 99) }}</span>
+          @endif
         </a>
 
         <!-- Contact + Stores -->
@@ -401,7 +613,26 @@
       .hbtn:hover::before{opacity:.3}
       .hbtn:active{transform:translateY(-1px)}
       .hbtn .icon{width:18px;height:18px;display:inline-block;flex:0 0 auto;opacity:.95;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.3))}
-      .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#000;font-size:11px;font-weight:700;line-height:1}
+    .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#000;font-size:11px;font-weight:700;line-height:1}
+    .hbtn.cart-link{position:relative;overflow:visible}
+    .hbtn.cart-link .badge-count{
+      position:absolute;
+      top:-6px;
+      right:-6px;
+      min-width:18px;
+      height:18px;
+      padding:0 6px;
+      background:var(--accent-strong);
+      color:#111;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:700;
+      line-height:1;
+      box-shadow:0 6px 16px rgba(0,0,0,0.45);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
       .divider{width:1px;height:14px;background:rgba(243,185,58,0.2);margin:0 6px}
       .dropdown{position:relative}
       .dropdown-panel{position:absolute;top:calc(100% + 10px);right:0;min-width:240px;border-radius:16px;overflow:hidden;border:1px solid rgba(243,185,58,0.2);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);background:linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(243,185,58,0.1), inset 0 1px 0 rgba(255,255,255,0.05);display:none;transform-origin:top right;transition:opacity .2s var(--ease), transform .2s var(--ease);opacity:0;transform:translateY(-6px) scale(.98);z-index:100}
@@ -425,6 +656,56 @@
     </style>
 
     <script>
+      let cartCount = Number(document.body.dataset.cartCount || 0);
+      const cartToast = document.getElementById('cart-toast');
+      let cartToastTimer;
+      function updateCartBadges(nextCount){
+        cartCount = Math.max(0, Number(nextCount) || 0);
+        document.body.dataset.cartCount = String(cartCount);
+        window.__cartCount = cartCount;
+        const display = Math.min(cartCount, 99);
+
+        const desktopBtn = document.querySelector('.hbtn.cart-link');
+        if (desktopBtn) {
+          let badge = desktopBtn.querySelector('.badge-count');
+          if (cartCount > 0) {
+            if (!badge) {
+              badge = document.createElement('span');
+              badge.className = 'badge-count';
+              badge.setAttribute('aria-live', 'polite');
+              desktopBtn.appendChild(badge);
+            }
+            badge.textContent = display;
+          } else if (badge) {
+            badge.remove();
+          }
+        }
+
+        const mobileBtn = document.querySelector('.app-bottom-nav .bn-item[data-nav="cart"]');
+        if (mobileBtn) {
+          let badge = mobileBtn.querySelector('.bn-count');
+          if (cartCount > 0) {
+            if (!badge) {
+              badge = document.createElement('span');
+              badge.className = 'bn-count';
+              badge.setAttribute('aria-hidden', 'true');
+              mobileBtn.appendChild(badge);
+            }
+            badge.textContent = display;
+          } else if (badge) {
+            badge.remove();
+          }
+        }
+      }
+      function showCartToast(message){
+        if (!cartToast) return;
+        cartToast.textContent = message;
+        cartToast.classList.add('show');
+        clearTimeout(cartToastTimer);
+        cartToastTimer = setTimeout(()=>cartToast.classList.remove('show'), 2400);
+      }
+      updateCartBadges(cartCount);
+
       (function(){
         const dropdowns = document.querySelectorAll('[data-dropdown]');
         function openDropdown(el, open){ if(!el) return; el.classList.toggle('open', open); const btn=el.querySelector('button[aria-haspopup]'); const panel=el.querySelector('.dropdown-panel'); if(btn) btn.setAttribute('aria-expanded', String(open)); if(panel) panel.setAttribute('aria-hidden', String(!open)); }
@@ -527,6 +808,35 @@
   </section>
     </div>
   </main>
+
+  <nav class="app-bottom-nav" role="navigation" aria-label="App Navigation">
+    <a href="/" class="bn-item" data-nav="home" aria-label="Home">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="#" id="toongaOpenNavBottom" class="bn-item" data-nav="pay" aria-label="Pay with Toonga">
+      <img src="/image/logo.png" alt="Toonga" class="ico" style="border-radius:6px"/>
+      <span>Pay</span>
+    </a>
+    <a href="{{ route('cart.index') }}" class="bn-item" data-nav="cart" aria-label="Cart">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14h9.66c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0018.89 5H6.21l-.94-2H2v2h2l3.6 7.59-1.35 2.44A2 2 0 006 17h12v-2H7.42a.25.25 0 01-.25-.25c0-.04.01-.08.03-.11L7.17 14z"/></svg>
+      <span>Cart</span>
+      @if($cartCount > 0)
+        <span class="bn-count" aria-hidden="true">{{ min($cartCount, 99) }}</span>
+      @endif
+    </a>
+    @guest
+      <a href="/login" class="bn-item" data-nav="account" aria-label="Account">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5S14.76 2 12 2 7 4.24 7 7s2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
+        <span>Account</span>
+      </a>
+    @else
+      <a href="/profile" class="bn-item" data-nav="account" aria-label="Account">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5S14.76 2 12 2 7 4.24 7 7s2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
+        <span>Account</span>
+      </a>
+    @endguest
+  </nav>
 
   <!-- templates for product visuals (SVGS) - unchanged -->
   <template id="t-product-1">
@@ -702,8 +1012,11 @@
           const hasBev = cats.find(c => (c.slug||'') === 'beverage');
           if(hasBev) { selectedCategory = 'beverage'; } else if(first && first.slug) { selectedCategory = first.slug; }
           setHeaderBackground();
-          const logo = document.querySelector('a.logo-wrap');
-          if(logo && first && first.slug){ logo.setAttribute('href', '/categories/' + (hasBev ? 'beverage' : first.slug)); }
+          const logos = document.querySelectorAll('a.logo-wrap');
+          if(logos.length && first && first.slug){
+            const target = '/categories/' + (hasBev ? 'beverage' : first.slug);
+            logos.forEach(link => link.setAttribute('href', target));
+          }
         } catch(e){
           console.warn('Failed to load categories', e);
         }
@@ -950,9 +1263,49 @@
               const pidInput = document.getElementById('cart-product-id');
               const qtyInput = document.getElementById('cart-quantity');
               if (!addForm || !pidInput) return;
+              const qty = qtyInput ? (parseInt(qtyInput.value || '1', 10) || 1) : 1;
               pidInput.value = String(pid);
-              if (qtyInput && !qtyInput.value) qtyInput.value = '1';
-              addForm.submit();
+              if (qtyInput) qtyInput.value = String(qty);
+
+              const csrf = document.querySelector('meta[name=\"csrf-token\"]')?.getAttribute('content');
+              if (!csrf || !window.fetch) {
+                addForm.submit();
+                return;
+              }
+
+              const formData = new FormData();
+              formData.append('_token', csrf);
+              formData.append('product_id', String(pid));
+              formData.append('quantity', String(qty));
+
+              buyBtn.disabled = true;
+              buyBtn.classList.add('is-loading');
+
+              fetch(addForm.getAttribute('action') || '/cart/add', {
+                method: 'POST',
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Accept': 'application/json'
+                },
+                body: formData,
+              }).then(async (res) => {
+                if (!res.ok) throw new Error('Request failed');
+                let data = {};
+                const type = res.headers.get('content-type') || '';
+                if (type.includes('application/json')) {
+                  data = await res.json();
+                }
+                const nextCount = (typeof data.cart_count !== 'undefined')
+                  ? Number(data.cart_count)
+                  : Number(document.body.dataset.cartCount || 0) + qty;
+                updateCartBadges(nextCount);
+                showCartToast(data.message || 'Added to cart.');
+              }).catch(() => {
+                addForm.submit();
+              }).finally(() => {
+                buyBtn.disabled = false;
+                buyBtn.classList.remove('is-loading');
+              });
             } catch(_) { /* noop */ }
           });
         }
