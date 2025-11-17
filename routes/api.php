@@ -2,6 +2,10 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Middleware\EnsureDriver;
+use App\Http\Controllers\Api\SalesAnalyticsController;
+use App\Http\Controllers\Api\SalesReportsController;
+use App\Http\Controllers\Api\DriverPortalController;
 
 /*
 |--------------------------------------------------------------------------
@@ -40,6 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders', [\App\Http\Controllers\Api\UserOrderController::class, 'index']);
     Route::get('/orders/{id}', [\App\Http\Controllers\Api\UserOrderController::class, 'show'])->where('id','[0-9]+');
     Route::patch('/orders/{id}/cancel', [\App\Http\Controllers\Api\UserOrderController::class, 'cancel'])->where('id','[0-9]+');
+    Route::get('/account/overview', [\App\Http\Controllers\Api\AccountOverviewController::class, 'overview']);
 });
 
 // MoMo callback (public)
@@ -63,10 +68,13 @@ Route::prefix('public')->group(function () {
     Route::post('/reels/{id}/view', [\App\Http\Controllers\Api\PublicReelsController::class, 'view']);
     Route::get('/reels/{id}', [\App\Http\Controllers\Api\PublicReelsController::class, 'show']);
     Route::get('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'comments']);
+    Route::middleware('web')->get('/vendors/{vendor}/follow', [\App\Http\Controllers\Api\VendorFollowController::class, 'status']);
     // Allow session-authenticated web users (Sanctum cookie) to perform actions
     Route::middleware(['web', 'auth:sanctum'])->group(function () {
         Route::post('/reels/{id}/like', [\App\Http\Controllers\Api\PublicReelsController::class, 'like']);
         Route::post('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'postComment']);
+        Route::post('/vendors/{vendor}/follow', [\App\Http\Controllers\Api\VendorFollowController::class, 'follow']);
+        Route::delete('/vendors/{vendor}/follow', [\App\Http\Controllers\Api\VendorFollowController::class, 'unfollow']);
     });
 });
 
@@ -81,7 +89,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // Vendor Portal (Sanctum + role) — add web for local stateful
-Route::prefix('vendor')->middleware(['web','auth:sanctum','ensure.vendor'])->group(function () {
+Route::prefix('vendor')->middleware(['web','ensure.vendor'])->group(function () {
     Route::get('/me', [\App\Http\Controllers\Api\VendorPortalController::class, 'me']);
     Route::get('/overview', [\App\Http\Controllers\Api\VendorPortalController::class, 'overview']);
     Route::get('/profile', [\App\Http\Controllers\Api\VendorPortalController::class, 'profile']);
@@ -93,10 +101,30 @@ Route::prefix('vendor')->middleware(['web','auth:sanctum','ensure.vendor'])->gro
     Route::delete('/products/{id}', [\App\Http\Controllers\Api\VendorProductController::class, 'destroy'])->where('id','[0-9]+');
     Route::get('/subcategories', [\App\Http\Controllers\Api\VendorPortalController::class, 'subcategories']);
     Route::get('/attributes', [\App\Http\Controllers\Api\VendorPortalController::class, 'attributes']);
-    Route::get('/payments', [\App\Http\Controllers\Api\VendorPortalController::class, 'payments']);
-    Route::get('/top-products', [\App\Http\Controllers\Api\VendorPortalController::class, 'topProducts']);
-    Route::get('/orders/recent', [\App\Http\Controllers\Api\VendorPortalController::class, 'recentOrders']);
+      Route::get('/payments', [\App\Http\Controllers\Api\VendorPortalController::class, 'payments']);
+      Route::get('/top-products', [\App\Http\Controllers\Api\VendorPortalController::class, 'topProducts']);
+      Route::get('/orders/recent', [\App\Http\Controllers\Api\VendorPortalController::class, 'recentOrders']);
     Route::get('/orders', [\App\Http\Controllers\Api\VendorPortalController::class, 'allOrders']);
+    Route::patch('/orders/{order}/logistics', [\App\Http\Controllers\Api\VendorPortalController::class, 'updateOrderLogistics'])->where('order','[0-9]+');
+    Route::get('/drivers', [\App\Http\Controllers\Api\VendorPortalController::class, 'driverDirectory']);
+      Route::get('/analytics', [\App\Http\Controllers\Api\VendorPortalController::class, 'analytics']);
+      Route::get('/reels/insights', [\App\Http\Controllers\Api\VendorPortalController::class, 'reelInsights']);
+      Route::get('/reports/download', [\App\Http\Controllers\Api\VendorPortalController::class, 'downloadReport']);
+      Route::get('/rewards', [\App\Http\Controllers\Api\VendorPortalController::class, 'rewards']);
+      Route::get('/reviews', [\App\Http\Controllers\Api\VendorPortalController::class, 'reviews']);
+      Route::get('/support/tickets', [\App\Http\Controllers\Api\VendorPortalController::class, 'supportTickets']);
+      Route::post('/support/tickets', [\App\Http\Controllers\Api\VendorPortalController::class, 'storeSupportTicket']);
+      Route::post('/support/tickets/{ticket}/comments', [\App\Http\Controllers\Api\VendorPortalController::class, 'addSupportComment'])->where('ticket','[0-9]+');
+  });
+
+Route::prefix('driver')->middleware(['web', EnsureDriver::class])->group(function () {
+    Route::get('/me', [DriverPortalController::class, 'me']);
+    Route::put('/profile', [DriverPortalController::class, 'updateProfile']);
+    Route::get('/orders', [DriverPortalController::class, 'orders']);
+    Route::post('/orders/confirm', [DriverPortalController::class, 'confirmByToken']);
+    Route::get('/support/tickets', [DriverPortalController::class, 'supportTickets']);
+    Route::post('/support/tickets', [DriverPortalController::class, 'storeTicket']);
+    Route::post('/support/tickets/{ticket}/comment', [DriverPortalController::class, 'addTicketComment']);
 });
 
 // Admin API (Sanctum + admin role)
@@ -227,6 +255,10 @@ Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group
     Route::post('/reels/{id}/unfeature', [\App\Http\Controllers\Admin\ReelAdminController::class, 'unfeature']);
     Route::delete('/reels/{id}', [\App\Http\Controllers\Admin\ReelAdminController::class, 'destroy']);
 
+    // Reel products
+    Route::get('/reel-products/by-reel/{reel}', [\App\Http\Controllers\Admin\ReelProductController::class, 'byReel'])->where('reel','[0-9]+');
+    Route::apiResource('reel-products', \App\Http\Controllers\Admin\ReelProductController::class)->except(['create','edit']);
+
     // Users (admin)
     Route::get('/users', [\App\Http\Controllers\Admin\UserController::class, 'list']);
     Route::post('/users', [\App\Http\Controllers\Admin\UserController::class, 'store']);
@@ -242,18 +274,76 @@ Route::get('/vendors', [\App\Http\Controllers\Api\VendorController::class, 'inde
 
 // Sales Portal API (session-based, role-restricted)
 // Use standard session auth since Sales uses web login
-Route::prefix('sales')->middleware(['web','auth','ensure.sales'])->group(function () {
-    Route::get('/me', [\App\Http\Controllers\Api\SalesPortalController::class, 'me']);
-    Route::get('/overview', [\App\Http\Controllers\Api\SalesPortalController::class, 'overview']);
-    // Products
-    Route::get('/products', [\App\Http\Controllers\Api\SalesPortalController::class, 'products']);
-    Route::post('/products', [\App\Http\Controllers\Api\SalesPortalController::class, 'storeProduct']);
-    // Vendors
-    Route::get('/vendors', [\App\Http\Controllers\Api\SalesPortalController::class, 'vendors']);
-    Route::post('/vendors', [\App\Http\Controllers\Api\SalesPortalController::class, 'storeVendor']);
-    // Orders / Payments / Contracts
-    Route::get('/orders', [\App\Http\Controllers\Api\SalesPortalController::class, 'orders']);
-    Route::get('/payments', [\App\Http\Controllers\Api\SalesPortalController::class, 'payments']);
-    Route::get('/contracts/signed', [\App\Http\Controllers\Api\SalesPortalController::class, 'contractsSigned']);
+  Route::prefix('sales')->middleware(['web','auth','ensure.sales'])->group(function () {
+      Route::get('/me', [\App\Http\Controllers\Api\SalesPortalController::class, 'me']);
+      Route::get('/overview', [\App\Http\Controllers\Api\SalesPortalController::class, 'overview']);
+      Route::get('/profile', [\App\Http\Controllers\Api\SalesPortalController::class, 'profile']);
+      Route::post('/profile', [\App\Http\Controllers\Api\SalesPortalController::class, 'updateProfile']);
+      Route::get('/notifications', [\App\Http\Controllers\Api\SalesPortalController::class, 'notifications']);
+      // Products
+      Route::get('/products', [\App\Http\Controllers\Api\SalesPortalController::class, 'products']);
+      Route::post('/products', [\App\Http\Controllers\Api\SalesPortalController::class, 'storeProduct']);
+      Route::get('/products/{product}', [\App\Http\Controllers\Api\SalesPortalController::class, 'showProduct'])->where('product','[0-9]+');
+      Route::put('/products/{product}', [\App\Http\Controllers\Api\SalesPortalController::class, 'updateProduct'])->where('product','[0-9]+');
+      Route::get('/categories', [\App\Http\Controllers\Api\SalesPortalController::class, 'categories']);
+      Route::get('/subcategories', [\App\Http\Controllers\Api\SalesPortalController::class, 'subcategories']);
+      Route::get('/attributes', [\App\Http\Controllers\Api\SalesPortalController::class, 'attributes']);
+      // Vendors
+      Route::get('/vendors', [\App\Http\Controllers\Api\SalesPortalController::class, 'vendors']);
+      Route::get('/vendors/{vendor}', [\App\Http\Controllers\Api\SalesPortalController::class, 'vendorDetail'])->where('vendor','[0-9]+');
+      Route::post('/vendors', [\App\Http\Controllers\Api\SalesPortalController::class, 'storeVendor']);
+      Route::get('/vendors-simple', [\App\Http\Controllers\Api\SalesPortalController::class, 'vendorsSimple']);
+      // Partners
+      Route::get('/partners', [\App\Http\Controllers\Api\SalesPortalController::class, 'partners']);
+      Route::post('/partners', [\App\Http\Controllers\Api\SalesPortalController::class, 'storePartner']);
+      Route::get('/offers', [\App\Http\Controllers\Api\SalesPortalController::class, 'offers']);
+      // Orders / Payments / Contracts
+      Route::get('/orders', [\App\Http\Controllers\Api\SalesPortalController::class, 'orders']);
+      Route::get('/payments', [\App\Http\Controllers\Api\SalesPortalController::class, 'payments']);
+      Route::get('/payments/{payment}', [\App\Http\Controllers\Api\SalesPortalController::class, 'showPayment'])->where('payment','[0-9]+');
+      Route::get('/tickets', [\App\Http\Controllers\Api\SalesTicketController::class, 'index']);
+      Route::post('/tickets', [\App\Http\Controllers\Api\SalesTicketController::class, 'store']);
+      Route::put('/tickets/{ticket}', [\App\Http\Controllers\Api\SalesTicketController::class, 'update'])->where('ticket','[0-9]+');
+      Route::get('/tickets/{ticket}/comments', [\App\Http\Controllers\Api\SalesTicketController::class, 'comments'])->where('ticket','[0-9]+');
+      Route::post('/tickets/{ticket}/comments', [\App\Http\Controllers\Api\SalesTicketController::class, 'addComment'])->where('ticket','[0-9]+');
+      Route::get('/contracts/signed', [\App\Http\Controllers\Api\SalesPortalController::class, 'contractsSigned']);
+      Route::get('/reels', [\App\Http\Controllers\Api\SalesPortalController::class, 'reels']);
+      Route::post('/reels', [\App\Http\Controllers\Api\SalesPortalController::class, 'storeReel']);
+      Route::post('/reels/preview', [\App\Http\Controllers\Api\SalesPortalController::class, 'previewReel']);
+      Route::put('/reels/{id}', [\App\Http\Controllers\Api\SalesPortalController::class, 'updateReel']);
+      Route::delete('/reels/{id}', [\App\Http\Controllers\Api\SalesPortalController::class, 'deleteReel']);
+      Route::get('/reel-products/by-reel/{reel}', [\App\Http\Controllers\Api\SalesReelProductController::class, 'byReel'])->where('reel','[0-9]+');
+      Route::apiResource('reel-products', \App\Http\Controllers\Api\SalesReelProductController::class)->except(['create','edit']);
+
+      Route::prefix('analytics')->group(function () {
+          Route::get('/summary', [SalesAnalyticsController::class, 'summary']);
+          Route::get('/products', [SalesAnalyticsController::class, 'products']);
+          Route::get('/customers', [SalesAnalyticsController::class, 'customers']);
+          Route::get('/traffic', [SalesAnalyticsController::class, 'traffic']);
+          Route::get('/reviews', [SalesAnalyticsController::class, 'reviews']);
+      });
+
+      Route::prefix('reports')->group(function () {
+          Route::get('/payments', [SalesReportsController::class, 'payments']);
+          Route::get('/commissions', [SalesReportsController::class, 'commissions']);
+          Route::get('/orders', [SalesReportsController::class, 'orders']);
+          Route::get('/inventory', [SalesReportsController::class, 'inventory']);
+          Route::get('/reels', [SalesReportsController::class, 'reels']);
+          Route::post('/export', [SalesReportsController::class, 'export']);
+      });
+  });
+
+Route::prefix('partner')->middleware(['web','auth','ensure.partner'])->group(function () {
+    Route::get('/overview', [\App\Http\Controllers\Api\PartnerPortalController::class, 'overview']);
+    Route::get('/offers', [\App\Http\Controllers\Api\PartnerPortalController::class, 'offers']);
+    Route::post('/offers', [\App\Http\Controllers\Api\PartnerPortalController::class, 'storeOffer']);
+    Route::put('/offers/{offer}', [\App\Http\Controllers\Api\PartnerPortalController::class, 'updateOffer'])->where('offer','[0-9]+');
+    Route::get('/ads/reports', [\App\Http\Controllers\Api\PartnerPortalController::class, 'adReports']);
 });
 
+Route::prefix('accountant')->middleware(['web','auth','ensure.accountant'])->group(function () {
+    Route::get('/approval-status', [\App\Http\Controllers\Api\AccountantPortalController::class, 'approvalStatus']);
+    Route::post('/request-approval', [\App\Http\Controllers\Api\AccountantPortalController::class, 'requestApproval']);
+    Route::get('/overview', [\App\Http\Controllers\Api\AccountantPortalController::class, 'overview']);
+    Route::get('/payments', [\App\Http\Controllers\Api\AccountantPortalController::class, 'payments']);
+});

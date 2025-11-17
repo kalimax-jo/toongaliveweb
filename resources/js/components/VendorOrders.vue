@@ -66,13 +66,22 @@
     <!-- Sales Chart -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
       <div class="lg:col-span-2 bg-white rounded-lg shadow-sm ring-1 ring-gray-200 p-6">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">Sales Overview</h3>
-        <div class="h-64 flex items-center justify-center text-gray-400">
-          <div class="text-center">
-            <svg class="w-16 h-16 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-            <p class="text-sm">Sales chart coming soon</p>
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-semibold text-gray-900">Sales Overview</h3>
+            <p class="text-sm text-gray-500" v-if="hasSalesData">Aggregated monthly revenue from paid orders.</p>
+            <p class="text-sm text-gray-500" v-else>We need paid orders before we can chart your revenue.</p>
+          </div>
+        </div>
+        <div class="h-64">
+          <canvas v-if="hasSalesData" ref="salesChart"></canvas>
+          <div v-else class="h-full flex items-center justify-center text-gray-400 text-sm">
+            <div class="text-center">
+              <svg class="w-12 h-12 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19h16M7 10l4 4 6-6" />
+              </svg>
+              <p>Sales chart will appear once you receive paid orders.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -197,6 +206,7 @@
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fulfillment</th>
               <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
               <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
             </tr>
@@ -225,6 +235,19 @@
                   {{ paymentStatusLabel(order.payment_status) }}
                 </span>
               </td>
+              <td class="px-6 py-4">
+                <div class="flex flex-col gap-1">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium" :class="pickupStatusClass(order.pickup_status)">
+                    <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="pickupStatusDotClass(order.pickup_status)"></span>
+                    {{ pickupStatusLabel(order.pickup_status) }}
+                  </span>
+                  <p class="text-xs text-gray-500">
+                    Driver:
+                    <span class="font-semibold text-gray-900">{{ order.driver_name || 'Not assigned' }}</span>
+                  </p>
+                  <p v-if="order.driver_email" class="text-xs text-gray-400">Email: {{ order.driver_email }}</p>
+                </div>
+              </td>
               <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 {{ formatDate(order.created_at) }}
               </td>
@@ -242,7 +265,7 @@
               </td>
             </tr>
             <tr v-if="filteredOrders.length === 0">
-              <td colspan="7" class="px-6 py-16 text-center">
+              <td colspan="8" class="px-6 py-16 text-center">
                 <div class="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
                   <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -258,14 +281,14 @@
     </div>
 
     <!-- Order Detail Modal (Simple) -->
-    <div v-if="selectedOrder" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" @click.self="selectedOrder = null">
+    <div v-if="selectedOrder" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" @click.self="closeOrderModal">
       <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         <div class="p-6 border-b border-gray-200 flex items-center justify-between">
           <div>
             <h3 class="text-xl font-semibold text-gray-900">Order #{{ selectedOrder.order_number }}</h3>
             <p class="text-sm text-gray-500 mt-1">Order ID: {{ selectedOrder.id }}</p>
           </div>
-          <button @click="selectedOrder = null" class="text-gray-400 hover:text-gray-600">
+          <button @click="closeOrderModal" class="text-gray-400 hover:text-gray-600">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
             </svg>
@@ -298,12 +321,181 @@
             <div class="text-xs text-gray-500 mb-2">Total Amount</div>
             <div class="text-2xl font-bold text-gray-900">{{ formatCurrency(selectedOrder.total_amount) }}</div>
           </div>
+          <div class="mt-6 border-t pt-6">
+            <h4 class="text-sm font-semibold text-gray-900 mb-4">Driver & Delivery</h4>
+            <div class="grid sm:grid-cols-3 gap-4 mb-4">
+              <div>
+                <div class="text-xs text-gray-500 mb-1">Fulfillment status</div>
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium" :class="pickupStatusClass(selectedOrder.pickup_status)">
+                  <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="pickupStatusDotClass(selectedOrder.pickup_status)"></span>
+                  {{ pickupStatusLabel(selectedOrder.pickup_status) }}
+                </span>
+              </div>
+              <div>
+                <div class="text-xs text-gray-500 mb-1">Picked up</div>
+                <div class="font-medium text-gray-900">
+                  {{ selectedOrder.picked_up_at ? formatDate(selectedOrder.picked_up_at) : 'Waiting for driver' }}
+                </div>
+              </div>
+              <div>
+                <div class="text-xs text-gray-500 mb-1">Completed</div>
+                <div class="font-medium text-gray-900">
+                  {{ selectedOrder.delivery_confirmed_at ? formatDate(selectedOrder.delivery_confirmed_at) : 'Not delivered yet' }}
+                </div>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs font-medium text-gray-500 mb-1 block">Driver name</label>
+                <input
+                  v-model="logisticsForm.driver_name"
+                  type="text"
+                  class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:ring-amber-500 focus:border-amber-500"
+                  placeholder="Assign driver name"
+                />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-gray-500 mb-1 block">Driver phone</label>
+                <input
+                  v-model="logisticsForm.driver_phone"
+                  type="text"
+                  class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:ring-amber-500 focus:border-amber-500"
+                  placeholder="+250 780 000 000"
+                />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="text-xs font-medium text-gray-500 mb-1 block">Driver email</label>
+                <input
+                  v-model="logisticsForm.driver_email"
+                  type="email"
+                  class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:ring-amber-500 focus:border-amber-500"
+                  placeholder="driver@example.com"
+                />
+                <p class="text-xs text-gray-500 mt-1">The email must belong to a driver portal account so they can see their deliveries.</p>
+              </div>
+            </div>
+            <div class="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold text-gray-900">Choose from registered drivers</p>
+                  <p class="text-xs text-gray-500">Selecting a driver fills in their contact details automatically.</p>
+                </div>
+                <button
+                  type="button"
+                  class="text-xs font-semibold text-amber-600 hover:text-amber-700"
+                  @click="refreshDrivers"
+                >
+                  Refresh list
+                </button>
+              </div>
+              <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <input
+                    v-model="driverSearch"
+                    @input="handleDriverSearch"
+                    type="text"
+                    class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:ring-amber-500 focus:border-amber-500"
+                    placeholder="Search driver name, email or phone"
+                  />
+                </div>
+                <div>
+                  <select
+                    v-model="selectedDriverId"
+                    @change="applySelectedDriver"
+                    :disabled="driversLoading || !drivers.length"
+                    class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:ring-amber-500 focus:border-amber-500"
+                  >
+                    <option value="">Select driver</option>
+                    <option
+                      v-for="driver in drivers"
+                      :key="driver.id"
+                      :value="driver.id"
+                    >
+                      {{ driver.name || 'Unnamed driver' }} — {{ driver.email }}{{ driver.phone ? ' · ' + driver.phone : '' }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+              <div class="mt-2 flex justify-end">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 disabled:opacity-50"
+                  :disabled="!selectedDriverId || logisticsSaving"
+                  @click="assignSelectedDriver"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Assign selected driver
+                </button>
+              </div>
+              <p v-if="driversLoading" class="text-xs text-gray-500 mt-2">Loading drivers...</p>
+              <p v-else-if="driversLoaded && !drivers.length" class="text-xs text-gray-500 mt-2">No drivers found. Invite drivers from the admin portal.</p>
+              <p v-if="driversError" class="text-xs text-red-600 mt-2">{{ driversError }}</p>
+            </div>
+            <div class="mt-5">
+              <div
+                v-if="selectedOrder.driver_email"
+                class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-1"
+              >
+                <div class="flex items-center justify-between">
+                  <p class="font-semibold">Driver assigned</p>
+                  <span class="text-xs uppercase tracking-wide text-amber-600">Portal active</span>
+                </div>
+                <p><span class="font-semibold">Name:</span> {{ selectedOrder.driver_name || 'Pending sync' }}</p>
+                <p><span class="font-semibold">Email:</span> {{ selectedOrder.driver_email }}</p>
+                <p v-if="selectedOrder.driver_phone"><span class="font-semibold">Phone:</span> {{ selectedOrder.driver_phone }}</p>
+                <div v-if="selectedOrder.delivery_qr_url" class="pt-2 flex flex-wrap gap-2">
+                  <button
+                    class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white text-amber-700 text-xs font-semibold hover:bg-amber-100 transition-colors"
+                    @click="copyDriverLink(selectedOrder.delivery_qr_url)"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8 17H6a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v2M8 17h8a2 2 0 002-2v-6a2 2 0 00-2-2h-2" />
+                    </svg>
+                    Copy confirmation link
+                  </button>
+                </div>
+              </div>
+              <div
+                v-else
+                class="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-500"
+              >
+                No driver is assigned to this order yet. Enter a driver email and save to invite them to the driver portal.
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-3 mt-4">
+              <button
+                class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
+                :disabled="logisticsSaving"
+                @click="saveDriverDetails"
+              >
+                Save driver info
+              </button>
+              <button
+                class="px-4 py-2 bg-amber-100 text-amber-700 rounded-lg text-sm font-semibold hover:bg-amber-200 disabled:opacity-50"
+                :disabled="logisticsSaving || selectedOrder.pickup_status === 'picked_up' || selectedOrder.pickup_status === 'delivered'"
+                @click="markOrderPickedUp"
+              >
+                Mark picked up
+              </button>
+              <button
+                class="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 disabled:opacity-50"
+                :disabled="logisticsSaving || selectedOrder.pickup_status === 'awaiting_pickup' || selectedOrder.pickup_status === 'delivered'"
+                @click="markOrderDelivered"
+              >
+                Mark completed
+              </button>
+            </div>
+            <p v-if="logisticsMessage" class="mt-3 text-sm text-green-600">{{ logisticsMessage }}</p>
+            <p v-if="logisticsError" class="mt-3 text-sm text-red-600">{{ logisticsError }}</p>
+          </div>
           <div class="mt-6 text-sm text-gray-500">
             For detailed order information, please contact support or check the full order management system.
           </div>
         </div>
         <div class="p-6 bg-gray-50 border-t flex justify-end gap-3">
-          <button @click="selectedOrder = null" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-white transition-colors">
+          <button @click="closeOrderModal" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-white transition-colors">
             Close
           </button>
         </div>
@@ -315,6 +507,9 @@
 <script>
 import VendorLayout from './VendorLayout.vue'
 import axios from 'axios'
+import { Chart, registerables } from 'chart.js'
+
+Chart.register(...registerables)
 
 export default {
   components: { VendorLayout },
@@ -330,7 +525,25 @@ export default {
       filteredOrders: [],
       topProducts: [],
       selectedOrder: null,
-      searchTimer: null
+      searchTimer: null,
+      logisticsForm: {
+        driver_name: '',
+        driver_phone: '',
+        driver_email: ''
+      },
+      logisticsSaving: false,
+      logisticsMessage: '',
+      logisticsError: '',
+      chartInstance: null,
+      drivers: [],
+      driversLoaded: false,
+      driversLoading: false,
+      driversError: '',
+      driverSearch: '',
+      driverSearchTimer: null,
+      selectedDriverId: '',
+      pendingDriverEmail: '',
+      lastDriverQuery: ''
     }
   },
   computed: {
@@ -359,6 +572,28 @@ export default {
         pendingOrders,
         completedOrders
       }
+    },
+    salesSeries() {
+      const buckets = new Map()
+      this.allOrders
+        .filter((order) => String(order.payment_status || '').toLowerCase() === 'paid')
+        .forEach((order) => {
+          const dateCandidate =
+            order.completed_at || order.delivery_confirmed_at || order.delivered_at || order.created_at
+          const parsed = dateCandidate ? new Date(dateCandidate) : null
+          if (!parsed || Number.isNaN(parsed.getTime())) return
+          const key = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}`
+          const label = parsed.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+          const existing = buckets.get(key) || { label, value: 0 }
+          existing.value += Number(order.total_amount || 0)
+          buckets.set(key, existing)
+        })
+      return Array.from(buckets.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map((entry) => entry[1])
+    },
+    hasSalesData() {
+      return this.salesSeries.length > 0
     }
   },
   async mounted() {
@@ -366,6 +601,18 @@ export default {
       this.loadOrders(),
       this.loadTopProducts()
     ])
+    this.renderSalesChart()
+    this.fetchDrivers()
+  },
+  watch: {
+    salesSeries() {
+      this.renderSalesChart()
+    }
+  },
+  beforeUnmount() {
+    if (this.searchTimer) clearTimeout(this.searchTimer)
+    if (this.driverSearchTimer) clearTimeout(this.driverSearchTimer)
+    this.destroySalesChart()
   },
   methods: {
     async loadOrders() {
@@ -380,6 +627,7 @@ export default {
         this.error = 'Failed to load orders.'
       } finally {
         this.loading = false
+        this.$nextTick(() => this.renderSalesChart())
       }
     },
     async loadTopProducts() {
@@ -405,7 +653,10 @@ export default {
       this.filteredOrders = this.allOrders.filter(order => {
         const searchOk = !s || 
           (order.order_number || '').toLowerCase().includes(s) ||
-          (order.customer || '').toLowerCase().includes(s)
+          (order.customer || '').toLowerCase().includes(s) ||
+          (order.driver_name || '').toLowerCase().includes(s) ||
+          (order.driver_phone || '').toLowerCase().includes(s) ||
+          (order.driver_email || '').toLowerCase().includes(s)
         
         const statusOk = status === 'all' || (order.status || '').toLowerCase() === status
         const paymentOk = payment === 'all' || (order.payment_status || '').toLowerCase() === payment
@@ -420,7 +671,31 @@ export default {
       this.filterOrders()
     },
     viewOrder(order) {
-      this.selectedOrder = order
+      this.selectedOrder = { ...order }
+      this.logisticsForm = {
+        driver_name: order.driver_name || '',
+        driver_phone: order.driver_phone || '',
+        driver_email: order.driver_email || ''
+      }
+      this.pendingDriverEmail = order.driver_email || ''
+      this.selectedDriverId = ''
+      this.alignSelectedDriver()
+      this.ensureDriversLoaded()
+      this.logisticsMessage = ''
+      this.logisticsError = ''
+    },
+    closeOrderModal() {
+      this.selectedOrder = null
+      this.logisticsMessage = ''
+      this.logisticsError = ''
+      this.logisticsForm = {
+        driver_name: '',
+        driver_phone: '',
+        driver_email: ''
+      }
+      this.selectedDriverId = ''
+      this.pendingDriverEmail = ''
+      this.driverSearch = ''
     },
     exportOrders() {
       alert('Export functionality coming soon!')
@@ -494,6 +769,223 @@ export default {
         'bg-yellow-600': s === 'pending',
         'bg-red-600': s === 'failed',
         'bg-gray-600': s === 'refunded' || !s
+      }
+    },
+    renderSalesChart() {
+      if (!this.hasSalesData) {
+        this.destroySalesChart()
+        return
+      }
+      this.$nextTick(() => {
+        const canvas = this.$refs.salesChart
+        if (!canvas) return
+        const ctx = canvas.getContext('2d')
+        this.destroySalesChart()
+        const labels = this.salesSeries.map((item) => item.label)
+        const values = this.salesSeries.map((item) => item.value)
+        this.chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Monthly revenue',
+                data: values,
+                backgroundColor: 'rgba(245, 158, 11, 0.8)',
+                borderColor: 'rgba(251, 191, 36, 1)',
+                borderWidth: 1,
+                borderRadius: 10,
+                borderSkipped: false,
+              },
+            ],
+          },
+          options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#475569' },
+              },
+              y: {
+                grid: { color: 'rgba(148,163,184,0.2)' },
+                ticks: {
+                  color: '#475569',
+                  callback: (value) => `RWF ${Number(value).toLocaleString()}`,
+                },
+              },
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                callbacks: {
+                  label: (context) => `Revenue: ${this.formatCurrency(context.parsed.y)}`,
+                },
+              },
+            },
+          },
+        })
+      })
+    },
+    destroySalesChart() {
+      if (this.chartInstance) {
+        this.chartInstance.destroy()
+        this.chartInstance = null
+      }
+    },
+    pickupStatusLabel(status) {
+      const s = (status || '').toLowerCase() || 'awaiting_pickup'
+      const labels = {
+        'awaiting_pickup': 'Awaiting pickup',
+        'picked_up': 'Picked up',
+        'in_transit': 'In transit',
+        'delivered': 'Completed'
+      }
+      return labels[s] || 'Awaiting pickup'
+    },
+    pickupStatusClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-gray-100 text-gray-800': !s || s === 'awaiting_pickup',
+        'bg-amber-100 text-amber-700': s === 'picked_up',
+        'bg-blue-100 text-blue-700': s === 'in_transit',
+        'bg-green-100 text-green-800': s === 'delivered'
+      }
+    },
+    pickupStatusDotClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-gray-600': !s || s === 'awaiting_pickup',
+        'bg-amber-500': s === 'picked_up',
+        'bg-blue-500': s === 'in_transit',
+        'bg-green-500': s === 'delivered'
+      }
+    },
+    applyOrderUpdate(updated) {
+      const mergeInto = list => {
+        const index = list.findIndex(item => item.id === updated.id)
+        if (index !== -1) {
+          list.splice(index, 1, { ...list[index], ...updated })
+        }
+      }
+      mergeInto(this.allOrders)
+      mergeInto(this.filteredOrders)
+
+      if (this.selectedOrder && this.selectedOrder.id === updated.id) {
+        this.selectedOrder = { ...this.selectedOrder, ...updated }
+        this.logisticsForm.driver_name = this.selectedOrder.driver_name || ''
+        this.logisticsForm.driver_phone = this.selectedOrder.driver_phone || ''
+        this.logisticsForm.driver_email = this.selectedOrder.driver_email || ''
+      }
+    },
+    async sendLogisticsUpdate(payload) {
+      if (!this.selectedOrder) return
+      this.logisticsSaving = true
+      this.logisticsMessage = ''
+      this.logisticsError = ''
+      try {
+        const { data } = await axios.patch(`/api/vendor/orders/${this.selectedOrder.id}/logistics`, payload)
+        if (data?.order) {
+          this.applyOrderUpdate(data.order)
+        }
+        this.logisticsMessage = data?.message || 'Order updated'
+      } catch (error) {
+        console.error('Failed to update logistics', error)
+        this.logisticsError = error.response?.data?.message || 'Failed to update order'
+      } finally {
+        this.logisticsSaving = false
+      }
+    },
+    saveDriverDetails() {
+      this.sendLogisticsUpdate({
+        driver_name: this.logisticsForm.driver_name || null,
+        driver_phone: this.logisticsForm.driver_phone || null,
+        driver_email: this.logisticsForm.driver_email || null
+      })
+    },
+    markOrderPickedUp() {
+      if (!this.selectedOrder) return
+      this.sendLogisticsUpdate({ mark_picked_up: true })
+    },
+    markOrderDelivered() {
+      if (!this.selectedOrder) return
+      this.sendLogisticsUpdate({ mark_delivered: true })
+    },
+    ensureDriversLoaded() {
+      if (this.driversLoaded || this.driversLoading) {
+        this.alignSelectedDriver()
+        return
+      }
+      this.fetchDrivers()
+    },
+    async fetchDrivers(query = '') {
+      const term = query || ''
+      this.driversLoading = true
+      this.driversError = ''
+      try {
+        const { data } = await axios.get('/api/vendor/drivers', {
+          params: { search: term }
+        })
+        this.drivers = Array.isArray(data?.drivers) ? data.drivers : []
+        this.driversLoaded = true
+        this.lastDriverQuery = term
+        this.alignSelectedDriver()
+      } catch (error) {
+        console.error('Failed to load drivers', error)
+        this.driversError = error.response?.data?.message || 'Failed to load drivers'
+      } finally {
+        this.driversLoading = false
+      }
+    },
+    handleDriverSearch() {
+      if (this.driverSearchTimer) {
+        clearTimeout(this.driverSearchTimer)
+      }
+      this.driverSearchTimer = setTimeout(() => {
+        this.fetchDrivers(this.driverSearch)
+      }, 300)
+    },
+    refreshDrivers() {
+      this.fetchDrivers(this.driverSearch)
+    },
+    alignSelectedDriver() {
+      if (!this.pendingDriverEmail) {
+        this.selectedDriverId = ''
+        return
+      }
+      const match = this.drivers.find(driver => (driver.email || '').toLowerCase() === this.pendingDriverEmail.toLowerCase())
+      if (match) {
+        this.selectedDriverId = match.id
+      } else if (!this.driversLoading && this.pendingDriverEmail && this.lastDriverQuery !== this.pendingDriverEmail) {
+        this.fetchDrivers(this.pendingDriverEmail)
+      }
+    },
+    applySelectedDriver() {
+      const driver = this.drivers.find(d => String(d.id) === String(this.selectedDriverId))
+      if (!driver) return
+      this.logisticsForm.driver_name = driver.name || ''
+      this.logisticsForm.driver_email = driver.email || ''
+      this.logisticsForm.driver_phone = driver.phone || ''
+      this.pendingDriverEmail = driver.email || ''
+    },
+    assignSelectedDriver() {
+      if (!this.selectedDriverId) return
+      this.applySelectedDriver()
+      this.saveDriverDetails()
+    },
+    copyDriverLink(url) {
+      if (!url) return
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard.writeText(url)
+          .then(() => {
+            this.logisticsMessage = 'Driver confirmation link copied to clipboard'
+          })
+          .catch(() => {
+            alert(url)
+          })
+      } else {
+        alert(url)
       }
     }
   }

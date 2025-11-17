@@ -10,6 +10,9 @@ use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\PasswordResetMail;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class User extends Authenticatable
 {
@@ -107,6 +110,33 @@ class User extends Authenticatable
     public function milesTransactions()
     {
         return $this->hasMany(MilesTransaction::class);
+    }
+
+    public function vendorFollows(): HasMany
+    {
+        return $this->hasMany(VendorFollow::class);
+    }
+
+    public function followedVendorAccounts(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'vendor_follows',
+            'user_id',
+            'vendor_id'
+        )->withTimestamps();
+    }
+
+    public function followedVendors(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            Vendor::class,
+            VendorFollow::class,
+            'user_id',   // VendorFollow.user_id references this user
+            'user_id',   // Vendor.user_id references the vendor's owning user
+            'id',
+            'vendor_id'
+        );
     }
 
     /**

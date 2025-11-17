@@ -34,6 +34,13 @@ class Order extends Model
         'billing_address',
         'shipping_address',
         'notes',
+        'pickup_status',
+        'picked_up_at',
+        'delivery_confirmed_at',
+        'driver_name',
+        'driver_phone',
+        'driver_id',
+        'delivery_qr_token',
     ];
 
     protected $casts = [
@@ -45,12 +52,20 @@ class Order extends Model
         'cashback_amount' => 'decimal:2',
         'billing_address' => 'array',
         'shipping_address' => 'array',
+        'picked_up_at' => 'datetime',
+        'delivery_confirmed_at' => 'datetime',
+        'driver_id' => 'integer',
     ];
 
     // Relationships
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'driver_id');
     }
 
     public function vendor(): BelongsTo

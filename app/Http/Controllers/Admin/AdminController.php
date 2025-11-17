@@ -597,18 +597,41 @@ class AdminController extends Controller
     // Simple vendors API for testing
     public function vendorsSimple(Request $request)
     {
-        // Get all vendors with category relationship and multiple categories plus contract
-        $vendors = Vendor::with(['category', 'categories', 'contract'])->get();
+        $search = trim((string) $request->input('search', ''));
+        $limit = (int) $request->input('limit', 0);
 
-        // Aggregate earnings and commission from paid orders
-        $aggregates = \App\Models\Order::query()
-            ->where('payment_status', 'paid')
-            ->selectRaw('vendor_id, COALESCE(SUM(vendor_amount),0) as vendor_earnings, COALESCE(SUM(commission_amount),0) as commission_earned')
-            ->groupBy('vendor_id')
-            ->get()
-            ->keyBy('vendor_id');
+        $query = Vendor::with(['category', 'categories', 'contract', 'user']);
 
-        // Attach computed fields to each vendor model for the response
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('business_name', 'like', "%{$search}%")
+                    ->orWhere('contact_name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        $query->orderBy('business_name');
+
+        if ($limit > 0) {
+            $query->limit(min($limit, 100));
+        }
+
+        $vendors = $query->get();
+
+        $vendorIds = $vendors->pluck('id');
+        $aggregates = collect();
+
+        if ($vendorIds->isNotEmpty()) {
+            $aggregates = Order::query()
+                ->where('payment_status', 'paid')
+                ->whereIn('vendor_id', $vendorIds)
+                ->selectRaw('vendor_id, COALESCE(SUM(vendor_amount),0) as vendor_earnings, COALESCE(SUM(commission_amount),0) as commission_earned')
+                ->groupBy('vendor_id')
+                ->get()
+                ->keyBy('vendor_id');
+        }
+
         $vendors->each(function ($v) use ($aggregates) {
             $agg = $aggregates->get($v->id);
             $v->setAttribute('vendor_earnings', (float) ($agg->vendor_earnings ?? 0));
@@ -618,7 +641,7 @@ class AdminController extends Controller
         return response()->json([
             'success' => true,
             'count' => $vendors->count(),
-            'vendors' => $vendors->toArray(),
+            'vendors' => $vendors->values()->toArray(),
         ]);
     }
 

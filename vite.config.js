@@ -21,6 +21,10 @@ export default defineConfig({
                 'resources/js/bootstrap-auth.js',
                 // Public category featured products
                 'resources/js/public/category-featured.js',
+                // Reels page assets
+                'resources/css/reels-desktop.css',
+                'resources/css/reels-mobile.css',
+                'resources/js/reels.js',
             ],
             refresh: true,
         }),

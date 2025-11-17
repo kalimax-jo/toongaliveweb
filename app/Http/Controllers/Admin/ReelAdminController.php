@@ -13,7 +13,7 @@ class ReelAdminController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Reel::with(['vendor', 'product'])->orderByDesc('created_at');
+        $query = Reel::with(['vendor', 'vendorProfile', 'product.vendor', 'offer'])->orderByDesc('created_at');
 
         if ($request->has('status')) {
             $query->where('status', $request->input('status'));
@@ -75,7 +75,8 @@ class ReelAdminController extends Controller
             'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo|max:51200',
             'duration' => 'nullable|string|max:50',
             'is_active' => 'nullable|boolean',
-            'product_id' => 'nullable|integer|exists:products,id'
+            'product_id' => 'nullable|integer|exists:products,id',
+            'vendor_id' => 'nullable|integer|exists:users,id'
         ]);
 
         // map product_id to linked_product_id (model uses linked_product_id)
@@ -105,8 +106,15 @@ class ReelAdminController extends Controller
         // detect type + thumbnail if URL provided
         if (!empty($data['video_url'])) {
             $preview = $this->detectVideoType($data['video_url']);
-            if ($preview['type']) $data['video_type'] = $preview['type'];
-            if (!empty($preview['thumbnail'])) $data['thumbnail'] = $preview['thumbnail'];
+            if ($preview['type']) {
+                $data['video_type'] = $preview['type'];
+                if ($preview['type'] === 'gdrive' && !empty($preview['embed'])) {
+                    $data['video_url'] = $preview['embed'];
+                }
+            }
+            if (!empty($preview['thumbnail'])) {
+                $data['thumbnail'] = $preview['thumbnail'];
+            }
         }
 
         $reel = Reel::create($data);
@@ -125,8 +133,13 @@ class ReelAdminController extends Controller
             'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo|max:51200',
             'duration' => 'nullable|string|max:50',
             'is_active' => 'nullable|boolean',
-            'product_id' => 'nullable|integer|exists:products,id'
+            'product_id' => 'nullable|integer|exists:products,id',
+            'vendor_id' => 'nullable|integer|exists:users,id'
         ]);
+
+        if (!$request->exists('vendor_id')) {
+            unset($data['vendor_id']);
+        }
 
         if (isset($data['product_id'])) {
             $data['linked_product_id'] = $data['product_id'];
@@ -145,8 +158,15 @@ class ReelAdminController extends Controller
         // detect type + thumbnail if URL provided and changed
         if (!empty($data['video_url']) && $data['video_url'] !== $reel->video_url) {
             $preview = $this->detectVideoType($data['video_url']);
-            if ($preview['type']) $data['video_type'] = $preview['type'];
-            if (!empty($preview['thumbnail'])) $data['thumbnail'] = $preview['thumbnail'];
+            if ($preview['type']) {
+                $data['video_type'] = $preview['type'];
+                if ($preview['type'] === 'gdrive' && !empty($preview['embed'])) {
+                    $data['video_url'] = $preview['embed'];
+                }
+            }
+            if (!empty($preview['thumbnail'])) {
+                $data['thumbnail'] = $preview['thumbnail'];
+            }
         }
 
         $reel->fill($data);
@@ -163,8 +183,12 @@ class ReelAdminController extends Controller
         // if file provided, return local preview path (not saved permanently yet)
         if ($request->hasFile('video_file')) {
             $file = $request->file('video_file');
-            $tmpPath = $file->store('temp_reels');
-            return response()->json(['type' => 'local', 'preview' => Storage::url($tmpPath), 'tmp_path' => $tmpPath]);
+            $tmpPath = $file->store('temp_reels', 'public');
+            return response()->json([
+                'type' => 'local',
+                'preview' => Storage::disk('public')->url($tmpPath),
+                'tmp_path' => $tmpPath
+            ]);
         }
 
         $url = $request->input('video_url');
@@ -178,8 +202,12 @@ class ReelAdminController extends Controller
 
     protected function handleUploadedFile($file)
     {
-        $path = $file->store('reels');
-        return ['path' => Storage::url($path), 'raw_path' => $path];
+        $path = $file->store('reels', 'public');
+
+        return [
+            'path' => Storage::disk('public')->url($path),
+            'raw_path' => $path,
+        ];
     }
 
     protected function detectVideoType($url)
@@ -213,15 +241,39 @@ class ReelAdminController extends Controller
 
         // Google Drive: convert to preview URL when possible
         if (Str::contains($url, 'drive.google.com')) {
-            // extract file id from patterns like /d/FILEID/ or open?id=FILEID
+            $result['type'] = 'gdrive';
+
+            $base = $url;
             if (preg_match('#/d/([a-zA-Z0-9_-]+)#', $url, $m) || preg_match('#[?&]id=([a-zA-Z0-9_-]+)#', $url, $m)) {
                 $fid = $m[1];
-                $result['type'] = 'gdrive';
-                $result['embed'] = "https://drive.google.com/file/d/{$fid}/preview";
-                return $result;
+                $base = "https://drive.google.com/file/d/{$fid}/preview";
+            } elseif (str_contains($url, '/view')) {
+                $base = str_replace('/view', '/preview', $url);
+            } elseif (!str_contains($url, '/preview')) {
+                $base = rtrim($url, '/') . '/preview';
             }
-            $result['type'] = 'gdrive';
-            $result['embed'] = $url;
+
+            $parts = parse_url($base);
+            $query = [];
+            if (!empty($parts['query'])) {
+                parse_str($parts['query'], $query);
+            }
+            $query['autoplay'] = '1';
+            $query['mute'] = '1';
+            $query['controls'] = '0';
+            $query['loop'] = '1';
+
+            $rebuilt = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? 'drive.google.com');
+            if (!empty($parts['port'])) {
+                $rebuilt .= ':' . $parts['port'];
+            }
+            $rebuilt .= $parts['path'] ?? '';
+            $rebuilt .= '?' . http_build_query($query);
+            if (!empty($parts['fragment'])) {
+                $rebuilt .= '#' . $parts['fragment'];
+            }
+
+            $result['embed'] = $rebuilt;
             return $result;
         }
 

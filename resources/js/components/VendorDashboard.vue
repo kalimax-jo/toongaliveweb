@@ -94,14 +94,14 @@
           <span class="text-sm font-medium text-gray-700 group-hover:text-purple-700">View Orders</span>
         </a>
         
-        <button disabled class="flex flex-col items-center p-4 border-2 border-gray-200 rounded-lg opacity-50 cursor-not-allowed">
-          <div class="bg-gray-100 p-3 rounded-full mb-3">
-            <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        <a href="/vendor/analytics" class="flex flex-col items-center p-4 border-2 border-gray-200 rounded-lg hover:border-amber-500 hover:bg-amber-50 transition-all duration-200 group">
+          <div class="bg-amber-100 p-3 rounded-full group-hover:bg-amber-200 transition-colors mb-3">
+            <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3v18M6 8v13m10-10v10m5-6v6M1 14v6"/>
             </svg>
           </div>
-          <span class="text-sm font-medium text-gray-400">Analytics</span>
-        </button>
+          <span class="text-sm font-medium text-gray-700 group-hover:text-amber-700">Analytics</span>
+        </a>
       </div>
     </div>
 
@@ -500,4 +500,3 @@ export default {
   }
 }
 </script>
-

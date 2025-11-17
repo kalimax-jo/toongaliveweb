@@ -1,5 +1,5 @@
 <template>
-  <admin-layout>
+  <component :is="layoutComponent" v-bind="layoutProps">
     <div class="p-6">
       <!-- Header -->
       <div class="mb-6">
@@ -230,10 +230,14 @@
 
         <!-- Actions -->
         <div class="mt-6 pt-6 border-t flex gap-3">
-          <button @click="goBack" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors">
+          <a :href="backUrl" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors text-center">
             ← Back to Reels
-          </button>
-          <a :href="`/admin/reels/${reel.id}/edit`" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
+          </a>
+          <a
+            v-if="canEdit"
+            :href="`/admin/reels/${reel.id}/edit`"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+          >
             Edit Reel
           </a>
         </div>
@@ -241,12 +245,21 @@
         </div>
       </div>
     </div>
-  </admin-layout>
+  </component>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import AdminLayout from './AdminLayout.vue';
+import SalesLayout from './sales/SalesLayout.vue';
+
+const props = defineProps({
+  mode: {
+    type: String,
+    default: 'admin',
+    validator: (value) => ['admin', 'sales'].includes(value),
+  },
+});
 
 const reel = ref(window.reelData || {});
 const videoPlayer = ref(null);
@@ -381,6 +394,18 @@ const embedUrlWithParams = computed(() => {
   return url.toString();
 });
 
+const isSalesMode = computed(() => props.mode === 'sales');
+const layoutComponent = computed(() => (isSalesMode.value ? SalesLayout : AdminLayout));
+const layoutProps = computed(() => {
+  if (isSalesMode.value) {
+    return {
+      pageTitle: 'Reel Preview',
+      pageDescription: reel.value.title || '',
+    };
+  }
+  return {};
+});
+
 const statusClass = computed(() => {
   const status = reel.value.status?.toLowerCase() || 'pending';
   return {
@@ -390,6 +415,9 @@ const statusClass = computed(() => {
     'bg-gray-100 text-gray-800': !['approved', 'pending', 'rejected'].includes(status)
   };
 });
+
+const backUrl = computed(() => (isSalesMode.value ? '/sales/reels' : '/admin/nightlife'));
+const canEdit = computed(() => !isSalesMode.value);
 
 const togglePlay = () => {
   if (videoPlayer.value) {
@@ -437,10 +465,6 @@ const toggleMute = () => {
   // For YouTube iframe, we need to reload with new mute parameter
   // Note: YouTube iframe doesn't support runtime mute toggle easily
   // The computed embedUrlWithParams will update automatically
-};
-
-const goBack = () => {
-  window.history.back();
 };
 
 const formatPrice = (price, currency = null) => {

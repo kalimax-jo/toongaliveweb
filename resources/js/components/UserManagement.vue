@@ -122,7 +122,7 @@ export default {
         is_active: true,
       },
       currentUser: null,
-  roles: ['admin','sales','accountant','ads_manager','system','partner','vendor','client']
+  roles: ['admin','sales','accountant','ads_manager','system','partner','vendor','client','driver']
     }
   },
   mounted() {

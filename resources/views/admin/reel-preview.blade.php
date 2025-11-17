@@ -21,8 +21,11 @@
     </script>
 </head>
 <body>
+    @php
+        $mode = request()->routeIs('sales.*') ? 'sales' : 'admin';
+    @endphp
     <div id="app">
-        <admin-reel-preview></admin-reel-preview>
+        <admin-reel-preview mode="{{ $mode }}"></admin-reel-preview>
     </div>
 </body>
 </html>

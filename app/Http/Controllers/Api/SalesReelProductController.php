@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Reel;
+use App\Models\ReelProduct;
+use Illuminate\Http\Request;
+
+class SalesReelProductController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = ReelProduct::with(['reel', 'vendor', 'product'])->orderByDesc('created_at');
+
+        if ($request->filled('reel_id')) {
+            $query->where('reel_id', $request->input('reel_id'));
+        }
+
+        if ($request->boolean('paginated', true)) {
+            $perPage = (int) $request->input('per_page', 15);
+            return response()->json($query->paginate($perPage));
+        }
+
+        return response()->json(['data' => $query->get()]);
+    }
+
+    public function show(ReelProduct $reelProduct)
+    {
+        $reelProduct->load(['reel', 'vendor', 'product']);
+        return response()->json(['data' => $reelProduct]);
+    }
+
+    public function byReel($reelId)
+    {
+        $reel = Reel::findOrFail($reelId);
+        $product = $reel->offer()->with(['vendor', 'product'])->first();
+
+        return response()->json(['data' => $product]);
+    }
+
+    public function store(Request $request)
+    {
+        $payload = $this->validateData($request);
+        $product = ReelProduct::create($payload);
+        $product->load(['reel', 'vendor', 'product']);
+
+        return response()->json(['data' => $product], 201);
+    }
+
+    public function update(Request $request, ReelProduct $reelProduct)
+    {
+        $payload = $this->validateData($request, $reelProduct->id);
+        $reelProduct->fill($payload);
+        $reelProduct->save();
+        $reelProduct->load(['reel', 'vendor', 'product']);
+
+        return response()->json(['data' => $reelProduct]);
+    }
+
+    public function destroy(ReelProduct $reelProduct)
+    {
+        $reelProduct->delete();
+        return response()->json(['deleted' => true]);
+    }
+
+    protected function validateData(Request $request, ?int $currentId = null): array
+    {
+        $payload = $request->validate([
+            'reel_id' => 'required|exists:reels,id',
+            'vendor_id' => 'nullable|exists:users,id',
+            'product_id' => 'nullable|exists:products,id',
+            'product_type' => 'required|string|max:50',
+            'title' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'cta_label' => 'nullable|string|max:40',
+            'price' => 'required|numeric|min:0',
+            'currency' => 'required|string|size:3',
+            'inventory' => 'nullable|integer|min:0',
+            'max_per_user' => 'nullable|integer|min:1',
+            'sale_starts_at' => 'nullable|date',
+            'sale_ends_at' => 'nullable|date|after_or_equal:sale_starts_at',
+            'metadata' => 'nullable|array',
+        ]);
+
+        $payload['cta_label'] = $payload['cta_label'] ?? 'Buy Now';
+        $payload['status'] = 'draft';
+        $payload['is_active'] = false;
+
+        if (isset($payload['metadata']) && is_array($payload['metadata'])) {
+            $payload['metadata'] = array_filter($payload['metadata'], fn ($value) => $value !== null && $value !== '');
+        }
+
+        return $payload;
+    }
+}

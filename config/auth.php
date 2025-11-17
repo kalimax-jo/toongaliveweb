@@ -45,6 +45,10 @@ return [
             // Authenticate vendor users against the users table
             'provider' => 'users',
         ],
+        'driver' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

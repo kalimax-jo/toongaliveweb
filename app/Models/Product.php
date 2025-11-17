@@ -86,6 +86,7 @@ class Product extends Model
         'tags' => 'array',
         'attributes' => 'array',
     'category_attributes' => 'array',
+        'images' => 'array',
         'is_featured' => 'boolean',
         'featured' => 'boolean',
         'can_have_miles' => 'boolean',

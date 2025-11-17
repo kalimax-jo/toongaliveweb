@@ -9,7 +9,7 @@
 </head>
 <body class="bg-gray-100">
     <div id="app">
-        <nightlife-management></nightlife-management>
+        <nightlife-management mode="admin"></nightlife-management>
     </div>
 </body>
 </html>

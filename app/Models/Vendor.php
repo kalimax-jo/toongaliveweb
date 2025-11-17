@@ -92,6 +92,23 @@ class Vendor extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function followerRecords(): HasMany
+    {
+        return $this->hasMany(VendorFollow::class, 'vendor_id', 'user_id');
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'vendor_follows',
+            'vendor_id',
+            'user_id',
+            'user_id',
+            'id'
+        )->withTimestamps();
+    }
+
     // Contract relationship
     public function contract(): HasOne
     {

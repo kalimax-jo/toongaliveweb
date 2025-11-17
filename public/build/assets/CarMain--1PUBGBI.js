@@ -1,1 +1,0 @@
-import{c as e,o,a as s}from"./vue.esm-bundler-De56WZdM.js";import{_ as r}from"./_plugin-vue_export-helper-DlAUqK2U.js";const t={name:"CarMain"},n={class:"car-main"};function c(_,a,d,i,p,m){return o(),e("div",n,[...a[0]||(a[0]=[s("h1",null,"Cars",-1)])])}const u=r(t,[["render",c],["__scopeId","data-v-2007acd7"]]);export{u as default};

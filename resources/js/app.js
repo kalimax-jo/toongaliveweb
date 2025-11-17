@@ -77,12 +77,38 @@ import CategoryLandingManagement from './components/CategoryLandingManagement.vu
 import SubcategoryManagement from './components/SubcategoryManagement.vue';
 import AttributeManagement from './components/AttributeManagement.vue';
 import VendorDashboard from './components/VendorDashboard.vue';
+import VendorPayments from './components/VendorPayments.vue';
+import VendorAnalytics from './components/VendorAnalytics.vue';
+import VendorReports from './components/VendorReports.vue';
+import VendorReelsInsights from './components/VendorReelsInsights.vue';
+import VendorRewards from './components/VendorRewards.vue';
+import VendorReviews from './components/VendorReviews.vue';
+import VendorSupport from './components/VendorSupport.vue';
 import UserDashboard from './components/UserDashboard.vue';
 import VendorOrders from './components/VendorOrders.vue';
+import PartnerDashboard from './components/PartnerDashboard.vue';
+import AccountantDashboard from './components/AccountantDashboard.vue';
+import DriverLayout from './components/driver/DriverLayout.vue';
+import DriverDashboard from './components/driver/DriverDashboard.vue';
+import DriverDeliveries from './components/driver/DriverDeliveries.vue';
+import DriverSupport from './components/driver/DriverSupport.vue';
+import DriverProfile from './components/driver/DriverProfile.vue';
+import DriverConfirmDelivery from './components/driver/DriverConfirmDelivery.vue';
 // Sales Portal components
 import SalesLayout from './components/sales/SalesLayout.vue';
 import SalesDashboard from './components/sales/SalesDashboard.vue';
 import SalesVendorsList from './components/sales/SalesVendorsList.vue';
+import SalesPartnerOnboarding from './components/sales/SalesPartnerOnboarding.vue';
+import SalesProductCreate from './components/sales/SalesProductCreate.vue';
+import SalesProductsList from './components/sales/SalesProductsList.vue';
+import SalesOrdersList from './components/sales/SalesOrdersList.vue';
+import SalesPaymentsList from './components/sales/SalesPaymentsList.vue';
+import SalesTicketsBoard from './components/sales/SalesTicketsBoard.vue';
+import SalesProfileSettings from './components/sales/SalesProfileSettings.vue';
+import SalesOffersList from './components/sales/SalesOffersList.vue';
+import SalesContractsView from './components/sales/SalesContractsView.vue';
+import SalesAnalyticsOverview from './components/sales/SalesAnalyticsOverview.vue';
+import SalesReportsHub from './components/sales/SalesReportsHub.vue';
 
 // Public Pages
 import PublicLayout from './layouts/PublicLayout.vue';
@@ -133,11 +159,38 @@ app.component('system-settings', SystemSettings);
 app.component('subcategory-management', SubcategoryManagement);
 app.component('attribute-management', AttributeManagement);
 app.component('vendor-dashboard', VendorDashboard);
+app.component('vendor-orders', VendorOrders);
+app.component('vendor-payments', VendorPayments);
+app.component('vendor-analytics', VendorAnalytics);
+app.component('vendor-reports', VendorReports);
+app.component('vendor-reels-insights', VendorReelsInsights);
+app.component('vendor-rewards', VendorRewards);
+app.component('vendor-reviews', VendorReviews);
+app.component('vendor-support', VendorSupport);
 app.component('user-dashboard', UserDashboard);
+app.component('partner-dashboard', PartnerDashboard);
+app.component('accountant-dashboard', AccountantDashboard);
+app.component('driver-layout', DriverLayout);
+app.component('driver-dashboard', DriverDashboard);
+app.component('driver-deliveries', DriverDeliveries);
+app.component('driver-support', DriverSupport);
+app.component('driver-profile', DriverProfile);
+app.component('driver-confirm-delivery', DriverConfirmDelivery);
 
 app.component('sales-vendors-list', SalesVendorsList);
 app.component('sales-layout', SalesLayout);
 app.component('sales-dashboard', SalesDashboard);
+app.component('sales-partner-onboarding', SalesPartnerOnboarding);
+app.component('sales-product-create', SalesProductCreate);
+app.component('sales-products-list', SalesProductsList);
+app.component('sales-orders-list', SalesOrdersList);
+app.component('sales-payments-list', SalesPaymentsList);
+app.component('sales-tickets-board', SalesTicketsBoard);
+app.component('sales-profile-settings', SalesProfileSettings);
+app.component('sales-offers-list', SalesOffersList);
+app.component('sales-contracts-view', SalesContractsView);
+app.component('sales-analytics-overview', SalesAnalyticsOverview);
+app.component('sales-reports-hub', SalesReportsHub);
 app.component('vendor-profile', (await import('./components/VendorProfile.vue')).default);
 
 // Public components

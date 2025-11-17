@@ -1,16 +1,15 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Partner Dashboard</title>
-  @vite(['resources/css/app.css','resources/js/app.js'])
+  @include('partials.vite', ['assets' => ['resources/css/app.css','resources/js/app.js']])
 </head>
 <body class="antialiased bg-gray-50">
-  <div class="max-w-4xl mx-auto py-10 px-4">
-    <h1 class="text-2xl font-bold mb-4">Partner Dashboard</h1>
-    <p class="text-gray-600">Welcome! This is a placeholder dashboard for partners.</p>
+  <div id="app">
+    <partner-dashboard></partner-dashboard>
   </div>
 </body>
 </html>
-

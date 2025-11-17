@@ -161,7 +161,48 @@ class ProcessVendorPayout implements ShouldQueue
 
     private function resolveVendorMsisdn(Payment $payment): ?string
     {
-        return $payment->vendor?->preferredMomoMsisdn();
+        $vendor = $payment->vendor;
+        if (!$vendor) {
+            return null;
+        }
+
+        $candidates = array_filter([
+            $vendor->preferredMomoMsisdn(),
+            $vendor->phone,
+            optional($vendor->user)->phone,
+        ]);
+
+        foreach ($candidates as $candidate) {
+            $normalized = $this->normalizeMsisdn($candidate);
+            if ($normalized) {
+                return $normalized;
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeMsisdn(?string $phone): ?string
+    {
+        if (!$phone) {
+            return null;
+        }
+        $digits = $this->sanitizePhone($phone);
+        if (!$digits) {
+            return null;
+        }
+
+        // Convert 9 digit numbers to local format (07xxxxxxx)
+        if (strlen($digits) === 9 && str_starts_with($digits, '7')) {
+            $digits = '0' . $digits;
+        }
+
+        // Convert international format 2507xxxxxxx to 07xxxxxxx
+        if (strlen($digits) === 12 && str_starts_with($digits, '2507')) {
+            $digits = '0' . substr($digits, 3);
+        }
+
+        return $digits;
     }
 
     private function sanitizePhone(string $phone): string

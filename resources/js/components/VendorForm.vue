@@ -1,9 +1,5 @@
-<template>
-  <AdminLayout 
-    :pageTitle="pageTitle"
-    :pageDescription="pageDescription"
-    activePage="Vendor Management"
-  >
+﻿<template>
+  <component :is="layoutComponent" v-bind="layoutProps">
     <!-- Header Actions -->
     <template #headerActions>
       <button 
@@ -17,7 +13,7 @@
         :disabled="isSaving"
         class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 disabled:opacity-50"
       >
-        <i class="fas fa-save mr-2"></i>{{ isSaving ? 'Saving...' : 'Save Vendor' }}
+        <i class="fas fa-save mr-2"></i>{{ isSaving ? 'Saving...' : (isSalesMode ? 'Submit Vendor' : 'Save Vendor') }}
       </button>
     </template>
 
@@ -61,7 +57,7 @@
                 </div>
               </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" v-if="!isSalesMode">
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Assign User *</label>
                 <select v-model="vendorForm.user_id" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -90,8 +86,8 @@
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter business name"
                 />
+                <div v-if="errors.business_name" class="text-xs text-red-600 mt-1">{{ errors.business_name[0] }}</div>
               </div>
-              
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Contact Name *</label>
                 <input 
@@ -101,6 +97,7 @@
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter contact person name"
                 />
+                <div v-if="errors.contact_name" class="text-xs text-red-600 mt-1">{{ errors.contact_name[0] }}</div>
               </div>
             </div>
 
@@ -114,16 +111,18 @@
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter email address"
                 />
+                <div v-if="errors.email" class="text-xs text-red-600 mt-1">{{ errors.email[0] }}</div>
               </div>
-              
               <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
                 <input 
                   v-model="vendorForm.phone"
                   type="tel" 
+                  required
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter phone number"
                 />
+                <div v-if="errors.phone" class="text-xs text-red-600 mt-1">{{ errors.phone[0] }}</div>
               </div>
             </div>
 
@@ -185,7 +184,7 @@
                 <p class="text-xs text-gray-500 mt-1">For backward compatibility with existing system</p>
               </div>
               
-              <div>
+              <div v-if="!isSalesMode">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
                 <select 
                   v-model="vendorForm.status"
@@ -196,6 +195,10 @@
                   <option value="rejected">Rejected</option>
                 </select>
               </div>
+              <div v-else class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                <p class="text-sm text-gray-600">Sales submissions are automatically set to <span class="font-semibold text-yellow-600">Pending</span> until an admin approves them.</p>
+              </div>
             </div>
 
             <div>
@@ -203,9 +206,11 @@
               <textarea 
                 v-model="vendorForm.address"
                 rows="3"
+                required
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Enter business address"
               ></textarea>
+              <div v-if="errors.address" class="text-xs text-red-600 mt-1">{{ errors.address[0] }}</div>
             </div>
 
             <div>
@@ -213,9 +218,11 @@
               <textarea 
                 v-model="vendorForm.description"
                 rows="4"
+                required
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Describe the business and services offered"
               ></textarea>
+              <div v-if="errors.description" class="text-xs text-red-600 mt-1">{{ errors.description[0] }}</div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -230,7 +237,7 @@
               </div>
               
               <div>
-              
+                <label class="block text-sm font-medium text-gray-700 mb-2">Commission Rate (%)</label>
                 <input 
                   v-model="vendorForm.commission_rate"
                   type="number" 
@@ -245,16 +252,16 @@
           </div>
 
           <!-- Payout Wallet (Mobile Money) -->
-          <div class="px-6 py-4 border-t border-gray-200">
+          <div class="px-6 py-4 border-t border-gray-200" v-if="!isSalesMode">
             <h3 class="text-lg font-medium text-gray-900">Payout Wallet (Mobile Money)</h3>
             <p class="text-sm text-gray-500 mt-1">Set the vendor's default mobile money number used for commission payouts.</p>
           </div>
-          <div class="p-6 space-y-4">
+          <div class="p-6 space-y-4" v-if="!isSalesMode">
             <div class="bg-blue-50 border border-blue-200 rounded-md p-4" v-if="isEditing">
               <div class="text-sm text-blue-900">
                 <strong>Current default:</strong>
                 <template v-if="currentPayout && currentPayout.account">
-                  {{ currentPayout.account.provider ? currentPayout.account.provider.toUpperCase() + ' · ' : '' }}{{ currentPayout.account.phone }}
+                  {{ currentPayout.account.provider ? currentPayout.account.provider.toUpperCase() + ' Â· ' : '' }}{{ currentPayout.account.phone }}
                 </template>
                 <template v-else>
                   No payout wallet set.
@@ -299,29 +306,36 @@
               :disabled="isSaving"
               class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
             >
-              {{ isSaving ? 'Saving...' : (isEditing ? 'Update Vendor' : 'Create Vendor') }}
+              {{ isSaving ? 'Saving...' : (isSalesMode ? 'Submit Vendor' : (isEditing ? 'Update Vendor' : 'Create Vendor')) }}
             </button>
           </div>
         </form>
       </div>
     </div>
-  </AdminLayout>
+  </component>
 </template>
 
 <script>
 import { ref, onMounted, computed, watch } from 'vue'
 import AdminLayout from './AdminLayout.vue'
+import SalesLayout from './sales/SalesLayout.vue'
 import { useSettings } from '../composables/useSettings.js'
 
 export default {
   name: 'VendorForm',
   components: {
-    AdminLayout
+    AdminLayout,
+    SalesLayout
   },
   props: {
     vendorId: {
       type: [String, Number],
       default: null
+    },
+    mode: {
+      type: String,
+      default: 'admin',
+      validator: (value) => ['admin', 'sales'].includes(value)
     }
   },
   setup(props) {
@@ -329,12 +343,33 @@ export default {
 
     // Computed properties
     const isEditing = computed(() => !!props.vendorId)
-    const pageTitle = computed(() => 
-      `${isEditing.value ? 'Edit' : 'Add'} Vendor - ${siteSettings.value.site_name || 'Toonga'}`
-    )
-    const pageDescription = computed(() => 
-      `${isEditing.value ? 'Edit' : 'Add'} vendor information and settings`
-    )
+    const isSalesMode = computed(() => props.mode === 'sales')
+    const pageTitle = computed(() => {
+      if (isSalesMode.value) {
+        return 'Onboard Vendor'
+      }
+      return `${isEditing.value ? 'Edit' : 'Add'} Vendor - ${siteSettings.value.site_name || 'Toonga'}`
+    })
+    const pageDescription = computed(() => {
+      if (isSalesMode.value) {
+        return 'Capture vendor details for review (admins must approve).'
+      }
+      return `${isEditing.value ? 'Edit' : 'Add'} vendor information and settings`
+    })
+    const layoutComponent = computed(() => (isSalesMode.value ? SalesLayout : AdminLayout))
+    const layoutProps = computed(() => {
+      if (isSalesMode.value) {
+        return {
+          pageTitle: pageTitle.value,
+          pageDescription: pageDescription.value
+        }
+      }
+      return {
+        pageTitle: pageTitle.value,
+        pageDescription: pageDescription.value,
+        activePage: 'Vendor Management'
+      }
+    })
 
     // Reactive data
     const isLoading = ref(false)
@@ -366,6 +401,7 @@ export default {
     const logoFile = ref(null)
     const logoPreview = ref('')
     const logoUrlInput = ref('')
+    const errors = ref({})
     const logoUrlResolved = computed(() => {
       const raw = String(logoUrlInput.value || '').trim()
       if (!raw) return ''
@@ -405,7 +441,8 @@ export default {
     // Load categories
     const loadCategories = async () => {
       try {
-        const response = await fetch('/api/admin/categories', {
+        const endpoint = isSalesMode.value ? '/api/sales/categories' : '/api/admin/categories'
+        const response = await fetch(endpoint, {
           headers: {
             'Accept': 'application/json',
             'X-Requested-With': 'XMLHttpRequest',
@@ -425,7 +462,7 @@ export default {
 
     // Load vendor data for editing
     const loadVendor = async () => {
-      if (!props.vendorId) return
+      if (!props.vendorId || isSalesMode.value) return
 
       try {
         isLoading.value = true
@@ -480,6 +517,10 @@ export default {
     }
 
     const loadUsers = async () => {
+      if (isSalesMode.value) {
+        users.value = []
+        return
+      }
       try {
         const res = await fetch('/api/admin/users', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
         if (res.ok) {
@@ -494,32 +535,38 @@ export default {
     // Save vendor
     const saveVendor = async () => {
       try {
+        errors.value = {}
         isSaving.value = true
-        
-        const url = isEditing.value 
-          ? `/api/admin/vendors/${props.vendorId}` 
-          : '/api/admin/vendors'
-        
+
+        if (isSalesMode.value) {
+          vendorForm.value.status = 'pending'
+        }
+
+        const baseEndpoint = isSalesMode.value ? '/api/sales/vendors' : '/api/admin/vendors'
+        const url = isEditing.value
+          ? `${baseEndpoint}/${props.vendorId}`
+          : baseEndpoint
+
         // Always send as POST with method override to ensure file uploads work reliably in PHP
         const method = 'POST'
 
         // Backward compatibility: ensure legacy category_id is set when possible
         if (!vendorForm.value.category_id) {
-          vendorForm.value.category_id = vendorForm.value.primary_category_id || (vendorForm.value.category_ids && vendorForm.value.category_ids.length ? vendorForm.value.category_ids[0] : vendorForm.value.category_id)
+          vendorForm.value.category_id =
+            vendorForm.value.primary_category_id ||
+            (vendorForm.value.category_ids && vendorForm.value.category_ids.length
+              ? vendorForm.value.category_ids[0]
+              : vendorForm.value.category_id)
         }
 
         // Build multipart form to support logo upload
         const form = new FormData()
         const data = vendorForm.value
-        Object.entries({
+        const payload = {
           business_name: data.business_name,
           contact_name: data.contact_name,
           email: data.email,
           phone: data.phone,
-          user_id: data.user_id,
-          new_user_name: data.new_user_name,
-          new_user_email: data.new_user_email,
-          new_user_password: data.new_user_password,
           category_id: data.category_id,
           primary_category_id: data.primary_category_id,
           address: data.address,
@@ -527,8 +574,17 @@ export default {
           website: data.website,
           commission_rate: data.commission_rate,
           status: data.status,
-        }).forEach(([k,v]) => { if (v !== undefined && v !== null && v !== '') form.append(k, v) })
-        if (Array.isArray(data.category_ids)) {
+        }
+        if (!isSalesMode.value) {
+          payload.user_id = data.user_id
+          payload.new_user_name = data.new_user_name
+          payload.new_user_email = data.new_user_email
+          payload.new_user_password = data.new_user_password
+        }
+        Object.entries(payload).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') form.append(k, v)
+        })
+        if (Array.isArray(data.category_ids) && data.category_ids.length) {
           data.category_ids.forEach(id => form.append('category_ids[]', id))
         }
         if (isEditing.value) {
@@ -537,11 +593,11 @@ export default {
         if (logoFile && logoFile.value) {
           form.append('logo', logoFile.value)
         } else {
-          const url = logoUrlResolved && logoUrlResolved.value ? logoUrlResolved.value.trim() : ''
-          if (url) form.append('logo_url', url)
+          const logoFromUrl = logoUrlResolved && logoUrlResolved.value ? logoUrlResolved.value.trim() : ''
+          if (logoFromUrl) form.append('logo_url', logoFromUrl)
         }
         const response = await fetch(url, {
-          method: method,
+          method,
           headers: {
             'Accept': 'application/json',
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
@@ -551,14 +607,22 @@ export default {
           body: form
         })
 
-      if (response.ok) {
-        const result = await response.json()
-        alert(`Vendor ${isEditing.value ? 'updated' : 'created'} successfully!`)
-        goBack()
-      } else {
-          const errorData = await response.json()
+        if (response.ok) {
+          await response.json()
+          const successMessage = isSalesMode.value
+            ? 'Vendor submitted for approval!'
+            : `Vendor ${isEditing.value ? 'updated' : 'created'} successfully!`
+          alert(successMessage)
+          goBack()
+        } else {
+          const errorData = await response.json().catch(() => ({}))
           console.error('Save failed:', response.status, errorData)
-          alert('Failed to save vendor: ' + (errorData.message || 'Unknown error'))
+          if (response.status === 422 && errorData?.errors) {
+            errors.value = errorData.errors
+            alert('Failed to save vendor: please fix the highlighted fields.')
+          } else {
+            alert('Failed to save vendor: ' + (errorData.message || 'Unknown error'))
+          }
         }
       } catch (error) {
         console.error('Failed to save vendor:', error)
@@ -570,7 +634,7 @@ export default {
 
     // Load current payout wallet (editing only)
     const loadPayout = async () => {
-      if (!isEditing.value) return
+      if (!isEditing.value || isSalesMode.value) return
       try {
         const res = await fetch(`/api/admin/vendors/${props.vendorId}/payout-account`, {
           headers: { 'Accept': 'application/json' },
@@ -584,7 +648,7 @@ export default {
 
     // Save payout wallet for vendor
     const savePayout = async () => {
-      if (!isEditing.value) return
+      if (!isEditing.value || isSalesMode.value) return
       if (!payout.value.phone) { alert('Please enter a mobile number.'); return }
       try {
         isSavingPayout.value = true
@@ -614,7 +678,7 @@ export default {
 
     // Go back to vendors list
     const goBack = () => {
-      window.location.href = '/admin/vendors'
+      window.location.href = isSalesMode.value ? '/sales/vendors' : '/admin/vendors'
     }
 
     // Initialize component
@@ -633,11 +697,15 @@ export default {
     return {
       pageTitle,
       pageDescription,
+      layoutComponent,
+      layoutProps,
       isLoading,
       isSaving,
       isEditing,
+      isSalesMode,
       categories,
       vendorForm,
+      errors,
       users,
       logoPreview,
       logoUrlInput,
@@ -654,4 +722,8 @@ export default {
   }
 }
 </script>
+
+
+
+
 

@@ -1,0 +1,284 @@
+<script>
+import VendorLayout from './VendorLayout.vue'
+import axios from 'axios'
+
+export default {
+  components: { VendorLayout },
+  data() {
+    return {
+      loading: true,
+      loadingTopProducts: true,
+      error: '',
+      search: '',
+      statusFilter: 'all',
+      paymentFilter: 'all',
+      allOrders: [],
+      filteredOrders: [],
+      topProducts: [],
+      selectedOrder: null,
+      searchTimer: null,
+      logisticsForm: {
+        driver_name: '',
+        driver_phone: ''
+      },
+      logisticsSaving: false,
+      logisticsMessage: '',
+      logisticsError: ''
+    }
+  },
+  computed: {
+    stats() {
+      const list = this.allOrders
+      let totalRevenue = 0
+      let pendingOrders = 0
+      let completedOrders = 0
+      
+      for (const order of list) {
+        if (order.payment_status === 'paid') {
+          totalRevenue += parseFloat(order.total_amount || 0)
+        }
+        
+        const status = (order.status || '').toLowerCase()
+        if (status === 'pending' || status === 'processing') {
+          pendingOrders++
+        } else if (status === 'completed' || status === 'delivered') {
+          completedOrders++
+        }
+      }
+      
+      return {
+        totalOrders: list.length,
+        totalRevenue,
+        pendingOrders,
+        completedOrders
+      }
+    }
+  },
+  async mounted() {
+    await Promise.all([
+      this.loadOrders(),
+      this.loadTopProducts()
+    ])
+  },
+  methods: {
+    async loadOrders() {
+      this.loading = true
+      this.error = ''
+      try {
+        const r = await axios.get('/api/vendor/orders')
+        this.allOrders = Array.isArray(r.data.orders) ? r.data.orders : []
+        this.filteredOrders = this.allOrders
+      } catch(e) {
+        console.error(e)
+        this.error = 'Failed to load orders.'
+      } finally {
+        this.loading = false
+      }
+    },
+    async loadTopProducts() {
+      this.loadingTopProducts = true
+      try {
+        const r = await axios.get('/api/vendor/top-products')
+        this.topProducts = Array.isArray(r.data.top_products) ? r.data.top_products : []
+      } catch(e) {
+        console.error('Failed to load top products', e)
+      } finally {
+        this.loadingTopProducts = false
+      }
+    },
+    onSearch() {
+      clearTimeout(this.searchTimer)
+      this.searchTimer = setTimeout(() => this.filterOrders(), 300)
+    },
+    filterOrders() {
+      const s = this.search.trim().toLowerCase()
+      const status = this.statusFilter.toLowerCase()
+      const payment = this.paymentFilter.toLowerCase()
+      
+      this.filteredOrders = this.allOrders.filter(order => {
+        const searchOk = !s || 
+          (order.order_number || '').toLowerCase().includes(s) ||
+          (order.customer || '').toLowerCase().includes(s) ||
+          (order.driver_name || '').toLowerCase().includes(s) ||
+          (order.driver_phone || '').toLowerCase().includes(s)
+        
+        const statusOk = status === 'all' || (order.status || '').toLowerCase() === status
+        const paymentOk = payment === 'all' || (order.payment_status || '').toLowerCase() === payment
+        
+        return searchOk && statusOk && paymentOk
+      })
+    },
+    clearFilters() {
+      this.search = ''
+      this.statusFilter = 'all'
+      this.paymentFilter = 'all'
+      this.filterOrders()
+    },
+    viewOrder(order) {
+      this.selectedOrder = { ...order }
+      this.logisticsForm = {
+        driver_name: order.driver_name || '',
+        driver_phone: order.driver_phone || ''
+      }
+      this.logisticsMessage = ''
+      this.logisticsError = ''
+    },
+    closeOrderModal() {
+      this.selectedOrder = null
+      this.logisticsMessage = ''
+      this.logisticsError = ''
+    },
+    exportOrders() {
+      alert('Export functionality coming soon!')
+    },
+    formatCurrency(v) {
+      return 'RWF ' + Number(v || 0).toLocaleString()
+    },
+    formatDate(date) {
+      if (!date) return '—'
+      const d = new Date(date)
+      const options = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+      return d.toLocaleDateString('en-US', options)
+    },
+    orderStatusLabel(status) {
+      const s = (status || '').toLowerCase()
+      const labels = {
+        'pending': 'Pending',
+        'processing': 'Processing',
+        'shipped': 'Shipped',
+        'delivered': 'Delivered',
+        'completed': 'Completed',
+        'cancelled': 'Cancelled'
+      }
+      return labels[s] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Unknown')
+    },
+    orderStatusClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-yellow-100 text-yellow-800': s === 'pending',
+        'bg-blue-100 text-blue-800': s === 'processing',
+        'bg-purple-100 text-purple-800': s === 'shipped',
+        'bg-green-100 text-green-800': s === 'delivered' || s === 'completed',
+        'bg-red-100 text-red-800': s === 'cancelled',
+        'bg-gray-100 text-gray-800': !s
+      }
+    },
+    orderStatusDotClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-yellow-600': s === 'pending',
+        'bg-blue-600': s === 'processing',
+        'bg-purple-600': s === 'shipped',
+        'bg-green-600': s === 'delivered' || s === 'completed',
+        'bg-red-600': s === 'cancelled',
+        'bg-gray-600': !s
+      }
+    },
+    paymentStatusLabel(status) {
+      const s = (status || '').toLowerCase()
+      const labels = {
+        'paid': 'Paid',
+        'pending': 'Pending',
+        'failed': 'Failed',
+        'refunded': 'Refunded'
+      }
+      return labels[s] || (s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Unknown')
+    },
+    paymentStatusClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-green-100 text-green-800': s === 'paid',
+        'bg-yellow-100 text-yellow-800': s === 'pending',
+        'bg-red-100 text-red-800': s === 'failed',
+        'bg-gray-100 text-gray-800': s === 'refunded' || !s
+      }
+    },
+    paymentStatusDotClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-green-600': s === 'paid',
+        'bg-yellow-600': s === 'pending',
+        'bg-red-600': s === 'failed',
+        'bg-gray-600': s === 'refunded' || !s
+      }
+    },
+    pickupStatusLabel(status) {
+      const s = (status || '').toLowerCase() || 'awaiting_pickup'
+      const labels = {
+        'awaiting_pickup': 'Awaiting pickup',
+        'picked_up': 'Picked up',
+        'in_transit': 'In transit',
+        'delivered': 'Completed'
+      }
+      return labels[s] || 'Awaiting pickup'
+    },
+    pickupStatusClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-gray-100 text-gray-800': !s || s === 'awaiting_pickup',
+        'bg-amber-100 text-amber-700': s === 'picked_up',
+        'bg-blue-100 text-blue-700': s === 'in_transit',
+        'bg-green-100 text-green-800': s === 'delivered'
+      }
+    },
+    pickupStatusDotClass(status) {
+      const s = (status || '').toLowerCase()
+      return {
+        'bg-gray-600': !s || s === 'awaiting_pickup',
+        'bg-amber-500': s === 'picked_up',
+        'bg-blue-500': s === 'in_transit',
+        'bg-green-500': s === 'delivered'
+      }
+    },
+    applyOrderUpdate(updated) {
+      const mergeInto = list => {
+        const index = list.findIndex(item => item.id === updated.id)
+        if (index !== -1) {
+          list.splice(index, 1, { ...list[index], ...updated })
+        }
+      }
+      mergeInto(this.allOrders)
+      mergeInto(this.filteredOrders)
+
+      if (this.selectedOrder && this.selectedOrder.id === updated.id) {
+        this.selectedOrder = { ...this.selectedOrder, ...updated }
+        this.logisticsForm.driver_name = this.selectedOrder.driver_name || ''
+        this.logisticsForm.driver_phone = this.selectedOrder.driver_phone || ''
+      }
+    },
+    async sendLogisticsUpdate(payload) {
+      if (!this.selectedOrder) return
+      this.logisticsSaving = true
+      this.logisticsMessage = ''
+      this.logisticsError = ''
+      try {
+        const { data } = await axios.patch(`/api/vendor/orders/${this.selectedOrder.id}/logistics`, payload)
+        if (data?.order) {
+          this.applyOrderUpdate(data.order)
+        }
+        this.logisticsMessage = data?.message || 'Order updated'
+      } catch (error) {
+        console.error('Failed to update logistics', error)
+        this.logisticsError = error.response?.data?.message || 'Failed to update order'
+      } finally {
+        this.logisticsSaving = false
+      }
+    },
+    saveDriverDetails() {
+      this.sendLogisticsUpdate({
+        driver_name: this.logisticsForm.driver_name || null,
+        driver_phone: this.logisticsForm.driver_phone || null
+      })
+    },
+    markOrderPickedUp() {
+      if (!this.selectedOrder) return
+      this.sendLogisticsUpdate({ mark_picked_up: true })
+    },
+    markOrderDelivered() {
+      if (!this.selectedOrder) return
+      this.sendLogisticsUpdate({ mark_delivered: true })
+    }
+  }
+}
+</script>
+

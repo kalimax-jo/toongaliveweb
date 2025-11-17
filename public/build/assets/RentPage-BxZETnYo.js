@@ -1,1 +1,0 @@
-import{c as o,o as t,a as s}from"./vue.esm-bundler-De56WZdM.js";import{_ as a}from"./_plugin-vue_export-helper-DlAUqK2U.js";const n={name:"HouseRentPage"},r={class:"house-rent-page"};function c(p,e,_,d,u,f){return t(),o("div",r,[...e[0]||(e[0]=[s("h1",null,"House Rent",-1)])])}const m=a(n,[["render",c],["__scopeId","data-v-0aab29ec"]]);export{m as default};

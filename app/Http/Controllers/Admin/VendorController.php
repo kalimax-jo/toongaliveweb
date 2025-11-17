@@ -10,6 +10,7 @@ use App\Models\VendorMomoAccount;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class VendorController extends Controller
 {
@@ -25,13 +26,13 @@ class VendorController extends Controller
             'business_name' => 'required|string|max:255',
             'contact_name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:vendors',
-            'phone' => 'nullable|string|max:255',
+            'phone' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
             'category_ids' => 'nullable|array',
             'category_ids.*' => 'exists:categories,id',
             'primary_category_id' => 'nullable|exists:categories,id',
-            'address' => 'nullable|string',
-            'description' => 'nullable|string',
+            'address' => 'required|string',
+            'description' => 'required|string',
             'website' => 'nullable|string',
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'status' => 'nullable|in:pending,approved,rejected,suspended',
@@ -41,7 +42,7 @@ class VendorController extends Controller
             'user_id' => 'nullable|exists:users,id',
             // inline user fields
             'new_user_name' => 'nullable|string|max:255',
-            'new_user_email' => 'nullable|email|max:255|unique:users,email',
+            'new_user_email' => 'nullable|email|max:255|unique:users,email,' . ($vendor->user_id ?? 'NULL'),
             'new_user_password' => 'nullable|string|min:8',
         ]);
 
@@ -147,10 +148,19 @@ class VendorController extends Controller
     {
         $vendor = Vendor::findOrFail($id);
 
+        $incomingEmail = $request->has('email') ? trim((string)$request->input('email')) : null;
+        if ($incomingEmail !== null) {
+            $request->merge(['email' => $incomingEmail]);
+        }
+        $currentEmail = trim((string) ($vendor->email ?? ''));
+        $emailChanged = $incomingEmail !== null && strcasecmp($incomingEmail, $currentEmail) !== 0;
+
+        $emailRules = ['sometimes','required','email','max:255'];
+
         $validated = $request->validate([
             'business_name' => 'sometimes|required|string|max:255',
             'contact_name' => 'sometimes|required|string|max:255',
-            'email' => 'sometimes|required|email|max:255|unique:vendors,email,' . $vendor->id,
+            'email' => $emailRules,
             'phone' => 'nullable|string|max:255',
             'category_id' => 'sometimes|required|exists:categories,id',
             'category_ids' => 'nullable|array',
@@ -162,18 +172,16 @@ class VendorController extends Controller
             'commission_rate' => 'nullable|numeric|min:0|max:100',
             'status' => 'nullable|in:pending,approved,rejected,suspended',
             'user_id' => 'nullable|exists:users,id',
-            'new_user_name' => 'nullable|string|max:255',
-            'new_user_email' => 'nullable|email|max:255|unique:users,email',
-            'new_user_password' => 'nullable|string|min:8',
             'logo' => 'nullable|image|max:4096',
             'logo_url' => 'nullable|url',
         ]);
 
         $userId = $validated['user_id'] ?? $vendor->user_id;
         if (!$userId && $request->filled('new_user_email')) {
+            $request->merge(['new_user_email' => trim((string)$request->input('new_user_email'))]);
             $request->validate([
                 'new_user_name' => 'required|string|max:255',
-                'new_user_email' => 'required|email|max:255|unique:users,email',
+                'new_user_email' => ['required','email','max:255', Rule::unique('users','email')],
                 'new_user_password' => 'required|string|min:8',
             ]);
             $user = User::create([
@@ -193,6 +201,32 @@ class VendorController extends Controller
         // Ensure user role vendor
         $user = User::find($userId);
         if ($user && $user->role !== 'vendor') { $user->role = 'vendor'; $user->save(); }
+
+        if ($emailChanged && $incomingEmail) {
+            $duplicateVendor = Vendor::where('email', $incomingEmail)
+                ->where('id', '!=', $vendor->id)
+                ->exists();
+            if ($duplicateVendor) {
+                return response()->json([
+                    'errors' => ['email' => ['Another vendor already uses this email.']]
+                ], 422);
+            }
+            $exists = User::where('email', $incomingEmail)
+                ->where('id', '!=', $userId)
+                ->exists();
+            if ($exists) {
+                return response()->json([
+                    'errors' => ['email' => ['Email is already associated with another user account.']]
+                ], 422);
+            }
+            if ($user) {
+                $user->email = $incomingEmail;
+                if ($request->filled('contact_name')) {
+                    $user->name = $request->input('contact_name');
+                }
+                $user->save();
+            }
+        }
 
         // Handle logo upload if provided
         if ($request->hasFile('logo')) {

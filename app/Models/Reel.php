@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Reel extends Model
 {
@@ -18,9 +19,19 @@ class Reel extends Model
         return $this->belongsTo(User::class, 'vendor_id');
     }
 
+    public function vendorProfile(): BelongsTo
+    {
+        return $this->belongsTo(Vendor::class, 'vendor_id', 'user_id');
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'linked_product_id');
+    }
+
+    public function offer(): HasOne
+    {
+        return $this->hasOne(ReelProduct::class);
     }
 
     public function likes(): HasMany

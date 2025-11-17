@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\PartnerAuthController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\VendorAuthController;
+use App\Http\Controllers\Auth\DriverAuthController;
 use App\Http\Controllers\Auth\PasswordSetupController;
 use App\Http\Controllers\Auth\SalesAuthController;
 use App\Http\Controllers\Auth\UserAuthController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\AccountPaymentController;
 use App\Http\Controllers\Api\AuthController as ApiAuthController;
+use App\Http\Middleware\EnsureDriver;
 
 Route::get('/', [PublicController::class, 'welcome']);
 
@@ -115,6 +117,59 @@ Route::prefix('vendor')->group(function () {
         Route::get('/profile', function () {
             return view('vendor.profile');
         })->name('vendor.profile');
+
+        Route::get('/payments', function () {
+            return view('vendor.payments');
+        })->name('vendor.payments');
+
+        Route::get('/analytics', function () {
+            return view('vendor.analytics');
+        })->name('vendor.analytics');
+
+        Route::get('/reports', function () {
+            return view('vendor.reports');
+        })->name('vendor.reports');
+
+        Route::get('/reels', function () {
+            return view('vendor.reels');
+        })->name('vendor.reels');
+
+        Route::get('/rewards', function () {
+            return view('vendor.rewards');
+        })->name('vendor.rewards');
+
+        Route::get('/reviews', function () {
+            return view('vendor.reviews');
+        })->name('vendor.reviews');
+
+        Route::get('/support', function () {
+            return view('vendor.support');
+        })->name('vendor.support');
+    });
+});
+
+Route::prefix('driver')->group(function () {
+    Route::get('/login', [DriverAuthController::class, 'showLoginForm'])->name('driver.login');
+    Route::post('/login', [DriverAuthController::class, 'login'])->name('driver.login.submit');
+    Route::post('/logout', [DriverAuthController::class, 'logout'])->name('driver.logout');
+
+    Route::middleware([EnsureDriver::class])->group(function () {
+        Route::get('/dashboard', function () {
+            return view('driver.dashboard');
+        })->name('driver.dashboard');
+        Route::get('/deliveries', function () {
+            return view('driver.deliveries');
+        })->name('driver.deliveries');
+        Route::get('/support', function () {
+            return view('driver.support');
+        })->name('driver.support');
+        Route::get('/profile', function () {
+            return view('driver.profile');
+        })->name('driver.profile');
+
+        Route::get('/confirm/{token}', function (string $token) {
+            return view('driver.confirm', compact('token'));
+        })->name('driver.confirm');
     });
 });
 
@@ -136,16 +191,29 @@ Route::prefix('sales')->group(function () {
 
     // Sales dashboard (protected)
     Route::middleware(['auth', 'ensure.sales'])->group(function () {
-        Route::get('/dashboard', function () {
-            return view('sales.dashboard');
-        })->name('sales.dashboard');
+      Route::get('/dashboard', function () {
+          return view('sales.dashboard');
+      })->name('sales.dashboard');
 
-        // Optional dedicated pages using the same dashboard component for now
-        Route::get('/vendors', function () { return view('sales.vendors.index'); })->name('sales.vendors');
-        Route::get('/products', function () { return view('sales.dashboard'); })->name('sales.products');
-        Route::get('/orders', function () { return view('sales.dashboard'); })->name('sales.orders');
-        Route::get('/payments', function () { return view('sales.dashboard'); })->name('sales.payments');
-        Route::get('/contracts', function () { return view('sales.dashboard'); })->name('sales.contracts');
+      // Optional dedicated pages using the same dashboard component for now
+          Route::get('/vendors', function () { return view('sales.vendors.index'); })->name('sales.vendors');
+          Route::get('/vendors/create', function () { return view('sales.vendors.create'); })->name('sales.vendors.create');
+          Route::get('/partners/create', function () { return view('sales.partners.create'); })->name('sales.partners.create');
+          Route::get('/products', function () { return view('sales.products.index'); })->name('sales.products');
+          Route::get('/orders', function () { return view('sales.orders.index'); })->name('sales.orders');
+          Route::get('/payments', function () { return view('sales.payments.index'); })->name('sales.payments');
+          Route::get('/analytics', function () { return view('sales.analytics.index'); })->name('sales.analytics');
+          Route::get('/reports', function () { return view('sales.reports.index'); })->name('sales.reports');
+          Route::get('/tickets', function () { return view('sales.tickets.index'); })->name('sales.tickets');
+          Route::get('/exports/{token}/{format}', \App\Http\Controllers\SalesExportDownloadController::class)
+            ->name('sales.exports.download');
+          Route::get('/reels', function () { return view('sales.reels.create'); })->name('sales.reels.create');
+          Route::get('/reels/{id}/preview', [\App\Http\Controllers\Admin\ReelAdminPageController::class, 'preview'])
+              ->where('id','[0-9]+')
+              ->name('sales.reels.preview');
+          Route::get('/offers', function () { return view('sales.offers.index'); })->name('sales.offers');
+          Route::get('/contracts', function () { return view('sales.contracts.index'); })->name('sales.contracts');
+          Route::get('/settings', function () { return view('sales.settings'); })->name('sales.settings');
 
         // Sales: download signed contract (approved only)
         Route::get('/contracts/{id}/download', [\App\Http\Controllers\ContractController::class, 'downloadSignedContractForSales'])
@@ -210,6 +278,12 @@ Route::prefix('accountant')->group(function () {
     Route::get('/login', [AccountantAuthController::class, 'showLoginForm'])->name('accountant.login');
     Route::post('/login', [AccountantAuthController::class, 'login'])->name('accountant.login.submit');
     Route::post('/logout', [AccountantAuthController::class, 'logout'])->name('accountant.logout');
+
+    Route::middleware(['auth', 'ensure.accountant'])->group(function () {
+        Route::get('/dashboard', function () {
+            return view('accountant.dashboard');
+        })->name('accountant.dashboard');
+    });
 });
 
 Route::prefix('ads')->group(function () {
@@ -239,10 +313,8 @@ Route::prefix('partner')->group(function () {
     Route::post('/logout', [PartnerAuthController::class, 'logout'])->name('partner.logout');
 
     // Partner dashboard (protected)
-    Route::middleware(['auth'])->group(function () {
+    Route::middleware(['auth', 'ensure.partner'])->group(function () {
         Route::get('/dashboard', function () {
-            $user = auth()->user();
-            abort_unless($user && $user->role === 'partner', 403);
             return view('partner.dashboard');
         })->name('partner.dashboard');
     });

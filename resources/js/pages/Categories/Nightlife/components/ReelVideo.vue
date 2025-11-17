@@ -329,13 +329,17 @@ const embedUrlWithParams = computed(() => {
 
   if (url.hostname.includes('youtube.com')) {
     url.searchParams.set('autoplay', '1');
-    url.searchParams.set('mute', isMuted.value ? '1' : '0');
+    url.searchParams.set('mute', '1'); // always start muted to satisfy autoplay policies
     url.searchParams.set('controls', '0');
     url.searchParams.set('modestbranding', '1');
     url.searchParams.set('rel', '0');
     url.searchParams.set('loop', '1');
     url.searchParams.set('playsinline', '1');
     url.searchParams.set('enablejsapi', '1');
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    if (origin) {
+      url.searchParams.set('origin', origin);
+    }
     url.searchParams.set('showinfo', '0');
     url.searchParams.set('fs', '0');
     url.searchParams.set('iv_load_policy', '3');
@@ -467,15 +471,15 @@ const togglePlay = () => {
   }, 800);
 };
 
-const toggleMute = () => {
-  isMuted.value = !isMuted.value;
-  
-  // For local video
+const applyMuteState = () => {
   if (videoPlayer.value && videoType.value === 'local') {
     videoPlayer.value.muted = isMuted.value;
+    
+    if (!isMuted.value) {
+      videoPlayer.value.play().catch(() => {});
+    }
   }
-  
-  // For YouTube iframe, send mute/unmute command
+
   if (iframePlayer.value && videoType.value === 'youtube') {
     try {
       const command = isMuted.value ? 'mute' : 'unMute';
@@ -488,6 +492,14 @@ const toggleMute = () => {
     }
   }
 };
+
+const toggleMute = () => {
+  isMuted.value = !isMuted.value;
+};
+
+watch(isMuted, () => {
+  applyMuteState();
+}, { immediate: true });
 
 const toggleLike = async () => {
   isLiked.value = !isLiked.value;

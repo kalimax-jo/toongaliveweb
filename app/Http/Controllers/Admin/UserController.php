@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Validator;
 class UserController extends Controller
 {
     // include 'client' role so admins can assign clients as a role
-    protected $availableRoles = ['admin','sales','accountant','ads_manager','system','partner','vendor','client'];
+    protected $availableRoles = ['admin','sales','accountant','ads_manager','system','partner','vendor','client','driver'];
 
     public function index()
     {

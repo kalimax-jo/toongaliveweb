@@ -1,16 +1,17 @@
 <template>
-  <AdminLayout
-    pageTitle="Nightlife Management"
-    pageDescription="Manage nightlife videos and assign products to videos"
-    activePage="Nightlife Management"
+  <component
+    :is="layoutComponent"
+    v-bind="layoutProps"
     @page-changed="handlePageChange"
   >
     <template #headerActions>
       <div class="flex items-center gap-2">
-        <!-- View Toggle -->
-        <div class="flex items-center bg-gray-100 rounded-md p-1">
-          <button 
-            @click="viewMode = 'grid'" 
+        <div
+          v-if="activeTab === 'videos'"
+          class="flex items-center bg-gray-100 rounded-md p-1"
+        >
+          <button
+            @click="viewMode = 'grid'"
             :class="viewMode === 'grid' ? 'bg-white shadow-sm' : 'text-gray-600'"
             class="px-3 py-1.5 rounded text-sm font-medium transition-all flex items-center gap-1"
           >
@@ -19,8 +20,8 @@
             </svg>
             Grid
           </button>
-          <button 
-            @click="viewMode = 'list'" 
+          <button
+            @click="viewMode = 'list'"
             :class="viewMode === 'list' ? 'bg-white shadow-sm' : 'text-gray-600'"
             class="px-3 py-1.5 rounded text-sm font-medium transition-all flex items-center gap-1"
           >
@@ -30,16 +31,68 @@
             List
           </button>
         </div>
-        
-        <button @click="openCreateForm" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">
+
+        <button
+          v-if="activeTab === 'videos'"
+          @click="openCreateForm"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md"
+        >
           Add Video
+        </button>
+        <button
+          v-else
+          @click="loadOffers(offers?.current_page || 1)"
+          class="inline-flex items-center gap-2 rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+        >
+          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582M20 20v-5h-.581M5.5 9A7.5 7.5 0 0118 9m.5 6a7.5 7.5 0 01-12.5 0"/>
+          </svg>
+          Refresh Offers
         </button>
       </div>
     </template>
 
     <div class="nightlife-management">
-      <!-- Inline Create/Edit Form -->
-      <div v-if="showForm" class="mb-6 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
+      <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="inline-flex rounded-2xl border border-gray-200 bg-white p-1 shadow-sm">
+          <button
+            type="button"
+            @click="setActiveTab('videos')"
+            :class="[
+              'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+              activeTab === 'videos'
+                ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow'
+                : 'text-gray-600 hover:text-gray-900'
+            ]"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v7H4zM13 14h7v7h-7z" />
+            </svg>
+            Videos
+          </button>
+          <button
+            type="button"
+            @click="setActiveTab('offers')"
+            :class="[
+              'flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+              activeTab === 'offers'
+                ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow'
+                : 'text-gray-600 hover:text-gray-900'
+            ]"
+          >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-3.866 0-7 1.567-7 3.5S8.134 15 12 15s7-1.567 7-3.5S15.866 8 12 8z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 11.5v5A3.5 3.5 0 008.5 20H9m10-8.5v5A3.5 3.5 0 0115.5 20H15" />
+            </svg>
+            Reel Offers
+          </button>
+        </div>
+        <p class="text-sm text-gray-500">Quickly flip between managing reels and the offers linked to them.</p>
+      </div>
+      <template v-if="activeTab === 'videos'">
+      <div class="space-y-6">
+        <!-- Inline Create/Edit Form -->
+        <div v-if="showForm" class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
         <!-- Form Header -->
         <div class="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-4">
           <div class="flex items-center justify-between">
@@ -185,82 +238,79 @@
             </div>
           </div>
 
-          <!-- Product Selection -->
-          <div class="bg-blue-50 rounded-xl p-5 border border-blue-200">
+          <!-- Vendor Selection -->
+          <div class="bg-purple-50 rounded-xl p-5 border border-purple-200 mb-6">
             <h4 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-              <svg class="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"></path>
+              <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
               </svg>
-              Link to Product (Optional)
+              Assign Vendor
             </h4>
-            
+
             <div class="relative">
-              <label class="block text-sm font-medium text-gray-700 mb-2">Search Products</label>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Search Vendors</label>
               <div class="relative">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <svg class="h-5 w-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path>
                   </svg>
                 </div>
-                <input 
-                  v-model="productQuery" 
-                  @input="onProductSearch" 
-                  type="text" 
-                  placeholder="Search for a product..." 
-                  class="block w-full pl-10 border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all py-3" 
+                <input
+                  v-model="vendorQuery"
+                  @input="onVendorSearch"
+                  type="text"
+                  placeholder="Search vendors by business name, contact or email..."
+                  class="block w-full pl-10 border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all py-3"
                 />
-                <div v-if="productSearchLoading" class="absolute inset-y-0 right-0 pr-3 flex items-center">
-                  <div class="animate-spin rounded-full h-5 w-5 border-2 border-blue-500 border-t-transparent"></div>
+                <div v-if="vendorSearchLoading" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                  <div class="animate-spin rounded-full h-5 w-5 border-2 border-purple-500 border-t-transparent"></div>
                 </div>
               </div>
-              
-              <!-- Search Results Dropdown -->
-              <div v-if="productResults.length" class="absolute z-20 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-64 overflow-auto">
+
+              <!-- Vendor Results Dropdown -->
+              <div v-if="vendorResults.length" class="absolute z-30 mt-2 w-full bg-white border border-gray-200 rounded-lg shadow-lg max-h-64 overflow-auto">
                 <ul class="divide-y divide-gray-100">
-                  <li v-for="p in productResults" :key="p.id" @click="selectProduct(p)" class="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors">
+                  <li v-for="vendor in vendorResults" :key="vendor.id" @click="selectVendor(vendor)" class="px-4 py-3 hover:bg-purple-50 cursor-pointer transition-colors">
                     <div class="flex items-center gap-3">
-                      <div class="flex-shrink-0 w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold">
-                        {{ p.name.charAt(0).toUpperCase() }}
+                      <div class="flex-shrink-0 w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center text-white font-bold">
+                        {{ getVendorDisplay(vendor).charAt(0).toUpperCase() }}
                       </div>
                       <div class="flex-1 min-w-0">
-                        <div class="text-sm font-semibold text-gray-900 truncate">{{ p.name }}</div>
+                        <div class="text-sm font-semibold text-gray-900 truncate">{{ getVendorDisplay(vendor) }}</div>
                         <div class="text-xs text-gray-500 flex items-center gap-2">
-                          <span>{{ p.vendor ? (p.vendor.business_name || p.vendor.name) : 'Vendor N/A' }}</span>
-                          <span class="text-gray-300">•</span>
-                          <span class="font-medium text-blue-600">{{ formatPrice(p.price) }}</span>
+                          <span>{{ vendor.email || vendor.phone || 'No contact info' }}</span>
+                          <span v-if="vendor.status" class="px-2 py-0.5 rounded-full text-[10px]" :class="vendor.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'">
+                            {{ vendor.status }}
+                          </span>
                         </div>
                       </div>
                     </div>
                   </li>
                 </ul>
               </div>
-              
-              <!-- Selected Product -->
-              <div v-if="selectedProduct" class="mt-3 bg-white rounded-lg p-4 border-2 border-blue-200">
+
+              <!-- Selected Vendor -->
+              <div v-if="selectedVendor" class="mt-3 bg-white rounded-lg p-4 border-2 border-purple-200">
                 <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <div class="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold text-sm">
-                      {{ selectedProduct.name.charAt(0).toUpperCase() }}
-                    </div>
-                    <div>
-                      <div class="text-sm font-semibold text-gray-900">{{ selectedProduct.name }}</div>
-                      <div class="text-xs text-gray-500" v-if="selectedProduct.price !== undefined">
-                        {{ formatPrice(selectedProduct.price) }}
-                      </div>
+                  <div>
+                    <div class="text-sm font-semibold text-gray-900">{{ getVendorDisplay(selectedVendor) }}</div>
+                    <div class="text-xs text-gray-500 flex items-center gap-2 mt-1">
+                      <span>{{ selectedVendor.email || 'No email on file' }}</span>
+                      <span v-if="selectedVendor.phone">• {{ selectedVendor.phone }}</span>
                     </div>
                   </div>
-                  <button @click.prevent="clearSelectedProduct" class="text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg p-2 transition-colors">
+                  <button @click.prevent="clearSelectedVendor" class="text-red-600 hover:text-red-700 hover:bg-red-50 rounded-lg p-2 transition-colors" aria-label="Remove vendor">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                   </button>
                 </div>
               </div>
+              <p v-else class="mt-3 text-xs text-gray-500">Select a vendor to ensure reels display the correct business attribution.</p>
             </div>
           </div>
-        </div>
 
-        <!-- Form Footer -->
+                  <!-- Form Footer -->
         <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-between">
           <button @click="closeForm" class="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -281,9 +331,10 @@
           </button>
         </div>
       </div>
+        </div>
 
-      <!-- Videos Table -->
-      <div class="bg-white shadow overflow-hidden sm:rounded-md">
+        <!-- Videos Table -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-md">
         <div class="px-4 py-5 sm:p-6">
           <div class="mb-4">
             <h3 class="text-lg leading-6 font-medium text-gray-900">Videos</h3>
@@ -353,12 +404,12 @@
                 <div class="p-4">
                   <h3 class="font-semibold text-gray-900 text-sm mb-2 line-clamp-2">{{ video.title }}</h3>
                   
-                  <div v-if="video.vendor || video.product" class="text-xs text-gray-600 mb-3 space-y-1">
-                    <div v-if="video.vendor" class="flex items-center gap-1">
+                  <div v-if="resolveVideoVendor(video) || video.product" class="text-xs text-gray-600 mb-3 space-y-1">
+                    <div v-if="resolveVideoVendor(video)" class="flex items-center gap-1">
                       <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
                       </svg>
-                      <span>{{ video.vendor.name || video.vendor.business_name }}</span>
+                      <span>{{ getVendorDisplay(resolveVideoVendor(video)) }}</span>
                     </div>
                     <div v-if="video.product" class="flex items-center gap-1">
                       <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
@@ -366,6 +417,22 @@
                       </svg>
                       <span class="truncate">{{ video.product.name }}</span>
                     </div>
+                  </div>
+
+                  <div v-if="video.offer" class="mb-3 rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs">
+                    <div class="flex items-center justify-between">
+                      <div>
+                        <div class="font-semibold text-gray-900">{{ video.offer.title }}</div>
+                        <div class="text-[11px] text-gray-500 uppercase tracking-wide">
+                          {{ video.offer.currency }} {{ formatCurrency(video.offer.price) }}
+                        </div>
+                      </div>
+                      <span :class="video.offer.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'" class="px-2 py-0.5 rounded-full text-[10px] font-semibold">
+                        {{ video.offer.status }}
+                      </span>
+                    </div>
+                    <p v-if="video.offer.subtitle" class="mt-1 text-[11px] text-gray-600 line-clamp-2">{{ video.offer.subtitle }}</p>
+                    <p v-else-if="video.offer.description" class="mt-1 text-[11px] text-gray-600 line-clamp-2">{{ video.offer.description }}</p>
                   </div>
                   
                   <!-- Actions -->
@@ -379,16 +446,35 @@
                   </div>
                   
                   <div class="flex gap-2 mt-2">
-                    <button v-if="video.status !== 'approved'" @click="approveVideo(video)" class="flex-1 px-3 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded text-xs font-medium transition-colors">
+                    <button v-if="canModerate && video.status !== 'approved'" @click="approveVideo(video)" class="flex-1 px-3 py-1.5 bg-green-50 text-green-600 hover:bg-green-100 rounded text-xs font-medium transition-colors">
                       Approve
                     </button>
-                    <button v-if="video.status !== 'rejected'" @click="rejectVideo(video)" class="flex-1 px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded text-xs font-medium transition-colors">
+                    <button v-if="canModerate && video.status !== 'rejected'" @click="rejectVideo(video)" class="flex-1 px-3 py-1.5 bg-orange-50 text-orange-600 hover:bg-orange-100 rounded text-xs font-medium transition-colors">
                       Reject
                     </button>
                     <button @click="deleteVideo(video)" class="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded text-xs font-medium transition-colors">
                       Delete
                     </button>
                   </div>
+
+                  <button
+                    @click="handleManageOffer(video)"
+                    :disabled="!isReelApproved(video)"
+                    :class="[
+                      'mt-3 w-full text-center px-3 py-1.5 rounded text-xs font-medium transition-colors',
+                      isReelApproved(video)
+                        ? 'bg-purple-50 text-purple-600 hover:bg-purple-100'
+                        : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    ]"
+                  >
+                    Manage Offer
+                    <span
+                      v-if="!isReelApproved(video)"
+                      class="block text-[10px] font-normal text-gray-500"
+                    >
+                      Approve reel first
+                    </span>
+                  </button>
                 </div>
               </div>
               
@@ -445,8 +531,15 @@
                     
                     <!-- Vendor/Product -->
                     <td class="px-6 py-4">
-                      <div class="text-sm text-gray-900" v-if="video.vendor">{{ video.vendor.name || video.vendor.business_name }}</div>
+                    <div class="text-sm text-gray-900" v-if="resolveVideoVendor(video)">{{ getVendorDisplay(resolveVideoVendor(video)) }}</div>
                       <div class="text-xs text-gray-500" v-if="video.product">{{ video.product.name }}</div>
+                      <div v-if="video.offer" class="mt-2 rounded border border-amber-100 bg-amber-50 px-3 py-2 text-xs">
+                        <div class="font-semibold text-gray-900 flex items-center justify-between">
+                          <span>{{ video.offer.title }}</span>
+                          <span class="text-[10px] uppercase text-gray-500">{{ video.offer.currency }} {{ formatCurrency(video.offer.price) }}</span>
+                        </div>
+                        <div class="text-[10px] text-gray-500">{{ video.offer.status }}</div>
+                      </div>
                     </td>
                     
                     <!-- Status -->
@@ -487,12 +580,24 @@
                           <button @click="editVideo(video)" class="text-gray-600 hover:text-gray-900 text-xs">Edit</button>
                           <button @click="deleteVideo(video)" class="text-red-600 hover:text-red-900 text-xs">Delete</button>
                         </div>
-                        <div class="flex gap-1">
+                        <div class="flex gap-1" v-if="canModerate">
                           <button v-if="video.status !== 'approved'" @click="approveVideo(video)" class="text-green-600 hover:text-green-900 text-xs">Approve</button>
                           <button v-if="video.status !== 'rejected'" @click="rejectVideo(video)" class="text-orange-600 hover:text-orange-900 text-xs">Reject</button>
                         </div>
-                      </div>
-                    </td>
+                        <button
+                          @click="handleManageOffer(video)"
+                          :disabled="!isReelApproved(video)"
+                          :class="[
+                            'mt-1 inline-flex items-center justify-center rounded px-2 py-1 text-[11px] font-medium',
+                            isReelApproved(video)
+                              ? 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+                              : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                          ]"
+                        >
+                          Manage Offer
+                        </button>
+                    </div>
+                  </td>
                   </tr>
                   
                   <!-- Empty State -->
@@ -517,64 +622,473 @@
                 <button :disabled="videos.current_page >= videos.last_page" @click="fetchPage(videos.current_page + 1)" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed rounded-md text-sm font-medium">Next</button>
               </div>
             </div>
-          </div>
         </div>
       </div>
+      </div>
+      </div>
+      </template>
+      <template v-else>
+      <div class="space-y-6">
+        <!-- Offers Table -->
+        <div class="bg-white shadow overflow-hidden sm:rounded-md">
+        <div class="px-4 py-5 sm:p-6">
+          <div class="mb-4 flex items-center justify-between">
+            <div>
+              <h3 class="text-lg leading-6 font-medium text-gray-900">Reel Offers</h3>
+              <p class="mt-1 text-sm text-gray-500">Overview of products/tickets attached to reels</p>
+            </div>
+            <button @click="loadOffers(offers?.current_page || 1)" class="inline-flex items-center rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50">
+              Refresh
+            </button>
+          </div>
+
+          <div v-if="offersLoading" class="text-center py-6">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto"></div>
+            <p class="mt-2 text-gray-500">Loading offers...</p>
+          </div>
+
+          <div v-else>
+            <div v-if="offers.data && offers.data.length" class="overflow-x-auto">
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Offer</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Reel</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Vendor</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Price</th>
+                    <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
+                    <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                  <tr v-for="offer in offers.data" :key="offer.id">
+                    <td class="px-4 py-3">
+                      <div class="text-sm font-semibold text-gray-900">{{ offer.title }}</div>
+                      <div class="text-xs text-gray-500">{{ offer.subtitle || offer.description }}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="text-sm text-gray-900">{{ offer.reel?.title || `Reel #${offer.reel_id}` }}</div>
+                      <div class="text-xs text-gray-500">ID: {{ offer.reel_id }}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="text-sm text-gray-900">{{ getVendorDisplay(offer.vendor) }}</div>
+                      <div class="text-xs text-gray-500">{{ offer.product_type }}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="text-sm text-gray-900">{{ formatOfferPrice(offer) }}</div>
+                      <div class="text-xs text-gray-500" v-if="offer.inventory !== null">Inventory: {{ offer.inventory }}</div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <span :class="offer.status === 'published' ? 'bg-green-100 text-green-800' : (offer.status === 'archived' ? 'bg-gray-100 text-gray-700' : 'bg-yellow-100 text-yellow-800')" class="inline-flex px-2 py-1 text-xs font-semibold rounded-full">
+                        {{ offer.status }}
+                      </span>
+                      <div class="text-xs text-gray-500 mt-1">{{ offer.is_active ? 'Active' : 'Inactive' }}</div>
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                      <div class="flex justify-end gap-2">
+                        <button @click="openOfferModalFromOffer(offer)" class="text-sm text-purple-600 hover:text-purple-800">Manage</button>
+                        <button @click="deleteOfferFromList(offer)" class="text-sm text-red-600 hover:text-red-800">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div v-else class="py-8 text-center text-gray-500">
+              <p>No offers found. Attach a product to a reel to see it here.</p>
+            </div>
+
+            <div v-if="offers.last_page" class="mt-4 flex items-center justify-between">
+              <div class="text-sm text-gray-600">
+                Page {{ offers.current_page }} of {{ offers.last_page }}
+              </div>
+              <div class="space-x-2">
+                <button :disabled="offers.current_page <= 1" @click="fetchOffersPage(offers.current_page - 1)" class="rounded-md bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50">Prev</button>
+                <button :disabled="offers.current_page >= offers.last_page" @click="fetchOffersPage(offers.current_page + 1)" class="rounded-md bg-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 disabled:opacity-50">Next</button>
+              </div>
+            </div>
+        </div>
+      </div>
+      </div>
+      </div>
+      </template>
+
+      <transition name="fade">
+        <div v-if="offerModal.open" class="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div class="absolute inset-0 bg-black/60" @click="closeOfferModal"></div>
+          <div class="relative w-full max-w-3xl rounded-2xl bg-white shadow-2xl">
+            <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+              <div>
+                <h3 class="text-lg font-semibold text-gray-900">
+                  {{ offerModal.productId ? 'Update Reel Offer' : 'Create Reel Offer' }}
+                </h3>
+                <p class="text-sm text-gray-500">Attach tickets or products to this reel</p>
+              </div>
+              <button @click="closeOfferModal" class="rounded-full p-2 text-gray-500 hover:bg-gray-100">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="max-h-[70vh] overflow-y-auto px-6 py-4">
+              <div v-if="offerModal.loading" class="flex items-center justify-center py-10 text-gray-500">
+                <div class="mr-2 h-5 w-5 animate-spin rounded-full border-2 border-purple-500 border-t-transparent"></div>
+                Loading offer...
+              </div>
+              <div v-else class="space-y-5">
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Product Type</label>
+                    <select v-model="offerForm.product_type" class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500">
+                      <option value="product">Product</option>
+                      <option value="ticket">Ticket</option>
+                      <option value="experience">Experience</option>
+                      <option value="service">Service</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">CTA Label</label>
+                    <input v-model="offerForm.cta_label" type="text" placeholder="e.g. Buy Ticket"
+                      class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  </div>
+                </div>
+
+                <div v-if="offerForm.product_type === 'product'">
+                  <label class="text-sm font-semibold text-gray-700">Attach Existing Product (optional)</label>
+                  <div class="relative mt-1">
+                    <input
+                      v-model="offerProductQuery"
+                      @input="searchOfferProducts"
+                      type="text"
+                      placeholder="Search by name"
+                      class="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500"
+                    />
+                    <button v-if="offerProductQuery" @click="clearOfferProduct" type="button" class="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600">
+                      ✕
+                    </button>
+                    <div v-if="offerProductResults.length" class="absolute z-10 mt-2 w-full rounded-xl border border-gray-200 bg-white shadow-lg">
+                      <div
+                        v-for="product in offerProductResults"
+                        :key="product.id"
+                        @click="selectOfferProduct(product)"
+                        class="cursor-pointer border-b border-gray-100 px-4 py-2 text-sm hover:bg-gray-50"
+                      >
+                        <div class="font-medium text-gray-900">{{ product.name }}</div>
+                        <div class="text-xs text-gray-500">ID: {{ product.id }} · {{ (product.currency || 'RWF').toUpperCase() }} {{ formatCurrency(product.price || 0) }}</div>
+                      </div>
+                      <div class="px-4 py-2 text-center text-xs text-gray-400" v-if="offerProductLoading">Searching...</div>
+                    </div>
+                  </div>
+                  <p class="mt-1 text-xs text-gray-500" v-if="selectedOfferProduct">Linked to: {{ selectedOfferProduct.name }}</p>
+                  <p class="mt-1 text-xs text-gray-400" v-else>Search within the selected vendor's catalog</p>
+                </div>
+                <div v-else class="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600">
+                  No catalog product needed for {{ offerForm.product_type }} offers. Use the Title/Description fields above to describe the ticket or service.
+                </div>
+
+                <div>
+                  <label class="text-sm font-semibold text-gray-700">Title</label>
+                  <input v-model="offerForm.title" type="text" placeholder="Offer title"
+                    class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  <p v-if="offerErrors.title" class="mt-1 text-xs text-red-500">{{ offerErrors.title[0] }}</p>
+                </div>
+
+                <div>
+                  <label class="text-sm font-semibold text-gray-700">Subtitle</label>
+                  <input v-model="offerForm.subtitle" type="text" placeholder="Optional subtitle"
+                    class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                </div>
+
+                <div>
+                  <label class="text-sm font-semibold text-gray-700">Description</label>
+                  <textarea v-model="offerForm.description" rows="3" placeholder="Describe what the buyer receives"
+                    class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Price</label>
+                    <input v-model="offerForm.price" type="number" min="0" step="0.01" placeholder="0.00"
+                      class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  </div>
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Currency</label>
+                    <input v-model="offerForm.currency" type="text" class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm uppercase text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  </div>
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Status</label>
+                    <select v-model="offerForm.status" :disabled="isSalesMode" class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500 disabled:opacity-60">
+                      <option value="draft">Draft</option>
+                      <option value="published">Published</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Inventory</label>
+                    <input v-model="offerForm.inventory" type="number" min="0" placeholder="Unlimited"
+                      class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  </div>
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Max per User</label>
+                    <input v-model="offerForm.max_per_user" type="number" min="1" placeholder="eg. 4"
+                      class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Sale Starts</label>
+                    <input v-model="offerForm.sale_starts_at" type="datetime-local"
+                      class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  </div>
+                  <div>
+                    <label class="text-sm font-semibold text-gray-700">Sale Ends</label>
+                    <input v-model="offerForm.sale_ends_at" type="datetime-local"
+                      class="mt-1 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 shadow-sm focus:border-purple-500 focus:ring-purple-500" />
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <input id="offer-active" v-model="offerForm.is_active" type="checkbox" :disabled="isSalesMode" class="rounded border-gray-300 text-purple-600 focus:ring-purple-500 disabled:opacity-60" />
+                  <label for="offer-active" class="text-sm text-gray-700">Offer is active</label>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 border-t border-gray-100 px-6 py-4">
+              <button v-if="offerModal.productId" @click="deleteOffer" class="text-sm text-red-600 hover:text-red-800">
+                Remove Offer
+              </button>
+              <div class="flex flex-1 justify-end gap-3">
+                <button @click="closeOfferModal" class="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50">
+                  Cancel
+                </button>
+                <button @click="saveOffer" :disabled="offerModal.saving" class="rounded-lg bg-purple-600 px-6 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-50">
+                  {{ offerModal.saving ? 'Saving...' : 'Save Offer' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </transition>
     </div>
-  </AdminLayout>
+  </component>
 </template>
 
 <script>
-import axios from 'axios'
-import AdminLayout from './AdminLayout.vue'
-import { useSettings } from '../composables/useSettings.js'
+  import axios from 'axios'
+  import AdminLayout from './AdminLayout.vue'
+  import SalesLayout from './sales/SalesLayout.vue'
+  import { useSettings } from '../composables/useSettings.js'
 
-export default {
-  name: 'NightlifeManagement',
-  components: { AdminLayout },
+const blankForm = () => ({
+  title: '',
+  description: '',
+  is_active: true,
+  video_url: '',
+  vendor_id: null,
+})
+
+const blankOffer = () => ({
+  product_type: 'product',
+  title: '',
+  subtitle: '',
+  description: '',
+  cta_label: 'Buy Now',
+  price: '',
+  currency: 'RWF',
+  inventory: '',
+  max_per_user: '',
+  sale_starts_at: '',
+  sale_ends_at: '',
+  status: 'draft',
+  is_active: true,
+})
+
+  export default {
+    name: 'NightlifeManagement',
+    components: { AdminLayout, SalesLayout },
+    props: {
+      mode: {
+        type: String,
+        default: 'admin',
+        validator: (value) => ['admin', 'sales'].includes(value),
+      },
+    },
   data() {
     return {
       videos: [],
       loading: true,
+      activeTab: 'videos',
       viewMode: 'grid', // 'grid' or 'list'
       showForm: false,
       isEditing: false,
       submitting: false,
       currentVideo: null,
-      form: { title: '', description: '', is_active: true, video_url: '', product_id: null },
+      form: blankForm(),
       errors: {},
-      productQuery: '',
-      productResults: [],
-      productSearchLoading: false,
-      selectedProduct: null,
-      searchTimeout: null,
+      vendorQuery: '',
+      vendorResults: [],
+      vendorSearchLoading: false,
+      selectedVendor: null,
+      vendorSearchTimeout: null,
       preview: { type: null, embed: null, preview: null, tmp_path: null },
       selectedFile: null,
+      offerModal: { open: false, loading: false, saving: false, productId: null, reel: null },
+      offerForm: blankOffer(),
+      offerErrors: {},
+      offers: { data: [] },
+      offersLoading: true,
+      offerProductQuery: '',
+      offerProductResults: [],
+      offerProductLoading: false,
+      offerProductTimeout: null,
+      selectedOfferProduct: null,
+      offersLoadedOnce: false,
     }
   },
-  mounted() { this.loadVideos() },
+    computed: {
+      isSalesMode() {
+        return this.mode === 'sales'
+      },
+      canModerate() {
+        return !this.isSalesMode
+      },
+      layoutComponent() {
+        return this.isSalesMode ? SalesLayout : AdminLayout
+      },
+      layoutProps() {
+        if (this.isSalesMode) {
+          return {
+            pageTitle: 'Reels & Offers',
+            pageDescription: 'Create reels and attach offers for review',
+          }
+        }
+        return {
+          pageTitle: 'Nightlife Management',
+          pageDescription: 'Manage nightlife videos and assign products to videos',
+          activePage: 'Nightlife Management',
+        }
+      },
+      apiBase() {
+        return this.isSalesMode ? 'sales' : 'admin'
+      },
+      offerApiBase() {
+        return this.apiBase
+      },
+    },
+    watch: {
+    'offerForm.product_type'(newType) {
+      if (newType !== 'product') {
+        this.clearOfferProduct();
+      }
+    },
+  },
+  mounted() { this.loadVideos(); this.loadOffers(); },
   methods: {
-    async loadVideos() {
-      try {
+    isReelApproved(video) {
+      if (!video) return false;
+      const status = (video.status || '').toString().trim().toLowerCase();
+      return status === 'approved';
+    },
+    handleManageOffer(video) {
+      if (!this.isReelApproved(video)) {
+        alert('Approve the reel before attaching or editing offers.');
+        return;
+      }
+      this.openOfferModal(video);
+    },
+    setActiveTab(tab) {
+      if (this.activeTab === tab) return
+      this.activeTab = tab
+      if (tab === 'offers' && !this.offersLoadedOnce) {
+        this.loadOffers(this.offers?.current_page || 1)
+      }
+    },
+      async loadVideos() {
+        try {
+          this.loading = true
+          const res = await axios.get(`/api/${this.apiBase}/reels`)
+          this.videos = res.data
+        } finally { this.loading = false }
+      },
+    async searchOfferProducts() {
+      if (this.offerProductTimeout) clearTimeout(this.offerProductTimeout);
+      const q = (this.offerProductQuery || '').trim();
+      if (!q || q.length < 2) {
+        this.offerProductResults = [];
+        this.offerProductLoading = false;
+        return;
+      }
+      this.offerProductLoading = true;
+      const vendor = this.resolveVideoVendor(this.offerModal.reel);
+      const vendorId = this.deriveVendorId(vendor);
+      this.offerProductTimeout = setTimeout(async () => {
+          try {
+            const res = await axios.get(`/api/${this.apiBase}/products`, {
+              params: {
+                search: q,
+                per_page: 10,
+                vendor_id: vendorId || undefined,
+              },
+            headers: { Accept: 'application/json' },
+          });
+          this.offerProductResults = res.data?.data || res.data || [];
+        } catch (e) {
+          console.error('Offer product search failed', e);
+          this.offerProductResults = [];
+        } finally {
+          this.offerProductLoading = false;
+        }
+      }, 300);
+    },
+    selectOfferProduct(product) {
+      this.selectedOfferProduct = product;
+      this.offerProductQuery = product.name || `Product #${product.id}`;
+      this.offerProductResults = [];
+      this.offerForm.product_id = product.id;
+    },
+    clearOfferProduct() {
+      this.selectedOfferProduct = null;
+      this.offerProductQuery = '';
+      this.offerForm.product_id = null;
+      this.offerProductResults = [];
+      this.offerProductLoading = false;
+      if (this.offerProductTimeout) clearTimeout(this.offerProductTimeout);
+    },
+      async fetchPage(page) {
         this.loading = true
-        const res = await axios.get('/api/admin/reels')
-        this.videos = res.data
-      } finally { this.loading = false }
-    },
-    async fetchPage(page) {
-      this.loading = true
-      try {
-        const res = await axios.get('/api/admin/reels', { params: { page } })
-        this.videos = res.data
-      } finally { this.loading = false }
-    },
-    async approveVideo(video) { await axios.post(`/api/admin/reels/${video.id}/approve`); this.loadVideos() },
-    async rejectVideo(video) { const reason = prompt('Reason (optional)') || ''; await axios.post(`/api/admin/reels/${video.id}/reject`, { reason }); this.loadVideos() },
+        try {
+          const res = await axios.get(`/api/${this.apiBase}/reels`, { params: { page } })
+          this.videos = res.data
+        } finally { this.loading = false }
+      },
+      async approveVideo(video) {
+        if (!this.canModerate) return
+        await axios.post(`/api/${this.apiBase}/reels/${video.id}/approve`)
+        this.loadVideos()
+      },
+      async rejectVideo(video) {
+        if (!this.canModerate) return
+        const reason = prompt('Reason (optional)') || ''
+        await axios.post(`/api/${this.apiBase}/reels/${video.id}/reject`, { reason })
+        this.loadVideos()
+      },
     editVideo(video) {
       this.currentVideo = video
-      this.form = { title: video.title, description: video.description || '', is_active: !!video.is_active, video_url: video.video_url || '', product_id: video.product ? video.product.id : null }
-      this.selectedProduct = video.product || null
-      this.productQuery = video.product ? video.product.name : ''
+      const vendorEntity = this.resolveVideoVendor(video)
+      const vendorId = vendorEntity ? this.deriveVendorId(vendorEntity) : null
+      this.form = { title: video.title, description: video.description || '', is_active: !!video.is_active, video_url: video.video_url || '', vendor_id: vendorId }
+      if (vendorEntity) {
+        this.setSelectedVendor({ ...vendorEntity, user_id: vendorId })
+      } else {
+        this.setSelectedVendor(null)
+      }
       this.isEditing = true
       this.showForm = true
       this.errors = {}
@@ -583,31 +1097,37 @@ export default {
     },
     async onVideoUrlChange() {
       if (!this.form.video_url) { this.preview = { type: null, embed: null, preview: null, tmp_path: null }; return }
-      try { const res = await axios.post('/api/admin/reels/preview', { video_url: this.form.video_url }); this.preview = res.data } catch { this.preview = { type: null } }
+      try { const res = await axios.post(`/api/${this.apiBase}/reels/preview`, { video_url: this.form.video_url }); this.preview = res.data } catch { this.preview = { type: null } }
     },
     async onFileSelected(e) {
       const f = e.target.files[0]; if (!f) return; this.selectedFile = f
-      try { const fd = new FormData(); fd.append('video_file', f); const res = await axios.post('/api/admin/reels/preview', fd, { headers: { 'Content-Type': 'multipart/form-data' } }); this.preview = res.data } catch { this.preview = { type: null } }
+      try { const fd = new FormData(); fd.append('video_file', f); const res = await axios.post(`/api/${this.apiBase}/reels/preview`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }); this.preview = res.data } catch { this.preview = { type: null } }
     },
     async submitForm() {
       try {
         this.submitting = true
-        if (this.selectedProduct) this.form.product_id = this.selectedProduct.id; else this.form.product_id = null
+        const vendorId = this.deriveVendorId(this.selectedVendor) ?? this.form.vendor_id ?? null
+        if (!vendorId) {
+          alert('Please select a vendor to attach to this reel.')
+          this.submitting = false
+          return
+        }
+        this.form.vendor_id = vendorId
         let response
         if (this.selectedFile) {
           const fd = new FormData()
           fd.append('title', this.form.title)
           fd.append('description', this.form.description || '')
           fd.append('is_active', this.form.is_active ? 1 : 0)
-          if (this.form.product_id) fd.append('product_id', this.form.product_id)
+          fd.append('vendor_id', this.form.vendor_id)
           fd.append('video_file', this.selectedFile)
           response = this.isEditing && this.currentVideo
-            ? await axios.post(`/api/admin/reels/${this.currentVideo.id}?_method=PUT`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-            : await axios.post('/api/admin/reels', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+            ? await axios.post(`/api/${this.apiBase}/reels/${this.currentVideo.id}?_method=PUT`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+            : await axios.post(`/api/${this.apiBase}/reels`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
         } else {
           response = this.isEditing && this.currentVideo
-            ? await axios.put(`/api/admin/reels/${this.currentVideo.id}`, this.form)
-            : await axios.post('/api/admin/reels', this.form)
+            ? await axios.put(`/api/${this.apiBase}/reels/${this.currentVideo.id}`, this.form)
+            : await axios.post(`/api/${this.apiBase}/reels`, this.form)
         }
         alert(response.data.message || 'Saved')
         this.closeForm(); this.loadVideos()
@@ -616,24 +1136,76 @@ export default {
       } finally { this.submitting = false }
     },
     async openPreview(video) {
-      // keep simple: navigate to page preview
-      window.open(`/admin/reels/${video.id}/preview`, '_blank')
+      if (!video?.id) return
+      const base = this.isSalesMode ? '/sales/reels' : '/admin/reels'
+      window.open(`${base}/${video.id}/preview`, '_blank')
     },
-    async deleteVideo(video) { if (!confirm('Delete this video?')) return; await axios.delete(`/api/admin/reels/${video.id}`); this.loadVideos() },
-    async onProductSearch() {
-      if (this.searchTimeout) clearTimeout(this.searchTimeout)
-      const q = this.productQuery
-      if (!q || q.length < 2) { this.productResults = []; this.productSearchLoading = false; return }
-      this.productSearchLoading = true
-      this.searchTimeout = setTimeout(async () => {
+    async deleteVideo(video) { if (!confirm('Delete this video?')) return; await axios.delete(`/api/${this.apiBase}/reels/${video.id}`); this.loadVideos() },
+    resolveVideoVendor(video) {
+      if (!video) return null
+      return video.vendor_profile || video.vendorProfile || video.vendor || (video.product && video.product.vendor) || null
+    },
+    deriveVendorId(vendor) {
+      if (!vendor) return null
+      if (typeof vendor === 'number') return vendor
+      if (vendor.user_id) return vendor.user_id
+      if (vendor.user && vendor.user.id) return vendor.user.id
+      return vendor.id ?? null
+    },
+    getVendorDisplay(vendor) {
+      if (!vendor) return ''
+      return vendor.business_name || vendor.name || vendor.contact_name || vendor.email || `Vendor #${vendor.id}`
+    },
+    setSelectedVendor(vendor) {
+      if (vendor) {
+        const id = this.deriveVendorId(vendor)
+        this.selectedVendor = { ...vendor, user_id: id }
+        this.form.vendor_id = id
+        this.vendorQuery = this.getVendorDisplay(vendor)
+        this.vendorResults = []
+      } else {
+        this.selectedVendor = null
+        this.form.vendor_id = null
+        this.vendorQuery = ''
+        this.vendorResults = []
+      }
+    },
+    async onVendorSearch() {
+      if (this.vendorSearchTimeout) clearTimeout(this.vendorSearchTimeout)
+      const q = (this.vendorQuery || '').trim()
+      if (!q || q.length < 2) { this.vendorResults = []; this.vendorSearchLoading = false; return }
+      this.vendorSearchLoading = true
+      this.vendorSearchTimeout = setTimeout(async () => {
         try {
-          const res = await axios.get('/api/admin/products', { params: { search: q, per_page: 10 }, headers: { Accept: 'application/json' } })
-          this.productResults = res.data.data || res.data
-        } catch { this.productResults = [] } finally { this.productSearchLoading = false }
+        const res = await axios.get(`/api/${this.apiBase}/vendors-simple`, { params: { search: q, limit: 10 }, headers: { Accept: 'application/json' } })
+          this.vendorResults = Array.isArray(res.data?.vendors) ? res.data.vendors : []
+        } catch (e) {
+          console.error('Vendor search failed', e)
+          this.vendorResults = []
+        } finally {
+          this.vendorSearchLoading = false
+        }
       }, 300)
     },
-    selectProduct(p) { this.selectedProduct = p; this.form.product_id = p.id; this.productQuery = p.name; this.productResults = [] },
-    clearSelectedProduct() { this.selectedProduct = null; this.form.product_id = null; this.productQuery = ''; this.productResults = []; this.productSearchLoading = false },
+    selectVendor(vendor) { this.setSelectedVendor(vendor) },
+    clearSelectedVendor() { this.setSelectedVendor(null); this.vendorSearchLoading = false },
+      async loadOffers(page = 1) {
+        this.offersLoading = true
+        try {
+          const res = await axios.get(`/api/${this.offerApiBase}/reel-products`, { params: { page } })
+          this.offers = res.data
+          this.offersLoadedOnce = true
+        } catch (e) {
+          console.error('Failed to load offers', e)
+          this.offers = { data: [] }
+        } finally {
+          this.offersLoading = false
+        }
+      },
+    async fetchOffersPage(page) {
+      if (page < 1) return
+      await this.loadOffers(page)
+    },
     formatDate(date) { return new Date(date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) },
     getVideoThumbnail(video) {
       const url = video.video_url || '';
@@ -655,10 +1227,189 @@ export default {
       // For local videos or other sources, return null to show placeholder
       return null;
     },
+    formatCurrency(amount) {
+      const value = Number(amount);
+      if (Number.isNaN(value)) return amount ?? '';
+      return value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    },
+    formatOfferPrice(offer) {
+      if (!offer) return '';
+      const price = this.formatCurrency(offer.price ?? 0);
+      return `${(offer.currency || 'RWF').toUpperCase()} ${price}`;
+    },
+    openOfferModal(video) {
+      this.offerModal = { open: true, loading: true, saving: false, productId: null, reel: video };
+      this.offerErrors = {};
+      this.offerForm = blankOffer();
+      axios
+        .get(`/api/${this.offerApiBase}/reel-products/by-reel/${video.id}`)
+        .then((res) => {
+          const data = res.data?.data;
+          if (data) {
+            this.offerModal.productId = data.id;
+            this.offerForm = this.hydrateOfferForm(data);
+            this.selectedOfferProduct = data.product || null;
+            this.offerProductQuery = data.product ? data.product.name : '';
+            if (this.offerModal.reel) {
+              this.offerModal.reel.offer = data;
+            }
+          } else {
+            this.selectedOfferProduct = null;
+            this.offerProductQuery = '';
+          }
+        })
+        .catch(() => {
+          this.selectedOfferProduct = null;
+          this.offerProductQuery = '';
+        })
+        .finally(() => {
+          this.offerModal.loading = false;
+        });
+    },
+    openOfferModalFromOffer(offer) {
+      const reel = offer.reel || this.findVideoById(offer.reel_id) || { id: offer.reel_id, offer };
+      if (reel) {
+        reel.offer = offer;
+        this.openOfferModal(reel);
+        this.offerModal.productId = offer.id;
+        this.offerModal.loading = false;
+        this.offerForm = this.hydrateOfferForm(offer);
+      }
+    },
+    closeOfferModal() {
+      this.offerModal.open = false;
+      this.offerModal.loading = false;
+      this.offerModal.saving = false;
+      this.offerModal.productId = null;
+      this.offerModal.reel = null;
+      this.offerErrors = {};
+      this.offerForm = blankOffer();
+    },
+    hydrateOfferForm(product) {
+      return {
+        product_type: product.product_type || 'product',
+        title: product.title || '',
+        subtitle: product.subtitle || '',
+        description: product.description || '',
+        cta_label: product.cta_label || 'Buy Now',
+        price: product.price ?? '',
+        currency: product.currency || 'RWF',
+        inventory: product.inventory ?? '',
+        max_per_user: product.max_per_user ?? '',
+        sale_starts_at: product.sale_starts_at ? product.sale_starts_at.substring(0, 16) : '',
+        sale_ends_at: product.sale_ends_at ? product.sale_ends_at.substring(0, 16) : '',
+        status: product.status || 'draft',
+        is_active: product.is_active ?? true,
+        product_id: product.product_id ?? null,
+      };
+    },
+    mapOfferPayload() {
+      const payload = {
+        ...this.offerForm,
+        reel_id: this.offerModal.reel?.id,
+        price: Number(this.offerForm.price) || 0,
+        currency: (this.offerForm.currency || 'RWF').toUpperCase(),
+        inventory: this.offerForm.inventory === '' ? null : Number(this.offerForm.inventory),
+        max_per_user: this.offerForm.max_per_user === '' ? null : Number(this.offerForm.max_per_user),
+        sale_starts_at: this.offerForm.sale_starts_at || null,
+        sale_ends_at: this.offerForm.sale_ends_at || null,
+      };
+      const vendorEntity = this.resolveVideoVendor(this.offerModal.reel);
+      const vendorId = this.deriveVendorId(vendorEntity);
+      if (vendorId) {
+        payload.vendor_id = vendorId;
+      }
+      payload.product_id = this.selectedOfferProduct ? this.selectedOfferProduct.id : (this.offerForm.product_id || null);
+      if (this.isSalesMode) {
+        payload.status = 'draft';
+        payload.is_active = false;
+      }
+      return payload;
+    },
+    async saveOffer() {
+      if (!this.offerModal.reel) return;
+      this.offerModal.saving = true;
+      this.offerErrors = {};
+      try {
+        const payload = this.mapOfferPayload();
+        let response;
+        if (this.offerModal.productId) {
+          response = await axios.put(`/api/${this.offerApiBase}/reel-products/${this.offerModal.productId}`, payload);
+        } else {
+          response = await axios.post(`/api/${this.offerApiBase}/reel-products`, payload);
+        }
+        const data = response.data?.data;
+        if (data) {
+          this.offerModal.productId = data.id;
+          this.offerModal.reel.offer = data;
+        }
+        alert('Offer saved');
+        this.closeOfferModal();
+        this.loadOffers(this.offers?.current_page || 1);
+      } catch (error) {
+        if (error.response?.status === 422) {
+          this.offerErrors = error.response.data.errors || {};
+        } else {
+          alert(error.response?.data?.message || 'Failed to save offer');
+        }
+      } finally {
+        this.offerModal.saving = false;
+      }
+    },
+    async deleteOffer() {
+      if (!this.offerModal.productId) return;
+      if (!confirm('Remove this offer from the reel?')) return;
+      try {
+        await axios.delete(`/api/${this.offerApiBase}/reel-products/${this.offerModal.productId}`);
+        if (this.offerModal.reel) {
+          this.offerModal.reel.offer = null;
+        }
+        this.closeOfferModal();
+        this.loadOffers(this.offers?.current_page || 1);
+      } catch (error) {
+        alert(error.response?.data?.message || 'Failed to delete offer');
+      }
+    },
+    async deleteOfferFromList(offer) {
+      if (!offer?.id) return;
+      if (!confirm('Delete this offer?')) return;
+      try {
+        await axios.delete(`/api/${this.offerApiBase}/reel-products/${offer.id}`);
+        const reel = this.findVideoById(offer.reel_id);
+        if (reel) {
+          reel.offer = null;
+        }
+        await this.loadOffers(this.offers?.current_page || 1);
+      } catch (error) {
+        alert(error.response?.data?.message || 'Failed to delete offer');
+      }
+    },
     handlePageChange() {},
+    findVideoById(id) {
+      const list = this.videos?.data || this.videos || []
+      return list.find((video) => Number(video.id) === Number(id))
+    },
     formatPrice(amount) { try { const { formatCurrency } = useSettings(); return formatCurrency ? formatCurrency(Number(amount) || 0) : (amount ?? '') } catch { return amount ?? '' } },
-    openCreateForm() { this.currentVideo = null; this.isEditing = false; this.showForm = true; this.form = { title: '', description: '', is_active: true, video_url: '', product_id: null }; this.errors = {} },
-    closeForm() { this.showForm = false; this.isEditing = false; this.currentVideo = null; this.form = { title: '', description: '', is_active: true, video_url: '', product_id: null }; this.errors = {} },
+    openCreateForm() {
+      this.currentVideo = null
+      this.isEditing = false
+      this.showForm = true
+      this.form = blankForm()
+      this.errors = {}
+      this.preview = { type: null, embed: null, preview: null, tmp_path: null }
+      this.selectedFile = null
+      this.clearSelectedVendor()
+    },
+    closeForm() {
+      this.showForm = false
+      this.isEditing = false
+      this.currentVideo = null
+      this.form = blankForm()
+      this.errors = {}
+      this.preview = { type: null, embed: null, preview: null, tmp_path: null }
+      this.selectedFile = null
+      this.clearSelectedVendor()
+    },
   }
 }
 </script>

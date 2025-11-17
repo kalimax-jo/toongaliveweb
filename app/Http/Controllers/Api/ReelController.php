@@ -16,13 +16,13 @@ class ReelController extends Controller
 {
     public function index()
     {
-        $reels = Reel::with(['vendor', 'product'])->orderByDesc('created_at')->paginate(12);
+        $reels = Reel::with(['vendor', 'vendorProfile', 'product.vendor'])->orderByDesc('created_at')->paginate(12);
         return response()->json($reels);
     }
 
     public function show($id)
     {
-        $reel = Reel::with(['vendor', 'product', 'comments.user', 'likes', 'saves'])->findOrFail($id);
+        $reel = Reel::with(['vendor', 'vendorProfile', 'product.vendor', 'comments.user', 'likes', 'saves'])->findOrFail($id);
         return response()->json($reel);
     }
 

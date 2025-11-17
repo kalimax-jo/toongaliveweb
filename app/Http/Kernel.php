@@ -59,12 +59,15 @@ class Kernel extends HttpKernel
         'signed' => \App\Http\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
-        'ensure.vendor' => \App\Http\Middleware\EnsureUserIsVendor::class,
+        'ensure.vendor' => \App\Http\Middleware\EnsureVendor::class,
+        'ensure.driver' => \App\Http\Middleware\EnsureDriver::class,
         // Admin guard middleware
         'ensure.admin' => \App\Http\Middleware\EnsureAdmin::class,
         // Admin navigation tracking
         'track.admin' => \App\Http\Middleware\TrackAdminNavigation::class,
         'ensure.user' => \App\Http\Middleware\EnsureUser::class,
         'ensure.sales' => \App\Http\Middleware\EnsureSales::class,
+        'ensure.partner' => \App\Http\Middleware\EnsurePartner::class,
+        'ensure.accountant' => \App\Http\Middleware\EnsureAccountant::class,
     ];
 }
