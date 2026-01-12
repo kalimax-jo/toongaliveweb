@@ -42,25 +42,42 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URL', env('APP_URL') . '/auth/google/callback'),
     ],
 
+    'firebase' => [
+        'project_id' => env('FIREBASE_PROJECT_ID'),
+        'client_email' => env('FIREBASE_CLIENT_EMAIL'),
+        'private_key' => env('FIREBASE_PRIVATE_KEY'),
+        'credentials_path' => env('FIREBASE_CREDENTIALS_PATH', storage_path('app/firebase-service-account.json')),
+    ],
+
+    'apns' => [
+        'key_id' => env('APNS_KEY_ID'),
+        'team_id' => env('APNS_TEAM_ID'),
+        'bundle_id' => env('APNS_BUNDLE_ID'),
+        'key_path' => env('APNS_KEY_PATH', storage_path('app/apns.p8')),
+    ],
+
+    // Legacy server-key support (kept for backward compatibility)
+    'fcm' => [
+        'server_key' => env('FCM_SERVER_KEY'),
+    ],
+
     'momo' => [
-        'environment' => env('MOMO_ENVIRONMENT', 'sandbox'),
-        'target_environment' => env('MOMO_TARGET_ENVIRONMENT', 'sandbox'),
-        'currency' => env('MOMO_CURRENCY', 'EUR'),
-        'callback_url' => env('MOMO_CALLBACK_URL'),
-        'simulate_success' => filter_var(env('MOMO_SIMULATE_SUCCESS', false), FILTER_VALIDATE_BOOLEAN),
-        'collection' => [
-            'primary_key' => env('MOMO_COLLECTION_PRIMARY_KEY'),
-            'user_id' => env('MOMO_COLLECTION_USER_ID'),
-            'api_key' => env('MOMO_COLLECTION_API_KEY'),
-            'auth' => env('MOMO_COLLECTION_AUTH'),
-            'base_url' => rtrim(env('MOMO_COLLECTION_BASE_URL', ''), '/'),
-        ],
+        'primary_key' => env('MOMO_COLLECTION_PRIMARY_KEY'),
+        'user_id' => env('MOMO_COLLECTION_USER_ID'),
+        'api_key' => env('MOMO_COLLECTION_API_KEY'),
+        'auth' => env('MOMO_COLLECTION_AUTH'),
+        'base_url' => env('MOMO_COLLECTION_BASE_URL'),
+        'environment' => env('MOMO_COLLECTION_ENV', 'sandbox'),
+        'currency' => env('MOMO_CURRENCY', 'RWF'),
+        'simulate_success' => env('MOMO_SIMULATE_SUCCESS', false),
+        'ssl_verify' => env('MOMO_SSL_VERIFY', true),
+        'ca_bundle' => env('MOMO_CA_BUNDLE'),
         'disbursement' => [
             'primary_key' => env('MOMO_DISBURSEMENT_PRIMARY_KEY'),
             'user_id' => env('MOMO_DISBURSEMENT_USER_ID'),
             'api_key' => env('MOMO_DISBURSEMENT_API_KEY'),
             'auth' => env('MOMO_DISBURSEMENT_AUTH'),
-            'base_url' => rtrim(env('MOMO_DISBURSEMENT_BASE_URL', ''), '/'),
+            'base_url' => env('MOMO_DISBURSEMENT_BASE_URL'),
         ],
     ],
 

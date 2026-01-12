@@ -86,6 +86,51 @@
             </div>
           </div>
 
+          <div class="bg-gray-50 p-4 rounded-lg mb-6">
+            <h3 class="text-md font-semibold mb-4">Category Image</h3>
+            <div class="space-y-3">
+              <div v-if="iconPreview" class="w-full">
+                <img :src="iconPreview" alt="Category image preview" class="w-full rounded-lg object-cover border border-gray-200" />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Upload image</label>
+                <input
+                  ref="iconInputRef"
+                  type="file"
+                  accept="image/*"
+                  @change="handleIconChange"
+                  class="block w-full text-sm text-gray-700 border border-gray-300 rounded-md cursor-pointer focus:outline-none bg-white"
+                />
+                <p class="text-xs text-gray-500 mt-1">PNG/JPG up to 2&nbsp;MB. Stored on Toonga servers.</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Image URL (optional)</label>
+                <input
+                  v-model="form.icon_url"
+                  type="text"
+                  placeholder="https://example.com/icon.png or /storage/categories/icon.png"
+                  @input="handleIconUrlInput"
+                  class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+                />
+                <p class="text-xs text-gray-500 mt-1">
+                  Paste a link or an existing <span class="font-medium">/storage</span> path. Uploading a file clears this field.
+                </p>
+              </div>
+              <div class="flex items-center justify-between">
+                <button
+                  type="button"
+                  class="text-sm text-red-600 hover:text-red-700"
+                  @click="clearIcon"
+                >
+                  Remove image
+                </button>
+                <span class="text-xs text-gray-500">Recommended: square, 512&times;512px</span>
+              </div>
+              <div v-if="errors.icon" class="text-red-500 text-sm mt-1">{{ errors.icon[0] }}</div>
+              <div v-if="errors.icon_url" class="text-red-500 text-sm">{{ errors.icon_url[0] }}</div>
+            </div>
+          </div>
+
           <div class="bg-white p-4 rounded-lg border border-gray-100">
             <h4 class="text-sm font-medium text-gray-900 mb-2">Quick Stats</h4>
             <div class="text-sm text-gray-700">Products: <span class="font-medium">{{ stats.products || 0 }}</span></div>
@@ -106,7 +151,7 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 
 export default {
   props: {
@@ -133,8 +178,50 @@ export default {
       default_commission_rate: 15,
       default_reward_type: 'miles',
       sort_order: 0,
-  is_active: true
+      is_active: true,
+      icon: null,
+      icon_url: ''
     })
+    const iconFile = ref(null)
+    const iconPreview = ref(null)
+    const iconInputRef = ref(null)
+    const removeIcon = ref(false)
+
+    const revokePreview = () => {
+      if (iconPreview.value && iconPreview.value.startsWith('blob:')) {
+        URL.revokeObjectURL(iconPreview.value)
+      }
+    }
+
+    const setIconPreview = (src) => {
+      revokePreview()
+      iconPreview.value = src
+    }
+
+    const shouldPrefillIconUrl = (value) => {
+      if (!value) return ''
+      const trimmed = value.trim()
+      if (trimmed.startsWith('http')) return trimmed
+      if (trimmed.startsWith('/')) return trimmed
+      if (trimmed.startsWith('storage/')) return trimmed
+      if (trimmed.startsWith('public/')) return trimmed
+      return ''
+    }
+
+    const formatIconUrl = (path) => {
+      if (!path) return null
+      if (path.startsWith('http')) return path
+      if (path.startsWith('/')) return path
+
+      // Legacy icon class names should not be treated as file paths
+      if (!path.includes('/') && !path.includes('.')) {
+        return null
+      }
+
+      const normalized = path.replace(/^public\//, '').replace(/^storage\//, '')
+      if (!normalized) return null
+      return `/storage/${normalized}`
+    }
 
     const fetchCategories = async () => {
       loading.value = true
@@ -158,6 +245,11 @@ export default {
               form.value.default_commission_rate = cat.default_commission_rate ?? form.value.default_commission_rate
               form.value.is_active = cat.is_active ?? form.value.is_active
               form.value.sort_order = cat.sort_order ?? form.value.sort_order
+              form.value.icon = cat.icon || null
+              form.value.icon_url = cat.icon_source_url || shouldPrefillIconUrl(cat.icon || '')
+              setIconPreview(cat.icon_url || formatIconUrl(cat.icon_source_url || cat.icon || ''))
+              removeIcon.value = false
+              iconFile.value = null
 
               // populate quick stats if present
               stats.value.products = cat.products || 0
@@ -172,23 +264,109 @@ export default {
       }
     }
 
+    const handleIconChange = (event) => {
+      const file = event.target.files && event.target.files[0]
+      if (!file) {
+        return
+      }
+      iconFile.value = file
+      removeIcon.value = false
+      form.value.icon_url = ''
+      setIconPreview(URL.createObjectURL(file))
+    }
+
+    const handleIconUrlInput = () => {
+      const currentInput = (form.value.icon_url || '').trim()
+
+      if (iconFile.value) {
+        iconFile.value = null
+        if (iconInputRef.value) {
+          iconInputRef.value.value = ''
+        }
+      }
+
+      if (!currentInput) {
+        return
+      }
+
+      removeIcon.value = false
+      const resolved = formatIconUrl(currentInput) || currentInput
+      setIconPreview(resolved)
+    }
+
+    const clearIcon = () => {
+      iconFile.value = null
+      removeIcon.value = true
+      form.value.icon = null
+      form.value.icon_url = ''
+      if (iconInputRef.value) {
+        iconInputRef.value.value = ''
+      }
+      setIconPreview(null)
+    }
+
+    const appendField = (formData, key, value) => {
+      if (value === undefined) {
+        return
+      }
+      if (value === null) {
+        if (key === 'parent_id') {
+          formData.append(key, '')
+        }
+        return
+      }
+      if (typeof value === 'boolean') {
+        formData.append(key, value ? '1' : '0')
+      } else {
+        formData.append(key, value)
+      }
+    }
+
     const saveCategory = async () => {
       isSaving.value = true
       // notify parent management wrapper that saving started
       try { emit('saving-start') } catch (e) { /* ignore if no parent listener */ }
       errors.value = {}
       try {
-        const url = isEdit.value ? `/api/admin/categories/${form.value.id}` : '/api/admin/categories'
-        const method = isEdit.value ? 'PUT' : 'POST'
+        const isEditMode = isEdit.value
+        const url = isEditMode ? `/api/admin/categories/${form.value.id}` : '/api/admin/categories'
+        const method = isEditMode ? 'POST' : 'POST'
+        const payload = { ...form.value }
+        delete payload.icon
+        delete payload.id
+
+        const formData = new FormData()
+        if (isEditMode) {
+          formData.append('_method', 'PUT')
+        }
+        appendField(formData, 'name', payload.name)
+        appendField(formData, 'description', payload.description)
+        appendField(formData, 'color', payload.color)
+        appendField(formData, 'parent_id', payload.parent_id)
+        appendField(formData, 'default_commission_rate', payload.default_commission_rate)
+        appendField(formData, 'default_reward_type', payload.default_reward_type)
+        appendField(formData, 'sort_order', payload.sort_order)
+        appendField(formData, 'is_active', payload.is_active)
+
+        const iconUrlValue = (form.value.icon_url || '').trim()
+        formData.append('icon_url', iconUrlValue)
+
+        if (iconFile.value) {
+          formData.append('icon', iconFile.value)
+        }
+
+        if (removeIcon.value && isEdit.value) {
+          formData.append('remove_icon', '1')
+        }
+
         const res = await fetch(url, {
           credentials: 'same-origin',
           method,
           headers: {
-            'Content-Type': 'application/json',
             'Accept': 'application/json',
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
           },
-          body: JSON.stringify(form.value)
+          body: formData
         })
 
         if (res.ok) {
@@ -218,7 +396,25 @@ export default {
       await fetchCategories()
     })
 
-    return { form, errors, isSaving, parentOptions, saveCategory, isEdit, loading, stats }
+    onBeforeUnmount(() => {
+      revokePreview()
+    })
+
+    return {
+      form,
+      errors,
+      isSaving,
+      parentOptions,
+      saveCategory,
+      isEdit,
+      loading,
+      stats,
+      iconPreview,
+      handleIconChange,
+      handleIconUrlInput,
+      clearIcon,
+      iconInputRef
+    }
   }
 }
 </script>

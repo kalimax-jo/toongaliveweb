@@ -90,9 +90,10 @@ class DriverPortalController extends Controller
 
         $summaryQuery = clone $query;
 
+        $pickedUpCount = (clone $summaryQuery)->whereNotNull('picked_up_at')->count();
         $deliveredCount = (clone $summaryQuery)->whereNotNull('delivery_confirmed_at')->count();
         $totalCount = (clone $summaryQuery)->count();
-        $pendingCount = max(0, $totalCount - $deliveredCount);
+        $pendingCount = max(0, $totalCount - $pickedUpCount);
 
         if ($limit > 0) {
             $query->limit($limit);
@@ -104,6 +105,7 @@ class DriverPortalController extends Controller
             'orders' => $orders->map(fn ($order) => $this->transformOrder($order)),
             'summary' => [
                 'total' => $totalCount,
+                'picked_up' => $pickedUpCount,
                 'delivered' => $deliveredCount,
                 'pending' => $pendingCount,
             ],
@@ -120,7 +122,7 @@ class DriverPortalController extends Controller
         $order = Order::where('delivery_qr_token', $data['token'])->first();
 
         if (!$order) {
-            return response()->json(['message' => 'Invalid delivery token.'], 422);
+            return response()->json(['message' => 'Invalid pickup token.'], 422);
         }
 
         if ((int) ($order->driver_id ?? 0) !== $driverId) {
@@ -132,6 +134,45 @@ class DriverPortalController extends Controller
                 'message' => 'Delivery already confirmed.',
                 'order' => $this->transformOrder($order),
             ]);
+        }
+
+        if ($order->picked_up_at) {
+            return response()->json([
+                'message' => 'Pickup already confirmed.',
+                'order' => $this->transformOrder($order),
+            ]);
+        }
+
+        $order->pickup_status = 'picked_up';
+        $order->picked_up_at = now();
+        if (in_array($order->status, ['pending', 'confirmed'], true)) {
+            $order->status = 'processing';
+        }
+        $order->save();
+
+        return response()->json([
+            'message' => 'Pickup confirmed successfully.',
+            'order' => $this->transformOrder($order->fresh()),
+        ]);
+    }
+
+    public function confirmDelivered(Request $request, Order $order)
+    {
+        $driverId = (int) $request->attributes->get('driver_user_id');
+
+        if ((int) ($order->driver_id ?? 0) !== $driverId) {
+            return response()->json(['message' => 'This delivery is not assigned to you.'], 403);
+        }
+
+        if ($order->delivery_confirmed_at) {
+            return response()->json([
+                'message' => 'Delivery already confirmed.',
+                'order' => $this->transformOrder($order),
+            ]);
+        }
+
+        if (!$order->picked_up_at) {
+            return response()->json(['message' => 'Pickup must be confirmed first.'], 422);
         }
 
         $order->delivery_confirmed_at = now();
@@ -254,9 +295,9 @@ class DriverPortalController extends Controller
             'status' => $order->status,
             'pickup_status' => $order->pickup_status,
             'pickup_status_label' => $this->pickupStatusLabel($order->pickup_status),
+            'picked_up_at' => $order->picked_up_at,
             'delivery_confirmed_at' => $order->delivery_confirmed_at,
             'delivery_qr_token' => $order->delivery_qr_token,
-            'delivery_qr_url' => $order->delivery_qr_token ? url('/driver/confirm/' . $order->delivery_qr_token) : null,
             'created_at' => $order->created_at,
             'shipping_address' => $this->formatAddress($order->shipping_address),
             'customer_phone' => $order->user?->phone,
@@ -274,9 +315,8 @@ class DriverPortalController extends Controller
     protected function pickupStatusLabel(?string $status): string
     {
         $map = [
-            'awaiting_pickup' => 'Awaiting pickup',
+            'awaiting_pickup' => 'Pending',
             'picked_up' => 'Picked up',
-            'in_transit' => 'In transit',
             'delivered' => 'Delivered',
         ];
 

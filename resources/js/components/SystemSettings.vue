@@ -121,14 +121,14 @@
         </div>
 
         <!-- Settings Content -->
-        <div class="p-6">
+        <div class="p-4">
           <div v-if="filteredSettings.length === 0 && !hasSpecialContent" class="text-center py-8 text-gray-500">
             No settings found for this category.
           </div>
 
           <div v-else class="space-y-8">
             <!-- Payment Methods Overview (only for payments category) -->
-            <div v-if="activeTab === 'payments'" class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200">
+            <div v-if="activeTab === 'payments'" class="bg-gradient-to-br from-admin-forest to-admin-black rounded-xl p-4 border border-admin-green">
               <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center">
                 <svg class="w-5 h-5 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
@@ -840,9 +840,8 @@ export default {
 
     // Reset settings to default
     const resetSettings = async () => {
-      if (!confirm(`Are you sure you want to reset all ${categories.value[activeTab.value]} settings to default? This action cannot be undone.`)) {
-        return
-      }
+      const ok = await window.AppConfirm?.(`Reset all ${categories.value[activeTab.value]} settings to default? This action cannot be undone.`)
+      if (!ok) return
 
       try {
         loading.value = true
@@ -1021,7 +1020,8 @@ export default {
 
     // Delete a social platform by id
     const deleteSocialPlatform = async (id) => {
-      if (!confirm('Are you sure you want to delete this social platform? This action cannot be undone.')) return
+      const ok = await window.AppConfirm?.('Delete this social platform? This action cannot be undone.')
+      if (!ok) return
 
       try {
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''

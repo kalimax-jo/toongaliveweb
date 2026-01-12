@@ -31,6 +31,11 @@ class StorefrontOfferController extends Controller
         $offers->getCollection()->transform(function ($offer) {
             $offer->image_url = $offer->image_url; // accessor for full URL
             $offer->partner_name = $offer->partner->company_name ?? null;
+            $offer->partner_logo = $offer->partner && $offer->partner->logo
+                ? (str_starts_with($offer->partner->logo, ['http://','https://'])
+                    ? $offer->partner->logo
+                    : url('storage/'.$offer->partner->logo))
+                : null;
             $offer->is_expiring_soon = $offer->is_expiring_soon;
             $offer->is_expired = $offer->is_expired;
             return $offer;

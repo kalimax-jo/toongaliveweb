@@ -384,12 +384,12 @@
                         if (data.success) {
                             window.location.reload();
                         } else {
-                            alert('Error: ' + (data.message || 'Failed to accept terms'));
+                            window.Toast?.error('Error: ' + (data.message || 'Failed to accept terms'));
                         }
                     })
                     .catch(error => {
                         console.error('Error:', error);
-                        alert('An error occurred while processing your request.');
+                        window.Toast?.error('An error occurred while processing your request.');
                     });
                 });
             }
@@ -412,12 +412,12 @@
                         if (data.success) {
                             window.location.reload();
                         } else {
-                            alert('Error: ' + (data.message || 'Failed to upload contract'));
+                            window.Toast?.error('Error: ' + (data.message || 'Failed to upload contract'));
                         }
                     })
                     .catch(error => {
                         console.error('Error:', error);
-                        alert('An error occurred while uploading the contract.');
+                        window.Toast?.error('An error occurred while uploading the contract.');
                     });
                 });
             }
@@ -425,15 +425,14 @@
             // Submit for review form
             const submitForReviewForm = document.getElementById('submitForReviewForm');
             if (submitForReviewForm) {
-                submitForReviewForm.addEventListener('submit', function(e) {
+                submitForReviewForm.addEventListener('submit', async function(e) {
                     e.preventDefault();
                     
                     const submitBtn = this.querySelector('button[type="submit"]');
                     
                     // Show confirmation dialog
-                    if (!confirm('Are you sure you want to submit your contract for review? This action cannot be undone.')) {
-                        return;
-                    }
+                    const ok = await window.AppConfirm?.('Submit your contract for review? This action cannot be undone.');
+                    if (!ok) return;
                     
                     // Show loading state
                     submitBtn.disabled = true;
@@ -453,12 +452,12 @@
                         if (data.success) {
                             window.location.reload();
                         } else {
-                            alert('Error submitting contract: ' + (data.message || 'Unknown error'));
+                            window.Toast?.error('Error submitting contract: ' + (data.message || 'Unknown error'));
                         }
                     })
                     .catch(error => {
                         console.error('Error:', error);
-                        alert('Error submitting contract. Please try again.');
+                        window.Toast?.error('Error submitting contract. Please try again.');
                     })
                     .finally(() => {
                         submitBtn.disabled = false;

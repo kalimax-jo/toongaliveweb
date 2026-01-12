@@ -5,11 +5,11 @@
     @page-changed="handlePageChange"
   >
     <!-- Analytics Overview -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div v-if="hasAnyAnalytics" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+      <div class="group bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:scale-[1.02] transition-all duration-300 p-4">
         <div class="flex items-center">
           <div class="flex-1">
-            <h3 class="text-lg font-semibold text-purple-600">{{ formatCurrency(analytics.total_cashback || 0, analyticsCurrency) }}</h3>
+            <h3 v-if="hasAnalytics('total_cashback')" class="text-lg font-semibold text-purple-600">{{ formatCurrency(analytics.total_cashback, analyticsCurrency) }}</h3>
             <p class="text-sm text-gray-600">Total Cashback</p>
           </div>
           <div class="p-3 bg-purple-100 rounded-lg">
@@ -18,15 +18,13 @@
             </svg>
           </div>
         </div>
-        <div class="mt-2 text-xs text-gray-500">
-          {{ analytics.cashback_count || 0 }} payments
-        </div>
+        <div v-if="hasAnalytics('cashback_count')" class="mt-2 text-xs text-gray-500">{{ analytics.cashback_count }} payments</div>
       </div>
 
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div class="flex items-center">
           <div class="flex-1">
-            <h3 class="text-lg font-semibold text-blue-600">{{ formatCurrency(analytics.total_commission || 0, analyticsCurrency) }}</h3>
+            <h3 v-if="hasAnalytics('total_commission')" class="text-lg font-semibold text-blue-600">{{ formatCurrency(analytics.total_commission, analyticsCurrency) }}</h3>
             <p class="text-sm text-gray-600">Toonga Commission</p>
           </div>
           <div class="p-3 bg-blue-100 rounded-lg">
@@ -35,15 +33,13 @@
             </svg>
           </div>
         </div>
-        <div class="mt-2 text-xs text-gray-500">
-          {{ analytics.commission_count || 0 }} payments
-        </div>
+        <div v-if="hasAnalytics('commission_count')" class="mt-2 text-xs text-gray-500">{{ analytics.commission_count }} payments</div>
       </div>
 
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div class="flex items-center">
           <div class="flex-1">
-            <h3 class="text-lg font-semibold text-green-600">{{ formatCurrency(analytics.total_vendor_share || 0, analyticsCurrency) }}</h3>
+            <h3 v-if="hasAnalytics('total_vendor_share')" class="text-lg font-semibold text-green-600">{{ formatCurrency(analytics.total_vendor_share, analyticsCurrency) }}</h3>
             <p class="text-sm text-gray-600">Vendor Shares</p>
           </div>
           <div class="p-3 bg-green-100 rounded-lg">
@@ -52,15 +48,13 @@
             </svg>
           </div>
         </div>
-        <div class="mt-2 text-xs text-gray-500">
-          {{ analytics.vendor_share_count || 0 }} payments
-        </div>
+        <div v-if="hasAnalytics('vendor_share_count')" class="mt-2 text-xs text-gray-500">{{ analytics.vendor_share_count }} payments</div>
       </div>
 
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div class="flex items-center">
           <div class="flex-1">
-            <h3 class="text-lg font-semibold text-indigo-600">{{ formatCurrency(analytics.total_order_amount || 0, analyticsCurrency) }}</h3>
+            <h3 v-if="hasAnalytics('total_order_amount')" class="text-lg font-semibold text-indigo-600">{{ formatCurrency(analytics.total_order_amount, analyticsCurrency) }}</h3>
             <p class="text-sm text-gray-600">Order Payments</p>
           </div>
           <div class="p-3 bg-indigo-100 rounded-lg">
@@ -70,14 +64,18 @@
           </div>
         </div>
         <div class="mt-2 text-xs text-gray-500 space-y-1">
-          <div>{{ analytics.order_payment_count || 0 }} payments completed</div>
-          <div>Pending: {{ analytics.pending_count || 0 }} ({{ formatCurrency(analytics.pending_amount || 0, analyticsCurrency) }})</div>
+          <div v-if="hasAnalytics('order_payment_count')">{{ analytics.order_payment_count }} payments completed</div>
+          <div v-if="hasAnalytics('pending_count') || hasAnalytics('pending_amount')">
+            Pending:
+            <span v-if="hasAnalytics('pending_count')">{{ analytics.pending_count }}</span>
+            <span v-if="hasAnalytics('pending_amount')"> ({{ formatCurrency(analytics.pending_amount, analyticsCurrency) }})</span>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Quick Actions -->
-    <div class="mb-6 flex flex-wrap gap-3">
+    <div class="mb-4 flex flex-wrap gap-3">
       <button
         @click="switchTab('all')"
         :class="activeTab === 'all' ? 'bg-purple-600 text-white' : 'bg-white text-gray-700 border border-gray-300'"
@@ -704,6 +702,22 @@ export default {
     })
 
     const analyticsCurrency = computed(() => analytics.value.currency || 'RWF')
+    const hasAnalytics = (key) => Object.prototype.hasOwnProperty.call(analytics.value || {}, key)
+    const hasAnyAnalytics = computed(() => {
+      const keys = [
+        'total_cashback',
+        'cashback_count',
+        'total_commission',
+        'commission_count',
+        'total_vendor_share',
+        'vendor_share_count',
+        'total_order_amount',
+        'order_payment_count',
+        'pending_count',
+        'pending_amount'
+      ]
+      return keys.some(k => hasAnalytics(k))
+    })
     const detailLoading = ref(false)
 
     // Methods
@@ -739,19 +753,23 @@ export default {
       try {
         const response = await axios.get('/api/admin/payments/analytics')
         const data = response.data || {}
-        analytics.value = {
-          currency: data.currency || 'RWF',
-          total_cashback: data.total_cashback || 0,
-          cashback_count: data.cashback_count || 0,
-          total_commission: data.total_commission || 0,
-          commission_count: data.commission_count || 0,
-          total_vendor_share: data.total_vendor_share || 0,
-          vendor_share_count: data.vendor_share_count || 0,
-          total_order_amount: data.total_order_amount || 0,
-          order_payment_count: data.order_payment_count || 0,
-          pending_count: data.pending_count || 0,
-          pending_amount: data.pending_amount || 0
-        }
+        const next = { currency: data.currency || 'RWF' }
+        const keys = [
+          'total_cashback',
+          'cashback_count',
+          'total_commission',
+          'commission_count',
+          'total_vendor_share',
+          'vendor_share_count',
+          'total_order_amount',
+          'order_payment_count',
+          'pending_count',
+          'pending_amount'
+        ]
+        keys.forEach(k => {
+          if (Object.prototype.hasOwnProperty.call(data, k)) next[k] = data[k]
+        })
+        analytics.value = next
       } catch (error) {
         console.error('Error loading analytics:', error)
         analytics.value = { currency: 'RWF' }
@@ -840,7 +858,10 @@ export default {
     const cancelPayment = async (payment) => {
       if (!canCancel(payment) || processing.value) return
 
-      if (!confirm('Are you sure you want to cancel this payment?')) return
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm('Are you sure you want to cancel this payment?')
+        : Promise.resolve(false))
+      if (!confirmed) return
 
       processing.value = true
       try {
@@ -1011,6 +1032,8 @@ export default {
       handlePageChange,
       switchTab,
       analyticsCurrency,
+      hasAnalytics,
+      hasAnyAnalytics,
       detailLoading,
       canProcess,
       canCancel

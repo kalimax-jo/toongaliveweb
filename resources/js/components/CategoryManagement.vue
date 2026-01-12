@@ -1,7 +1,7 @@
 <template>
   <AdminLayout 
-    :pageTitle="`Category Management - ${siteSettings.site_name || 'Toonga'}`"
-    :pageDescription="`Manage your ${siteSettings.site_name || 'marketplace'} categories, settings, and branding`"
+    pageTitle="Main Categories"
+    pageDescription="Manage your marketplace categories, settings, and branding"
     activePage="Category Management"
     @page-changed="handlePageChange"
   >
@@ -9,21 +9,23 @@
     <template #headerActions>
       <button 
         @click="goToCreatePage"
-        class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 mr-2 transition-colors duration-200"
+        class="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-admin-green to-admin-forest px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-admin-forest hover:to-admin-black"
       >
-        <i class="fas fa-plus mr-2"></i>Add Category
+        <svg class="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+        Add Category
       </button>
       <button 
-        class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200"
+        class="inline-flex items-center gap-2 rounded-xl border border-admin-forest/30 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
         @click="refreshData"
       >
-        <i class="fas fa-sync-alt mr-2"></i>Refresh
+        <svg class="w-4 h-4 hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        Refresh
       </button>
     </template>
 
     <!-- Loading State -->
     <div v-if="isLoading" class="flex justify-center items-center py-12">
-      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-admin-green"></div>
     </div>
 
     <!-- Main Content -->
@@ -33,33 +35,48 @@
         <div class="mt-1 text-sm">{{ errorMessage }}</div>
       </div>
       <!-- Categories Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
         <div 
           v-for="category in categories" 
           :key="category.id"
-          class="bg-white rounded-lg shadow-lg overflow-hidden transition-transform duration-200 hover:scale-[1.02]"
-          :style="{ borderTop: `4px solid ${category.color}` }"
+          class="group bg-white rounded-xl shadow-sm hover:shadow-md overflow-hidden transition cursor-pointer border border-gray-200"
         >
           <!-- Category Header -->
-          <div class="p-6 pb-4">
-            <div class="flex items-center justify-between mb-4">
-              <div class="flex items-center space-x-3">
+          <div class="p-3">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center space-x-2">
                 <div 
-                  class="w-12 h-12 rounded-lg flex items-center justify-center text-white font-bold text-lg"
-                  :style="{ backgroundColor: category.color }"
+                  class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-base shadow-sm overflow-hidden"
+                  :style="{ backgroundColor: category.color || '#001c01' }"
                 >
-                  {{ category.icon || category.name.charAt(0) }}
+                  <img
+                    v-if="categoryIconUrl(category)"
+                    :src="categoryIconUrl(category)"
+                    :alt="category.name ? category.name + ' icon' : 'Category icon'"
+                    class="h-full w-full object-cover"
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                  />
+                  <i
+                    v-else-if="categoryFaIconClass(category)"
+                    :class="categoryFaIconClass(category)"
+                    class="text-base"
+                    aria-hidden="true"
+                  ></i>
+                  <span v-else>
+                    {{ category.name ? category.name.charAt(0) : '' }}
+                  </span>
                 </div>
                 <div>
-                  <h3 class="text-lg font-semibold text-gray-900">{{ category.name }}</h3>
-                  <p class="text-sm text-gray-500">{{ category.description }}</p>
+                  <h3 class="text-base font-semibold text-gray-900">{{ category.name }}</h3>
+                  <p class="text-sm text-gray-500 line-clamp-2">{{ category.description }}</p>
                 </div>
               </div>
               <Switch
                 :modelValue="category.is_active"
                 @update:modelValue="toggleCategory(category)"
-                :class="category.is_active ? 'bg-green-600' : 'bg-gray-200'"
-                class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
+                :class="category.is_active ? 'bg-admin-green' : 'bg-gray-200'"
+                class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-admin-green focus:ring-offset-2"
               >
                 <span
                   :class="category.is_active ? 'translate-x-5' : 'translate-x-0'"
@@ -69,30 +86,30 @@
             </div>
 
             <!-- Category Stats -->
-            <div class="grid grid-cols-3 gap-4 mb-4">
-              <div class="text-center">
-                <p class="text-2xl font-bold text-gray-900">{{ category.vendors || 0 }}</p>
-                <p class="text-xs text-gray-500">Vendors</p>
+            <div v-if="category.vendors != null || category.products != null || category.revenue != null" class="grid grid-cols-3 gap-2 mb-3">
+              <div v-if="category.vendors != null" class="text-center">
+                <p class="text-lg font-bold text-gray-900">{{ category.vendors }}</p>
+                <p class="text-[11px] text-gray-500">Vendors</p>
               </div>
-              <div class="text-center">
-                <p class="text-2xl font-bold text-gray-900">{{ category.products || 0 }}</p>
-                <p class="text-xs text-gray-500">Products</p>
+              <div v-if="category.products != null" class="text-center">
+                <p class="text-lg font-bold text-gray-900">{{ category.products }}</p>
+                <p class="text-[11px] text-gray-500">Products</p>
               </div>
-              <div class="text-center">
-                <p class="text-2xl font-bold text-gray-900">{{ formatCurrency(category.revenue || 0) }}</p>
-                <p class="text-xs text-gray-500">Revenue</p>
+              <div v-if="category.revenue != null" class="text-center">
+                <p class="text-lg font-bold text-gray-900">{{ formatCurrency(category.revenue) }}</p>
+                <p class="text-[11px] text-gray-500">Revenue</p>
               </div>
             </div>
 
             <!-- Category Settings -->
-            <div class="space-y-3">
+            <div class="space-y-2">
               <div class="flex justify-between items-center">
                 <span class="text-sm text-gray-700">Commission Rate</span>
                 <span class="text-sm font-medium text-gray-900">{{ category.default_commission_rate }}%</span>
               </div>
               <div class="flex justify-between items-center">
                 <span class="text-sm text-gray-700">Default Reward</span>
-                <span class="text-sm font-medium capitalize" :style="{ color: category.color }">
+                <span class="text-sm font-semibold text-admin-forest capitalize">
                   {{ category.default_reward_type }}
                 </span>
               </div>
@@ -101,7 +118,7 @@
                 <div class="flex items-center space-x-2">
                   <div 
                     class="w-4 h-4 rounded-full border border-gray-300"
-                    :style="{ backgroundColor: category.color }"
+                    :style="{ backgroundColor: category.color || '#001c01' }"
                   ></div>
                   <span class="text-xs text-gray-500">{{ category.color }}</span>
                 </div>
@@ -114,20 +131,21 @@
           </div>
 
           <!-- Category Actions -->
-          <div class="px-6 py-4 bg-gray-50 border-t border-gray-200">
+          <div class="px-3 py-3 bg-gray-50 border-t border-gray-200">
             <div class="flex space-x-2">
               <button 
                 @click="goToEditPage(category)"
-                class="flex-1 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors duration-200"
+                class="flex-1 inline-flex items-center justify-center gap-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
               >
-                <i class="fas fa-edit mr-1"></i>Edit
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                Edit
               </button>
               <button 
                 @click="viewCategoryDetails(category)"
-                class="flex-1 px-3 py-2 text-sm font-medium text-white rounded-md hover:opacity-90 transition-opacity duration-200"
-                :style="{ backgroundColor: category.color }"
+                class="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-admin-green to-admin-forest px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-admin-forest hover:to-admin-black"
               >
-                <i class="fas fa-eye mr-1"></i>View
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                View
               </button>
             </div>
           </div>
@@ -135,26 +153,26 @@
       </div>
 
       <!-- Category Statistics Panel -->
-      <div class="bg-white rounded-lg shadow mb-8">
-        <div class="p-6 border-b border-gray-200">
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm mb-4">
+        <div class="px-4 py-3 border-b border-gray-200">
           <h3 class="text-lg font-medium text-gray-900">Category Statistics</h3>
         </div>
-        <div class="p-6">
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="p-4">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="text-center">
-              <div class="text-3xl font-bold text-blue-600 mb-2">{{ statistics.total_categories }}</div>
+              <div class="text-2xl font-bold text-admin-green mb-1">{{ statistics.total_categories }}</div>
               <div class="text-sm text-gray-600">Total Categories</div>
             </div>
             <div class="text-center">
-              <div class="text-3xl font-bold text-green-600 mb-2">{{ statistics.active_categories }}</div>
+              <div class="text-2xl font-bold text-admin-green mb-1">{{ statistics.active_categories }}</div>
               <div class="text-sm text-gray-600">Active Categories</div>
             </div>
             <div class="text-center">
-              <div class="text-3xl font-bold text-purple-600 mb-2">{{ formatCurrency(statistics.total_revenue) }}</div>
+              <div class="text-2xl font-bold text-admin-forest mb-1">{{ formatCurrency(statistics.total_revenue) }}</div>
               <div class="text-sm text-gray-600">Total Revenue</div>
             </div>
             <div class="text-center">
-              <div class="text-3xl font-bold text-orange-600 mb-2">{{ formatCurrency(statistics.total_commission) }}</div>
+              <div class="text-2xl font-bold text-admin-forest mb-1">{{ formatCurrency(statistics.total_commission) }}</div>
               <div class="text-sm text-gray-600">Commission Earned</div>
             </div>
           </div>
@@ -162,25 +180,25 @@
       </div>
 
       <!-- Global Settings Panel -->
-      <div class="bg-white rounded-lg shadow">
-        <div class="p-6 border-b border-gray-200">
-          <h3 class="text-lg font-medium text-gray-900">Global Category Settings</h3>
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm mb-4">
+        <div class="px-4 py-3 border-b border-gray-200">
+          <h3 class="text-lg font-medium text-gray-900">Global Settings</h3>
         </div>
-        <div class="p-6">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="p-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <!-- Global Settings -->
             <div class="space-y-4">
               <h4 class="text-md font-medium text-gray-900">Default Settings</h4>
               
               <!-- Currency Display -->
-              <div class="mb-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div class="mb-4 p-4 bg-gradient-to-br from-admin-forest to-admin-black rounded-lg border border-admin-green">
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-sm font-medium text-blue-900">Current Currency</span>
-                  <span class="text-lg font-bold text-blue-600">
+                  <span class="text-sm font-medium text-white">Current Currency</span>
+                  <span class="text-lg font-bold text-white">
                     {{ currencySettings.symbol }} {{ currencySettings.code }}
                   </span>
                 </div>
-                <p class="text-xs text-blue-700">
+                <p class="text-xs text-gray-200">
                   All revenue calculations use {{ currencySettings.name }} currency
                 </p>
               </div>
@@ -192,7 +210,7 @@
                     type="number" 
                     v-model="globalSettings.default_commission_rate"
                     @change="updateGlobalSettings"
-                    class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                    class="flex-1 px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-admin-green" 
                   />
                   <span class="text-sm text-gray-500">%</span>
                 </div>
@@ -203,8 +221,8 @@
                 <Switch
                   v-model="globalSettings.auto_approve_vendors"
                   @update:modelValue="updateGlobalSettings"
-                  :class="globalSettings.auto_approve_vendors ? 'bg-blue-600' : 'bg-gray-200'"
-                  class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
+                  :class="globalSettings.auto_approve_vendors ? 'bg-admin-green' : 'bg-gray-200'"
+                  class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-admin-green focus:ring-offset-2"
                 >
                   <span
                     :class="globalSettings.auto_approve_vendors ? 'translate-x-5' : 'translate-x-0'"
@@ -221,16 +239,16 @@
                     type="number" 
                     v-model="globalSettings.miles_conversion_rate"
                     @change="updateGlobalSettings"
-                    class="w-20 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" 
+                    class="w-24 px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-admin-green" 
                   />
                   <span class="text-sm text-gray-500">= 1 Mile</span>
                 </div>
               </div>
               
               <!-- Business Info Section -->
-              <div class="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
-                <h5 class="text-sm font-medium text-green-900 mb-2">Business Information</h5>
-                <div class="space-y-2 text-xs text-green-700">
+              <div class="mt-6 p-4 rounded-xl border border-admin-forest/25 bg-admin-forest/5">
+                <h5 class="text-sm font-semibold text-admin-forest mb-2">Business Information</h5>
+                <div class="space-y-2 text-xs text-gray-700">
                   <div class="flex justify-between">
                     <span>Business Name:</span>
                     <span class="font-medium">{{ siteSettings.site_name || 'Not Set' }}</span>
@@ -242,23 +260,6 @@
                   <div class="flex justify-between">
                     <span>Contact Phone:</span>
                     <span class="font-medium">{{ siteSettings.contact_phone || 'Not Set' }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Recent Activity -->
-            <div class="space-y-4">
-              <h4 class="text-md font-medium text-gray-900">Recent Activity</h4>
-              
-              <div class="space-y-3 max-h-48 overflow-y-auto">
-                <div v-for="activity in recentActivity" :key="activity.id" class="flex items-center p-3 bg-gray-50 rounded-lg">
-                  <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                    <i :class="activity.icon" class="text-blue-600 text-sm"></i>
-                  </div>
-                  <div class="ml-3 flex-1">
-                    <p class="text-sm font-medium text-gray-900">{{ activity.title }}</p>
-                    <p class="text-xs text-gray-500">{{ activity.time }}</p>
                   </div>
                 </div>
               </div>
@@ -283,7 +284,7 @@
                 type="text" 
                 v-model="categoryForm.name"
                 required
-                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                class="mt-1 block w-full px-3 py-2 border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-admin-green"
                 placeholder="Category name"
               />
             </div>
@@ -294,7 +295,7 @@
                 v-model="categoryForm.description"
                 required
                 rows="3"
-                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                class="mt-1 block w-full px-3 py-2 border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-admin-green"
                 placeholder="Category description"
               ></textarea>
             </div>
@@ -310,7 +311,7 @@
 
             <div>
               <label class="block text-sm font-medium text-gray-700">Parent Category (optional)</label>
-              <select v-model="categoryForm.parent_id" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+              <select v-model="categoryForm.parent_id" class="mt-1 block w-full px-3 py-2 border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-admin-green">
                 <option :value="null">-- None --</option>
                 <option v-for="opt in parentOptions" :key="opt.id" :value="opt.id">{{ opt.name }}</option>
               </select>
@@ -326,7 +327,7 @@
                 min="0"
                 max="100"
                 step="0.01"
-                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                class="mt-1 block w-full px-3 py-2 border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-admin-green"
               />
             </div>
 
@@ -334,7 +335,7 @@
               <label class="block text-sm font-medium text-gray-700">Default Reward Type</label>
               <select 
                 v-model="categoryForm.default_reward_type"
-                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                class="mt-1 block w-full px-3 py-2 border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-admin-green"
               >
                 <option value="miles">Miles</option>
                 <option value="cashback">Cashback</option>
@@ -349,7 +350,7 @@
                 v-model="categoryForm.sort_order"
                 required
                 min="0"
-                class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                class="mt-1 block w-full px-3 py-2 border border-gray-200 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-admin-green"
               />
             </div>
 
@@ -357,7 +358,7 @@
               <input 
                 type="checkbox" 
                 v-model="categoryForm.is_active"
-                class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                class="h-4 w-4 text-admin-green focus:ring-admin-green border-gray-300 rounded"
               />
               <label class="ml-2 block text-sm text-gray-900">Enabled</label>
             </div>
@@ -366,14 +367,14 @@
               <button 
                 type="button"
                 @click="closeModal"
-                class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300"
+                class="px-4 py-2 text-sm font-semibold text-gray-700 bg-gray-100 rounded-xl hover:bg-gray-200"
               >
                 Cancel
               </button>
               <button 
                 type="submit"
                 :disabled="isSaving"
-                class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                class="px-4 py-2 text-sm font-semibold text-white rounded-xl bg-gradient-to-r from-admin-green to-admin-forest hover:from-admin-forest hover:to-admin-black disabled:opacity-50"
               >
                 {{ isSaving ? 'Saving...' : (isEditing ? 'Update' : 'Create') }}
               </button>
@@ -446,6 +447,53 @@ export default {
 
     const parentOptions = ref([])
 
+    const formatIconUrl = (path) => {
+      if (!path) return null
+      const trimmed = String(path).trim()
+      if (!trimmed) return null
+      if (trimmed.startsWith('http')) return trimmed
+      if (trimmed.startsWith('/')) return trimmed
+
+      // Legacy icon class names should not be treated as file paths
+      if (!trimmed.includes('/') && !trimmed.includes('.')) {
+        return null
+      }
+
+      const normalized = trimmed.replace(/^public\//, '').replace(/^storage\//, '')
+      if (!normalized) return null
+      return `/storage/${normalized}`
+    }
+
+    const categoryIconUrl = (category) => {
+      if (!category) return null
+      return (
+        formatIconUrl(category.icon_url) ||
+        formatIconUrl(category.icon_source_url) ||
+        formatIconUrl(category.icon)
+      )
+    }
+
+    const categoryFaIconClass = (category) => {
+      const raw = String(category?.icon || '').trim()
+      if (!raw) return ''
+
+      // If it looks like a path/url, it's not an FA class
+      if (raw.includes('/') || raw.includes('.')) return ''
+
+      const normalized = raw
+        .replace(/\bfas\b/g, 'fa-solid')
+        .replace(/\bfar\b/g, 'fa-regular')
+        .replace(/\bfab\b/g, 'fa-brands')
+        .replace(/^fa\s+/, 'fa-solid ')
+
+      if (!normalized.includes('fa-')) return ''
+
+      // Ensure style prefix exists
+      if (/\bfa-(solid|regular|brands)\b/.test(normalized)) return normalized
+      if (normalized.startsWith('fa-')) return `fa-solid ${normalized}`
+      return `fa-solid ${normalized}`
+    }
+
     // Fetch categories from API
     const fetchCategories = async () => {
       try {
@@ -472,13 +520,8 @@ export default {
             total_commission: categories.value.reduce((sum, cat) => sum + parseFloat(cat.revenue || 0) * (cat.default_commission_rate / 100), 0)
           }
 
-          // Mock recent activity - you can replace this with real API data
-          recentActivity.value = [
-            { id: 1, title: 'Travel category updated', icon: 'fas fa-edit', time: '2 minutes ago' },
-            { id: 2, title: 'New vendor approved in Cars', icon: 'fas fa-check', time: '15 minutes ago' },
-            { id: 3, title: 'Beverage category settings changed', icon: 'fas fa-cog', time: '1 hour ago' },
-            { id: 4, title: 'Houses category enabled', icon: 'fas fa-toggle-on', time: '2 hours ago' }
-          ]
+          // Recent activity intentionally omitted (no dummy data)
+          recentActivity.value = []
         }
       } catch (error) {
         console.error('Failed to fetch categories:', error)
@@ -723,6 +766,8 @@ export default {
       shippingSettings,
       socialSettings,
       formatCurrency,
+      categoryIconUrl,
+      categoryFaIconClass,
       handlePageChange,
       fetchCategories,
       toggleCategory,

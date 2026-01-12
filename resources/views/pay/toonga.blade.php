@@ -4,14 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pay with Toonga</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root{
             --bg:#0b0b0b; --card:#111315; --muted:#9aa3ad; --text:#e9eef2;
             --accent:#f3b93a; --accent-strong:#fbbf24; --error:#ef4444;
             --radius:14px;
         }
-        *{box-sizing:border-box;font-family:Inter,system-ui,"Segoe UI",Roboto,Arial}
+        *{box-sizing:border-box;font-family:'Plus Jakarta Sans','Inter',system-ui,"Segoe UI",Roboto,Arial}
         html,body{height:100%}
         body{margin:0;background:radial-gradient(ellipse at top, rgba(243,185,58,.05), transparent 60%), #000;color:var(--text)}
         .wrap{max-width:960px;margin:0 auto;padding:28px 18px}

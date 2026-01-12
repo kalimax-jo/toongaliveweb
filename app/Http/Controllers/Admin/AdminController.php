@@ -12,9 +12,16 @@ use App\Models\Currency;
 use App\Helpers\CurrencyHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use App\Support\ResolvesCategoryIcons;
+use App\Services\NotificationService;
+use App\Models\NotificationDevice;
 
 class AdminController extends Controller
 {
+    use ResolvesCategoryIcons;
     public function dashboard()
     {
         try {
@@ -153,6 +160,10 @@ class AdminController extends Controller
                         'description' => $category->description,
                         'color' => $category->color,
                         'icon' => $category->icon,
+                        'icon_source_url' => $category->icon_url,
+                        'icon_url' => $this->resolveCategoryIconUrl($category->icon, $category->slug, false, $category->icon_url),
+                        // expose featured image url alongside icon for frontend consumption
+                        'featured_image_url' => $this->resolveCategoryIconUrl($category->icon, $category->slug, false, $category->icon_url),
                         'is_active' => $category->is_active,
                         'sort_order' => $category->sort_order,
                         'default_commission_rate' => $category->default_commission_rate,
@@ -461,60 +472,95 @@ class AdminController extends Controller
 
     public function storeCategory(Request $request)
     {
-        $request->validate([
+        $supportsParent = Schema::hasColumn('categories', 'parent_id');
+
+        $rules = [
             'name' => 'required|string|max:255|unique:categories',
             'description' => 'required|string',
             'color' => 'required|string|regex:/^#[0-9A-Fa-f]{6}$/',
             'default_commission_rate' => 'required|numeric|min:0|max:100',
             'default_reward_type' => 'required|in:miles,cashback,none',
             'sort_order' => 'required|integer|min:0',
-            'parent_id' => 'nullable|exists:categories,id',
-               'is_active' => 'boolean',
-        ]);
+            'is_active' => 'boolean',
+            'icon' => 'nullable|image|max:2048',
+            'icon_url' => 'nullable|string|max:2048',
+        ];
 
-        // Defensive check to ensure a category is present before updating
-        $hasCategory = $request->filled('category_id') || $request->filled('primary_category_id') || ($request->has('category_ids') && is_array($request->category_ids) && count($request->category_ids) > 0);
-        if (!$hasCategory) {
-            return response()->json([
-                'message' => 'At least one category must be selected for the vendor (category_id, primary_category_id or category_ids).'
-            ], 422);
+        if ($supportsParent) {
+            $rules['parent_id'] = 'nullable|exists:categories,id';
         }
 
-        // Defensive check: ensure at least one category is provided because the
-        // vendors table currently requires category_id (non-nullable). This
-        // prevents SQL integrity errors when older clients omit category fields.
-        $hasCategory = $request->filled('category_id') || $request->filled('primary_category_id') || ($request->has('category_ids') && is_array($request->category_ids) && count($request->category_ids) > 0);
-        if (!$hasCategory) {
-            return response()->json([
-                'message' => 'At least one category must be selected for the vendor (category_id, primary_category_id or category_ids).'
-            ], 422);
-        }
+        $request->validate($rules);
 
-        $category = Category::create([
+        $categoryData = [
             'name' => $request->name,
             'slug' => \Str::slug($request->name),
             'description' => $request->description,
-            'parent_id' => $request->filled('parent_id') ? $request->parent_id : null,
             'color' => $request->color,
             'default_commission_rate' => $request->default_commission_rate,
             'default_reward_type' => $request->default_reward_type,
             'sort_order' => $request->sort_order,
-               'is_active' => $request->boolean('is_active', true),
-        ]);
+            'is_active' => $request->boolean('is_active', true),
+            'icon_url' => null,
+        ];
+
+        if ($supportsParent) {
+            $categoryData['parent_id'] = $request->filled('parent_id') ? $request->parent_id : null;
+        }
+
+        if ($request->hasFile('icon')) {
+            $categoryData['icon'] = $this->storeCategoryIcon($request->file('icon'));
+            $categoryData['icon_url'] = null;
+        } elseif ($request->filled('icon_url')) {
+            $normalizedIcon = $this->normalizeCategoryIconInput($request->input('icon_url'));
+            if ($normalizedIcon) {
+                $categoryData['icon_url'] = $normalizedIcon;
+                $categoryData['icon'] = null;
+            }
+        }
+
+        $category = Category::create($categoryData);
 
         // Also persist parent_id into settings JSON for backward compatibility
-        try {
-            $settings = $category->settings ?? [];
-            if (!is_array($settings)) $settings = [];
-            if ($request->filled('parent_id')) {
-                $settings['parent_id'] = (int) $request->parent_id;
-            } else {
-                unset($settings['parent_id']);
+        if ($supportsParent) {
+            try {
+                $settings = $category->settings ?? [];
+                if (!is_array($settings)) $settings = [];
+                if ($request->filled('parent_id')) {
+                    $settings['parent_id'] = (int) $request->parent_id;
+                } else {
+                    unset($settings['parent_id']);
+                }
+                $category->settings = $settings;
+                $category->save();
+            } catch (\Exception $e) {
+                \Log::warning('Failed to persist category settings parent_id: ' . $e->getMessage());
             }
-            $category->settings = $settings;
-            $category->save();
-        } catch (\Exception $e) {
-            \Log::warning('Failed to persist category settings parent_id: ' . $e->getMessage());
+        }
+
+        // Notify users about new category (broadcast to device owners)
+        try {
+            $userIds = NotificationDevice::distinct()->pluck('user_id')->filter()->unique()->values();
+            if ($userIds->count() > 0) {
+                $notify = new NotificationService();
+                foreach ($userIds as $uid) {
+                    $notify->sendToUser(
+                        (int) $uid,
+                        "New category: {$category->name}",
+                        "{$category->name} has been added.",
+                        [
+                            'type' => 'category',
+                            'category' => 'system',
+                            'data' => [
+                                'category_id' => $category->id,
+                                'slug' => $category->slug,
+                            ],
+                        ]
+                    );
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Category notification failed', ['error' => $e->getMessage()]);
         }
 
         return response()->json([
@@ -523,8 +569,43 @@ class AdminController extends Controller
         ], 201);
     }
 
+    public function broadcastSystemUpdate(Request $request)
+    {
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'body' => 'required|string|max:1000',
+        ]);
+
+        try {
+            $userIds = NotificationDevice::distinct()->pluck('user_id')->filter()->unique()->values();
+            if ($userIds->count() > 0) {
+                $notify = new NotificationService();
+                foreach ($userIds as $uid) {
+                    $notify->sendToUser(
+                        (int) $uid,
+                        $request->title,
+                        $request->body,
+                        [
+                            'type' => 'system',
+                            'category' => 'system',
+                            'data' => [
+                                'deep_link' => $request->input('deep_link'),
+                            ],
+                        ]
+                    );
+                }
+            }
+            return response()->json(['message' => 'Update broadcast sent'], 201);
+        } catch (\Throwable $e) {
+            \Log::warning('System update notification failed', ['error' => $e->getMessage()]);
+            return response()->json(['message' => 'Failed to send update'], 500);
+        }
+    }
+
     public function updateCategory(Request $request, Category $category)
     {
+        $supportsParent = Schema::hasColumn('categories', 'parent_id');
+
         $rules = ['is_active' => 'boolean'];
 
         // If updating more than just status, validate other fields
@@ -537,16 +618,28 @@ class AdminController extends Controller
                 'default_reward_type' => 'sometimes|in:miles,cashback,none',
                 'sort_order' => 'sometimes|integer|min:0',
                 'is_active' => 'sometimes|boolean',
-                'parent_id' => 'nullable|exists:categories,id',
+                'icon' => 'nullable|image|max:2048',
+                'remove_icon' => 'sometimes|boolean',
+                'icon_url' => 'nullable|string|max:2048',
             ];
+
+            if ($supportsParent) {
+                $rules['parent_id'] = 'nullable|exists:categories,id';
+            }
         }
 
         $request->validate($rules);
 
-        $updateData = $request->only([
+        $fields = [
             'name', 'description', 'color', 'default_commission_rate', 
             'default_reward_type', 'sort_order', 'is_active'
-        ]);
+        ];
+
+        if ($supportsParent) {
+            $fields[] = 'parent_id';
+        }
+
+        $updateData = $request->only($fields);
 
         // Update slug if name is being updated
         if ($request->has('name')) {
@@ -554,8 +647,10 @@ class AdminController extends Controller
         }
 
         $category->update($updateData);
+
+        $needsSave = false;
         // Update parent_id inside settings JSON if provided
-        if ($request->has('parent_id')) {
+        if ($supportsParent && $request->has('parent_id')) {
             // Persist both DB column and settings JSON for compatibility
             $category->parent_id = $request->filled('parent_id') ? $request->parent_id : null;
             try {
@@ -570,6 +665,38 @@ class AdminController extends Controller
             } catch (\Exception $e) {
                 \Log::warning('Failed to update category settings parent_id on update: ' . $e->getMessage());
             }
+            $needsSave = true;
+        }
+
+        if ($request->boolean('remove_icon')) {
+            $this->deleteCategoryIcon($category->icon);
+            $category->icon = null;
+            $category->icon_url = null;
+            $needsSave = true;
+        }
+
+        if ($request->hasFile('icon')) {
+            $this->deleteCategoryIcon($category->icon);
+            $category->icon = $this->storeCategoryIcon($request->file('icon'));
+            $category->icon_url = null;
+            $needsSave = true;
+        } elseif ($request->filled('icon_url')) {
+            $normalizedIconUrl = $this->normalizeCategoryIconInput($request->input('icon_url'));
+            if ($normalizedIconUrl) {
+                $this->deleteCategoryIcon($category->icon);
+                $category->icon = null;
+                $category->icon_url = $normalizedIconUrl;
+                $needsSave = true;
+            }
+        } elseif ($request->has('icon_url') && !$request->filled('icon_url')) {
+            // explicit empty string clears remote icon
+            if (!is_null($category->icon_url)) {
+                $category->icon_url = null;
+                $needsSave = true;
+            }
+        }
+
+        if ($needsSave) {
             $category->save();
         }
 
@@ -963,6 +1090,61 @@ class AdminController extends Controller
             'message' => 'Vendor deleted successfully'
         ]);
     }
+
+    protected function normalizeCategoryIconInput(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $value = trim(str_replace('\\', '/', $value));
+        if ($value === '') {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $value)) {
+            return $value;
+        }
+
+        $appUrl = config('app.url');
+        if ($appUrl && Str::startsWith($value, $appUrl)) {
+            $value = Str::after($value, $appUrl);
+        }
+
+        $normalized = ltrim($value, '/');
+
+        if ($normalized === '' || (!Str::contains($normalized, '/') && !Str::contains($normalized, '.'))) {
+            return null;
+        }
+
+        if (Str::startsWith($normalized, 'public/')) {
+            $normalized = Str::after($normalized, 'public/');
+        }
+
+        return $normalized;
+    }
+
+    protected function storeCategoryIcon($file): string
+    {
+        return $file->store('categories', 'public');
+    }
+
+    protected function deleteCategoryIcon(?string $path): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        $normalized = ltrim($path, '/');
+        if (Str::startsWith($normalized, 'storage/')) {
+            $normalized = Str::after($normalized, 'storage/');
+        }
+
+        if (Storage::disk('public')->exists($normalized)) {
+            Storage::disk('public')->delete($normalized);
+        }
+    }
+
 
     private function sendContractEmail($vendor, $contract)
     {

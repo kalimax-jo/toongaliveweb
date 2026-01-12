@@ -9,7 +9,7 @@
     <template #headerActions>
       <button 
         @click="addNewProduct"
-        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2"
+        class="group bg-gradient-to-r from-admin-green to-admin-forest hover:shadow-lg hover:scale-105 text-white px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 flex items-center gap-2"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
@@ -126,7 +126,7 @@
             <tr v-else-if="products.length === 0" class="text-center">
               <td colspan="8" class="px-4 py-8">
                 <div class="flex flex-col items-center">
-                  <i class="fas fa-box-open text-gray-400 text-3xl mb-3"></i>
+                  <i class="fa-solid fa-box-open text-gray-400 text-3xl mb-3"></i>
                   <h5 class="font-bold">No Products Found</h5>
                   <p class="text-gray-500">No products match your search criteria</p>
                 </div>
@@ -151,7 +151,7 @@
                       class="w-full h-full object-cover"
                     />
                     <div v-else class="w-full h-full flex items-center justify-center">
-                      <i class="fas fa-image text-gray-400"></i>
+                      <i class="fa-solid fa-image text-gray-400"></i>
                     </div>
                   </div>
                   <div>
@@ -185,14 +185,14 @@
                     v-if="isCashbackEnabled(product)"
                     class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800"
                   >
-                    <i class="fas fa-coins mr-1"></i>
+                    <i class="fa-solid fa-coins mr-1"></i>
                     {{ formatCashbackPercentage(product) }}
                   </span>
                   <span
                     v-if="hasMilesEnabled(product)"
                     class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
                   >
-                    <i class="fas fa-location-arrow mr-1"></i>
+                    <i class="fa-solid fa-location-arrow mr-1"></i>
                     Miles
                   </span>
                   <span
@@ -240,17 +240,17 @@
                   <button 
                     @click="viewProduct(product.id)"
                     class="p-1 text-gray-600 hover:text-gray-800">
-                    <i class="fas fa-eye"></i>
+                    <i class="fa-solid fa-eye"></i>
                   </button>
                   <button 
                     @click="editProduct(product.id)"
                     class="p-1 text-blue-600 hover:text-blue-800">
-                    <i class="fas fa-edit"></i>
+                    <i class="fa-solid fa-pen-to-square"></i>
                   </button>
                   <button 
                     @click="confirmDelete(product.id)"
                     class="p-1 text-red-600 hover:text-red-800">
-                    <i class="fas fa-trash"></i>
+                    <i class="fa-solid fa-trash"></i>
                   </button>
                 </div>
               </td>
@@ -269,7 +269,7 @@
               :class="{'opacity-50 cursor-not-allowed': pagination.current_page === 1}"
               class="px-3 py-1 rounded-md bg-gray-200 hover:bg-gray-300"
             >
-              <i class="fas fa-angle-double-left"></i>
+              <i class="fa-solid fa-angles-left"></i>
             </button>
           </li>
           <li>
@@ -279,7 +279,7 @@
               :class="{'opacity-50 cursor-not-allowed': pagination.current_page === 1}"
               class="px-3 py-1 rounded-md bg-gray-200 hover:bg-gray-300"
             >
-              <i class="fas fa-angle-left"></i>
+              <i class="fa-solid fa-angle-left"></i>
             </button>
           </li>
           <li v-for="page in paginationPages" :key="page">
@@ -298,7 +298,7 @@
               :class="{'opacity-50 cursor-not-allowed': pagination.current_page === pagination.last_page}"
               class="px-3 py-1 rounded-md bg-gray-200 hover:bg-gray-300"
             >
-              <i class="fas fa-angle-right"></i>
+              <i class="fa-solid fa-angle-right"></i>
             </button>
           </li>
           <li>
@@ -308,7 +308,7 @@
               :class="{'opacity-50 cursor-not-allowed': pagination.current_page === pagination.last_page}"
               class="px-3 py-1 rounded-md bg-gray-200 hover:bg-gray-300"
             >
-              <i class="fas fa-angle-double-right"></i>
+              <i class="fa-solid fa-angles-right"></i>
             </button>
           </li>
         </ul>
@@ -577,7 +577,7 @@
         <div class="bg-white rounded-lg overflow-hidden shadow-xl transform transition-all sm:max-w-lg sm:w-full z-[9999] relative">
           <div class="bg-white p-6">
             <div class="text-center">
-              <i class="fas fa-exclamation-triangle text-yellow-500 text-4xl mb-4"></i>
+              <i class="fa-solid fa-triangle-exclamation text-yellow-500 text-4xl mb-4"></i>
               <h3 class="text-lg font-medium text-gray-900 mb-2">
                 {{ confirmModalTitle }}
               </h3>
@@ -663,9 +663,9 @@ export default {
     const productDetailsError = ref('');
     const updatingStatus = ref(false);
     const statusOptions = [
-      { value: 'approved', label: 'Approve', icon: 'fas fa-check-circle text-green-500' },
-      { value: 'pending', label: 'Set Pending', icon: 'fas fa-clock text-yellow-500' },
-      { value: 'rejected', label: 'Reject', icon: 'fas fa-times-circle text-red-500' },
+      { value: 'approved', label: 'Approve', icon: 'fa-solid fa-circle-check text-green-500' },
+      { value: 'pending', label: 'Set Pending', icon: 'fa-solid fa-clock text-yellow-500' },
+      { value: 'rejected', label: 'Reject', icon: 'fa-solid fa-circle-xmark text-red-500' },
     ];
     
     const toggleSelectAll = () => {
@@ -888,9 +888,11 @@ export default {
       window.location.href = `/admin/products/${id}/edit`;
     };
     
-    const confirmDelete = (id) => {
-      // Using a simpler approach similar to SalesManagement.vue
-      if (confirm('Are you sure you want to delete this product? This action cannot be undone.')) {
+    const confirmDelete = async (id) => {
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm('Are you sure you want to delete this product? This action cannot be undone.')
+        : Promise.resolve(false));
+      if (confirmed) {
         deleteProduct(id);
       }
     };

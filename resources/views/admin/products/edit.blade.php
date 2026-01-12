@@ -56,7 +56,7 @@
     
     <div class="card mb-4">
         <div class="card-header">
-            <i class="fas fa-edit me-1"></i>
+            <i class="fa-solid fa-pen-to-square me-1"></i>
             Edit Product: {{ $product->name }}
         </div>
         <div class="card-body">
@@ -224,13 +224,13 @@
                                                 <div class="product-image-preview">
                                                     <img src="{{ asset('storage/' . $image->path) }}" alt="Product Image">
                                                     <div class="remove-image" data-image-id="{{ $image->id }}">
-                                                        <i class="fas fa-times"></i>
+                                                        <i class="fa-solid fa-xmark"></i>
                                                     </div>
                                                 </div>
                                             @endforeach
                                         @else
                                             <div class="text-center p-4 bg-light w-100">
-                                                <i class="fas fa-image fa-3x text-muted mb-2"></i>
+                                                <i class="fa-solid fa-image fa-3x text-muted mb-2"></i>
                                                 <p class="mb-0">No images uploaded</p>
                                             </div>
                                         @endif
@@ -308,22 +308,22 @@
         // Handle image deletion
         const removeButtons = document.querySelectorAll('.remove-image');
         removeButtons.forEach(button => {
-            button.addEventListener('click', function() {
-                if (confirm('Are you sure you want to remove this image?')) {
-                    const imageId = this.getAttribute('data-image-id');
-                    
-                    // Create a hidden input to send the image id for deletion
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = 'delete_images[]';
-                    input.value = imageId;
-                    
-                    // Append to form
-                    document.querySelector('form').appendChild(input);
-                    
-                    // Remove the image preview from display
-                    this.closest('.product-image-preview').remove();
-                }
+            button.addEventListener('click', async function() {
+                const ok = await window.AppConfirm?.('Remove this image?');
+                if (!ok) return;
+                const imageId = this.getAttribute('data-image-id');
+                
+                // Create a hidden input to send the image id for deletion
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'delete_images[]';
+                input.value = imageId;
+                
+                // Append to form
+                document.querySelector('form').appendChild(input);
+                
+                // Remove the image preview from display
+                this.closest('.product-image-preview').remove();
             });
         });
         

@@ -1,67 +1,65 @@
 <template>
   <VendorLayout pageTitle="Support Center" pageDescription="Raise issues and follow up on ongoing tickets">
     <template #headerActions>
-      <div class="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-amber-700 shadow-sm">
-        <span class="inline-flex items-center justify-center rounded-2xl bg-amber-100 p-2 text-amber-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 8h10M5 12h14M7 16h6M6 20h0c-1.657 0-3-1.343-3-3V7c0-1.657 1.343-3 3-3h12c1.657 0 3 1.343 3 3v10c0 1.657-1.343 3-3 3H13l-2.5 2.5a.5.5 0 01-.85-.35V20" />
-          </svg>
-        </span>
-        <div>
-          <p class="text-[10px] uppercase tracking-[0.4em] text-amber-500">Prosper</p>
-          <p class="text-sm font-semibold leading-tight">Support desk</p>
-        </div>
-      </div>
+      <a
+        href="#raise-ticket"
+        class="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15"
+      >
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6l3 3M5 5a7 7 0 0114 0v4a7 7 0 010 14H5a7 7 0 010-14V5z" />
+        </svg>
+        Raise ticket
+      </a>
     </template>
 
-    <div class="space-y-6">
-      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="space-y-4">
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <article
           v-for="card in summaryCards"
           :key="card.label"
-          class="rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-5 shadow-sm transition-shadow duration-200 hover:shadow-lg"
+          class="admin-card p-4"
         >
-          <div class="flex items-center justify-between">
+          <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.35em] text-amber-600">{{ card.label }}</p>
-              <p class="mt-3 text-3xl font-semibold text-gray-900">{{ card.value }}</p>
+              <p class="text-[11px] font-semibold uppercase tracking-[0.35em] text-gray-500">{{ card.label }}</p>
+              <p class="mt-2 text-2xl font-semibold text-gray-900">{{ card.value }}</p>
             </div>
-            <span class="inline-flex items-center justify-center rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-amber-600 shadow-sm">
+            <span class="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-700">
               {{ card.helper }}
             </span>
           </div>
-          <p class="mt-4 text-sm text-gray-500">{{ card.description }}</p>
+          <p class="mt-2 text-xs text-gray-500">{{ card.description }}</p>
         </article>
       </section>
 
-      <section class="rounded-2xl border border-gray-100 bg-white shadow-sm">
-        <header class="px-6 py-5 border-b border-gray-100 flex items-center gap-3">
-          <span class="inline-flex items-center justify-center rounded-xl bg-amber-100 p-2 text-amber-600">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 6v6l3 3M5 5a7 7 0 0114 0v4a7 7 0 010 14H5a7 7 0 010-14V5z" />
+      <section id="raise-ticket" class="admin-card">
+        <header class="admin-card-header flex items-center gap-3">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-green-50 text-green-700">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6l3 3M5 5a7 7 0 0114 0v4a7 7 0 010 14H5a7 7 0 010-14V5z" />
             </svg>
           </span>
           <div>
-            <h3 class="text-xl font-semibold text-gray-900">Raise a ticket</h3>
-            <p class="text-sm text-gray-500">Describe your issue and our support team will review it.</p>
+            <h3 class="text-sm font-semibold text-gray-900">Raise a ticket</h3>
+            <p class="text-xs text-gray-500">Describe your issue and our support team will review it.</p>
           </div>
         </header>
-        <div class="px-6 py-5 space-y-4">
+        <div class="px-4 py-3 space-y-3">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="text-xs font-semibold uppercase tracking-[0.35em] text-gray-500">Subject</label>
+              <label class="text-[11px] font-semibold uppercase tracking-[0.35em] text-gray-500">Subject</label>
               <input
                 v-model="form.subject"
                 type="text"
-                class="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                class="mt-2 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900"
                 placeholder="Short summary"
               />
             </div>
             <div>
-              <label class="text-xs font-semibold uppercase tracking-[0.35em] text-gray-500">Priority</label>
+              <label class="text-[11px] font-semibold uppercase tracking-[0.35em] text-gray-500">Priority</label>
               <select
                 v-model="form.priority"
-                class="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                class="mt-2 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900"
               >
                 <option value="normal">Normal</option>
                 <option value="urgent">Urgent</option>
@@ -70,17 +68,17 @@
             </div>
           </div>
           <div>
-            <label class="text-xs font-semibold uppercase tracking-[0.35em] text-gray-500">Details</label>
+            <label class="text-[11px] font-semibold uppercase tracking-[0.35em] text-gray-500">Details</label>
             <textarea
               v-model="form.description"
               rows="4"
-              class="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+              class="mt-2 w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900"
               placeholder="Explain the issue, include order numbers or product links"
             ></textarea>
           </div>
           <div class="flex justify-end">
             <button
-              class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:shadow transition disabled:opacity-50"
+              class="inline-flex items-center gap-2 rounded-md bg-green-600 px-4 py-2 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
               :disabled="submitting"
               @click="submitTicket"
             >
@@ -91,24 +89,24 @@
         </div>
       </section>
 
-      <section class="rounded-2xl border border-gray-100 bg-white shadow-sm">
-        <header class="px-6 py-5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+      <section class="admin-card">
+        <header class="admin-card-header flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.35em] text-gray-500">Your tickets</p>
-            <h3 class="text-xl font-semibold text-gray-900">Latest updates</h3>
+            <p class="text-[11px] font-semibold uppercase tracking-[0.35em] text-gray-500">Your tickets</p>
+            <h3 class="text-sm font-semibold text-gray-900">Latest updates</h3>
           </div>
           <div class="flex items-center gap-2 text-sm text-gray-600">
             <span class="hidden sm:inline-flex">Showing {{ filteredTickets.length }} tickets</span>
-            <button class="text-xs font-semibold text-amber-600 hover:text-amber-700" @click="fetchTickets">Refresh</button>
+            <button class="text-xs font-semibold text-green-700 hover:text-green-800" @click="fetchTickets">Refresh</button>
           </div>
         </header>
-        <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap gap-3 items-center">
+        <div class="px-4 py-3 border-b border-gray-100 flex flex-wrap gap-3 items-center">
           <div class="flex flex-wrap gap-2">
             <button
               v-for="filter in ticketFilters"
               :key="filter.key"
-              class="rounded-full px-3 py-1 text-xs font-semibold border transition"
-              :class="ticketFilter === filter.key ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'border-gray-200 text-gray-600 hover:border-amber-500 hover:text-amber-600'"
+              class="rounded-md px-3 py-1.5 text-xs font-semibold border transition"
+              :class="ticketFilter === filter.key ? 'bg-green-600 text-white border-green-600 shadow-sm' : 'border-gray-200 text-gray-700 hover:border-green-600 hover:text-green-700'"
               @click="ticketFilter = filter.key"
             >
               {{ filter.label }}
@@ -118,7 +116,7 @@
             <input
               v-model="searchQuery"
               type="text"
-              class="rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+              class="rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-700"
               placeholder="Search subject or ticket #"
             />
             <svg class="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -128,21 +126,19 @@
         </div>
         <div v-if="loading" class="p-10 text-center text-gray-500">Loading tickets...</div>
         <div v-else>
-          <div v-if="!filteredTickets.length" class="px-6 py-10 text-center text-gray-500">
+          <div v-if="!filteredTickets.length" class="px-4 py-10 text-center text-gray-500">
             No tickets match that filter. Use the form above to raise a new ticket.
           </div>
           <div v-else class="relative">
-            <span class="absolute left-11 top-6 bottom-6 hidden md:block w-px bg-gradient-to-b from-amber-100 via-gray-100 to-transparent"></span>
             <div
               v-for="ticket in filteredTickets"
               :key="ticket.id"
-              class="relative border-b border-gray-100 px-6 py-5 space-y-3 md:pl-16"
+              class="border-b border-gray-100 px-4 py-3 space-y-2"
             >
-              <span class="absolute left-6 top-8 hidden md:flex h-3 w-3 rounded-full border-4 border-white bg-amber-400 shadow"></span>
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <p class="text-sm font-semibold text-gray-900">{{ ticket.subject }}</p>
+                    <p class="text-xs font-semibold text-gray-900">{{ ticket.subject }}</p>
                     <span class="inline-flex items-center rounded-full border border-gray-200 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
                       {{ ticket.priority || 'normal' }} priority
                     </span>
@@ -154,19 +150,19 @@
                       New reply
                     </span>
                   </div>
-                  <p class="text-xs text-gray-500">Ticket {{ ticket.ticket_number }} • opened {{ formatDate(ticket.created_at) }}</p>
+                  <p class="text-[11px] text-gray-500">Ticket {{ ticket.ticket_number }} • opened {{ formatDate(ticket.created_at) }}</p>
                 </div>
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border" :class="ticketStatusClass(ticket.status)">
                   {{ ticket.status_label }}
                 </span>
               </div>
-              <p class="text-sm text-gray-600">{{ ticket.preview }}</p>
+              <p class="text-xs text-gray-600">{{ ticket.preview }}</p>
               <div class="space-y-3" v-if="ticket.showComments">
-                <div class="space-y-3 border border-gray-100 rounded-2xl p-4 bg-gray-50">
+                <div class="space-y-2 border border-gray-200 rounded-md p-3 bg-gray-50">
                   <div
                     v-for="comment in ticket.comments"
                     :key="comment.id"
-                    class="rounded-xl border border-gray-100 bg-white p-3 text-sm text-gray-700"
+                    class="rounded-md border border-gray-200 bg-white p-3 text-xs text-gray-700"
                   >
                     <div class="mb-2 flex items-center justify-between text-xs text-gray-500">
                       <span class="font-semibold text-gray-700">{{ comment.author_name }} ({{ comment.author_role }})</span>
@@ -180,11 +176,11 @@
                   <textarea
                     v-model="ticket.reply"
                     rows="2"
-                    class="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                    class="flex-1 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs text-gray-900 placeholder-gray-400"
                     placeholder="Type your reply"
                   ></textarea>
                   <button
-                    class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-600 disabled:opacity-50"
+                    class="rounded-md bg-green-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-green-700 disabled:opacity-50"
                     :disabled="ticket.replySending"
                     @click="sendReply(ticket)"
                   >
@@ -194,7 +190,7 @@
               </div>
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <button
-                  class="inline-flex items-center gap-2 rounded-full border border-amber-200 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.35em] text-amber-600 hover:bg-amber-50"
+                  class="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.35em] text-gray-700 hover:border-green-600 hover:text-green-700"
                   @click="ticket.showComments = !ticket.showComments"
                 >
                   <svg

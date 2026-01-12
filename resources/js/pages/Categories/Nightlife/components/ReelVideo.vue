@@ -64,6 +64,14 @@
         <p v-if="reel.description" class="text-sm text-gray-200 line-clamp-2">
           {{ reel.description }}
         </p>
+        <div v-if="reel.offer" class="mt-4">
+          <button
+            @click="handleOfferCTA"
+            class="w-full rounded-full border border-white/30 px-4 py-2 text-sm font-semibold uppercase tracking-wide hover:bg-white/10 transition"
+          >
+            {{ offerCtaLabel }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -329,17 +337,13 @@ const embedUrlWithParams = computed(() => {
 
   if (url.hostname.includes('youtube.com')) {
     url.searchParams.set('autoplay', '1');
-    url.searchParams.set('mute', '1'); // always start muted to satisfy autoplay policies
+    url.searchParams.set('mute', isMuted.value ? '1' : '0');
     url.searchParams.set('controls', '0');
     url.searchParams.set('modestbranding', '1');
     url.searchParams.set('rel', '0');
     url.searchParams.set('loop', '1');
     url.searchParams.set('playsinline', '1');
     url.searchParams.set('enablejsapi', '1');
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    if (origin) {
-      url.searchParams.set('origin', origin);
-    }
     url.searchParams.set('showinfo', '0');
     url.searchParams.set('fs', '0');
     url.searchParams.set('iv_load_policy', '3');
@@ -471,15 +475,15 @@ const togglePlay = () => {
   }, 800);
 };
 
-const applyMuteState = () => {
+const toggleMute = () => {
+  isMuted.value = !isMuted.value;
+  
+  // For local video
   if (videoPlayer.value && videoType.value === 'local') {
     videoPlayer.value.muted = isMuted.value;
-    
-    if (!isMuted.value) {
-      videoPlayer.value.play().catch(() => {});
-    }
   }
-
+  
+  // For YouTube iframe, send mute/unmute command
   if (iframePlayer.value && videoType.value === 'youtube') {
     try {
       const command = isMuted.value ? 'mute' : 'unMute';
@@ -492,14 +496,6 @@ const applyMuteState = () => {
     }
   }
 };
-
-const toggleMute = () => {
-  isMuted.value = !isMuted.value;
-};
-
-watch(isMuted, () => {
-  applyMuteState();
-}, { immediate: true });
 
 const toggleLike = async () => {
   isLiked.value = !isLiked.value;
@@ -575,6 +571,28 @@ const shareReel = () => {
       title: props.reel.title,
       url: window.location.href
     });
+  }
+};
+
+const offerTicketId = computed(() => {
+  const offer = props.reel.offer;
+  return offer?.ticket?.id || offer?.ticket_id || null;
+});
+
+const offerProductId = computed(() => {
+  const offer = props.reel.offer;
+  return offer?.product?.id || offer?.product_id || props.reel.product?.id || null;
+});
+
+const offerCtaLabel = computed(() => props.reel.offer?.cta_label?.trim() || 'View offer');
+
+const handleOfferCTA = () => {
+  if (offerTicketId.value) {
+    window.location.href = `/tickets/${offerTicketId.value}`;
+    return;
+  }
+  if (offerProductId.value) {
+    window.location.href = `/product/${offerProductId.value}`;
   }
 };
 

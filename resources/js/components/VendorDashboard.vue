@@ -1,356 +1,216 @@
 <template>
   <VendorLayout pageTitle="Dashboard" pageDescription="Welcome back! Here's your business overview">
-    <!-- KPI Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="bg-gradient-to-br from-blue-500 to-blue-600 p-6 rounded-xl shadow-lg text-white hover:shadow-xl transition-shadow duration-200">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-blue-100 text-sm font-medium mb-2">Total Products</div>
-            <div class="text-3xl font-bold">{{ overview.total_products }}</div>
-            <div class="text-blue-100 text-xs mt-2">Active listings</div>
-          </div>
-          <div class="bg-blue-400 bg-opacity-30 p-3 rounded-full">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-            </svg>
-          </div>
+    <!-- KPI Cards (compact) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <div class="text-[10px] uppercase tracking-[0.25em] text-gray-500">Total products</div>
+          <div class="mt-1 text-xl font-semibold text-gray-900">{{ overview.total_products }}</div>
+          <div class="mt-0.5 text-xs text-gray-500">Active listings</div>
         </div>
       </div>
-
-      <div class="bg-gradient-to-br from-green-500 to-green-600 p-6 rounded-xl shadow-lg text-white hover:shadow-xl transition-shadow duration-200">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-green-100 text-sm font-medium mb-2">Total Revenue</div>
-            <div class="text-3xl font-bold">{{ formatCurrency(overview.total_revenue) }}</div>
-            <div class="text-green-100 text-xs mt-2">From paid orders</div>
-          </div>
-          <div class="bg-green-400 bg-opacity-30 p-3 rounded-full">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </div>
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <div class="text-[10px] uppercase tracking-[0.25em] text-gray-500">Total revenue</div>
+          <div class="mt-1 text-xl font-semibold text-gray-900">{{ formatCurrency(overview.total_revenue) }}</div>
+          <div class="mt-0.5 text-xs text-gray-500">From paid orders</div>
         </div>
       </div>
-
-      <div class="bg-gradient-to-br from-purple-500 to-purple-600 p-6 rounded-xl shadow-lg text-white hover:shadow-xl transition-shadow duration-200">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-purple-100 text-sm font-medium mb-2">Total Orders</div>
-            <div class="text-3xl font-bold">{{ overview.total_orders }}</div>
-            <div class="text-purple-100 text-xs mt-2">All time</div>
-          </div>
-          <div class="bg-purple-400 bg-opacity-30 p-3 rounded-full">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-          </div>
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <div class="text-[10px] uppercase tracking-[0.25em] text-gray-500">Total orders</div>
+          <div class="mt-1 text-xl font-semibold text-gray-900">{{ overview.total_orders }}</div>
+          <div class="mt-0.5 text-xs text-gray-500">All time</div>
         </div>
       </div>
-
-      <div class="bg-gradient-to-br from-orange-500 to-orange-600 p-6 rounded-xl shadow-lg text-white hover:shadow-xl transition-shadow duration-200">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-orange-100 text-sm font-medium mb-2">Commission</div>
-            <div class="text-3xl font-bold">{{ formatCurrency(overview.total_commission) }}</div>
-            <div class="text-orange-100 text-xs mt-2">Platform fees</div>
-          </div>
-          <div class="bg-orange-400 bg-opacity-30 p-3 rounded-full">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/>
-            </svg>
-          </div>
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <div class="text-[10px] uppercase tracking-[0.25em] text-gray-500">Commission</div>
+          <div class="mt-1 text-xl font-semibold text-gray-900">{{ formatCurrency(overview.total_commission) }}</div>
+          <div class="mt-0.5 text-xs text-gray-500">Platform fees</div>
         </div>
       </div>
     </div>
 
-    <!-- Quick Actions -->
-    <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200 p-6 mb-6">
-      <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <a href="/vendor/products/create" class="flex flex-col items-center p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 group">
-          <div class="bg-blue-100 p-3 rounded-full group-hover:bg-blue-200 transition-colors mb-3">
-            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-gray-700 group-hover:text-blue-700">Add Product</span>
-        </a>
-        
-        <a href="/vendor/products" class="flex flex-col items-center p-4 border-2 border-gray-200 rounded-lg hover:border-green-500 hover:bg-green-50 transition-all duration-200 group">
-          <div class="bg-green-100 p-3 rounded-full group-hover:bg-green-200 transition-colors mb-3">
-            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-gray-700 group-hover:text-green-700">Manage Products</span>
-        </a>
-        
-        <a href="/vendor/orders" class="flex flex-col items-center p-4 border-2 border-gray-200 rounded-lg hover:border-purple-500 hover:bg-purple-50 transition-all duration-200 group">
-          <div class="bg-purple-100 p-3 rounded-full group-hover:bg-purple-200 transition-colors mb-3">
-            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-gray-700 group-hover:text-purple-700">View Orders</span>
-        </a>
-        
-        <a href="/vendor/analytics" class="flex flex-col items-center p-4 border-2 border-gray-200 rounded-lg hover:border-amber-500 hover:bg-amber-50 transition-all duration-200 group">
-          <div class="bg-amber-100 p-3 rounded-full group-hover:bg-amber-200 transition-colors mb-3">
-            <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3v18M6 8v13m10-10v10m5-6v6M1 14v6"/>
-            </svg>
-          </div>
-          <span class="text-sm font-medium text-gray-700 group-hover:text-amber-700">Analytics</span>
-        </a>
+    <!-- Quick Actions (no disabled/dummy buttons) -->
+    <div class="admin-card mt-3">
+      <div class="admin-card-header flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-semibold text-gray-900">Quick actions</div>
+          <div class="text-[11px] text-gray-500">Common vendor tasks</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="/vendor/products/create" class="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">Add product</a>
+          <a href="/vendor/analytics" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Analytics</a>
+        </div>
+      </div>
+      <div class="admin-card-footer flex flex-wrap gap-2">
+        <a href="/vendor/products" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Products</a>
+        <a href="/vendor/orders" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Orders</a>
+        <a href="/vendor/payments" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Payments</a>
+        <a href="/vendor/profile" class="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50">Profile</a>
       </div>
     </div>
 
     <!-- Recent Orders -->
-    <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200 mb-6">
-      <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+    <div class="admin-card mt-3">
+      <div class="admin-card-header flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-semibold text-gray-900">Recent Orders</h3>
-          <p class="text-sm text-gray-500 mt-1">Your latest customer orders</p>
+          <div class="text-xs font-semibold text-gray-900">Recent orders</div>
+          <div class="text-[11px] text-gray-500">Latest customer orders</div>
         </div>
-        <a href="/vendor/orders" class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700">
-          View all
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-          </svg>
-        </a>
+        <a href="/vendor/orders" class="text-xs font-semibold text-blue-600 hover:text-blue-700">View all</a>
       </div>
-      
-      <div v-if="loadingOrders" class="py-16 text-center">
-        <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-blue-600"></div>
-        <p class="mt-4 text-gray-500">Loading orders...</p>
-      </div>
-      
-      <div v-else class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+
+      <div v-if="loadingOrders" class="py-10 text-center text-gray-500 text-sm">Loading orders...</div>
+      <div v-else class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+              <th>Order</th>
+              <th>Customer</th>
+              <th class="text-right">Amount</th>
+              <th>Status</th>
+              <th>Date</th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="o in recentOrders" :key="o.id" class="hover:bg-gray-50 transition-colors">
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-medium text-gray-900">#{{ o.order_number }}</div>
-                <div class="text-xs text-gray-500">ID: {{ o.id }}</div>
+          <tbody>
+            <tr v-for="o in recentOrders" :key="o.id">
+              <td>
+                <div class="font-semibold text-gray-900">#{{ o.order_number }}</div>
+                <div class="text-[11px] text-gray-500">ID: {{ o.id }}</div>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm text-gray-900">{{ o.customer || '—' }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-right">
-                <div class="text-sm font-semibold text-gray-900">{{ formatCurrency(o.total_amount) }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium"
-                  :class="orderStatusClass(o.status, o.payment_status)">
+              <td class="text-gray-900">{{ o.customer || '—' }}</td>
+              <td class="text-right font-semibold text-gray-900">{{ formatCurrency(o.total_amount) }}</td>
+              <td>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold" :class="orderStatusClass(o.status, o.payment_status)">
                   <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="orderStatusDotClass(o.status, o.payment_status)"></span>
                   {{ orderStatusLabel(o.status, o.payment_status) }}
                 </span>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ formatDate(o.created_at) }}
-              </td>
+              <td class="text-gray-500">{{ formatDate(o.created_at) }}</td>
             </tr>
             <tr v-if="recentOrders.length === 0">
-              <td colspan="5" class="px-6 py-12 text-center">
-                <div class="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-3">
-                  <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                  </svg>
-                </div>
-                <p class="text-gray-500 text-sm">No orders yet</p>
-              </td>
+              <td colspan="5" class="text-center text-gray-500 py-10">No orders yet.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- Two Column Layout: Top Products + Recent Payments -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-      <!-- Top Products -->
-      <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200">
-        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+    <!-- Top products + payments -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-3">
+      <div class="admin-card">
+        <div class="admin-card-header flex items-center justify-between">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900">Top Selling Products</h3>
-            <p class="text-sm text-gray-500 mt-1">Your best performers</p>
+            <div class="text-xs font-semibold text-gray-900">Top selling products</div>
+            <div class="text-[11px] text-gray-500">Best performers</div>
           </div>
-          <a href="/vendor/products" class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700">
-            View all
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </a>
+          <a href="/vendor/products" class="text-xs font-semibold text-blue-600 hover:text-blue-700">View all</a>
         </div>
-        
-        <div v-if="loadingTop" class="py-12 text-center">
-          <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-blue-600"></div>
-          <p class="mt-3 text-gray-500 text-sm">Loading products...</p>
-        </div>
-        
-        <div v-else class="p-6">
-          <div v-if="topProducts.length > 0" class="space-y-4">
-            <div v-for="(t, index) in topProducts" :key="t.product_id" class="flex items-center gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors">
-              <div class="flex-shrink-0 w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                {{ index + 1 }}
+        <div v-if="loadingTop" class="py-10 text-center text-gray-500 text-sm">Loading products...</div>
+        <div v-else class="admin-card-footer">
+          <div v-if="topProducts.length" class="space-y-2">
+            <div v-for="(t, index) in topProducts" :key="t.product_id" class="flex items-center justify-between gap-3 rounded-md border border-gray-100 bg-gray-50 px-3 py-2">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-gray-900 truncate">{{ index + 1 }}. {{ t.name }}</div>
+                <div class="text-[11px] text-gray-500">{{ t.qty_sold }} sold</div>
               </div>
-              <div class="flex-1 min-w-0">
-                <div class="text-sm font-medium text-gray-900 truncate">{{ t.name }}</div>
-                <div class="text-xs text-gray-500 mt-1">{{ t.qty_sold }} units sold</div>
-              </div>
-              <div class="text-right">
-                <div class="text-sm font-semibold text-gray-900">{{ formatCurrency(t.revenue) }}</div>
-                <div class="text-xs text-gray-500">revenue</div>
-              </div>
+              <div class="text-xs font-semibold text-gray-900">{{ formatCurrency(t.revenue) }}</div>
             </div>
           </div>
-          <div v-else class="py-8 text-center">
-            <div class="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-3">
-              <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-              </svg>
-            </div>
-            <p class="text-gray-500 text-sm">No sales data yet</p>
-          </div>
+          <div v-else class="text-sm text-gray-500">No sales data yet.</div>
         </div>
       </div>
 
-      <!-- Recent Payments -->
-      <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200">
-        <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+      <div class="admin-card">
+        <div class="admin-card-header flex items-center justify-between">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900">Recent Payments</h3>
-            <p class="text-sm text-gray-500 mt-1">Your payment history</p>
+            <div class="text-xs font-semibold text-gray-900">Recent payments</div>
+            <div class="text-[11px] text-gray-500">Payment history</div>
           </div>
-          <a href="/vendor/payments" class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700">
-            View all
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-            </svg>
-          </a>
+          <a href="/vendor/payments" class="text-xs font-semibold text-blue-600 hover:text-blue-700">View all</a>
         </div>
-        
-        <div v-if="loadingPayments" class="py-12 text-center">
-          <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-blue-600"></div>
-          <p class="mt-3 text-gray-500 text-sm">Loading payments...</p>
-        </div>
-        
-        <div v-else class="p-6">
-          <div v-if="payments.length > 0" class="space-y-4">
-            <div v-for="pay in payments" :key="pay.id" class="flex items-start gap-4 p-3 rounded-lg hover:bg-gray-50 transition-colors">
-              <div class="flex-shrink-0 w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="text-sm font-medium text-gray-900">{{ formatPaymentType(pay.type) }}</div>
-                <div class="text-xs text-gray-500 mt-1">{{ pay.reference || '—' }} • {{ pay.method || 'N/A' }}</div>
-                <div class="text-xs text-gray-400 mt-1">{{ formatDate(pay.completed_at) }}</div>
-              </div>
-              <div class="text-right">
-                <div class="text-sm font-semibold text-gray-900">{{ formatCurrency(pay.amount) }}</div>
-                <span class="inline-block mt-1 text-xs px-2 py-0.5 rounded-full" :class="paymentStatusClass(pay.status)">
-                  {{ capitalize(pay.status) }}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div v-else class="py-8 text-center">
-            <div class="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-3">
-              <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
-              </svg>
-            </div>
-            <p class="text-gray-500 text-sm">No payments yet</p>
-          </div>
+        <div v-if="loadingPayments" class="py-10 text-center text-gray-500 text-sm">Loading payments...</div>
+        <div v-else class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Reference</th>
+                <th>Status</th>
+                <th class="text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="pay in payments.slice(0, 5)" :key="pay.id">
+                <td class="text-gray-900 font-semibold">{{ formatPaymentType(pay.type) }}</td>
+                <td class="text-gray-500">{{ pay.reference || '—' }}</td>
+                <td>
+                  <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="paymentStatusClass(pay.status)">
+                    {{ capitalize(pay.status) }}
+                  </span>
+                </td>
+                <td class="text-right font-semibold text-gray-900">{{ formatCurrency(pay.amount) }}</td>
+              </tr>
+              <tr v-if="payments.length === 0">
+                <td colspan="4" class="text-center text-gray-500 py-10">No payments yet.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
 
-    <!-- Your Products Section -->
-    <div class="bg-white rounded-xl shadow-sm ring-1 ring-gray-200">
-      <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+    <!-- Your products -->
+    <div class="admin-card mt-3">
+      <div class="admin-card-header flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-semibold text-gray-900">Your Products</h3>
-          <p class="text-sm text-gray-500 mt-1">Recent product listings</p>
+          <div class="text-xs font-semibold text-gray-900">Your products</div>
+          <div class="text-[11px] text-gray-500">Recent listings</div>
         </div>
-        <a href="/vendor/products/create" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-          </svg>
-          Add Product
-        </a>
+        <a href="/vendor/products/create" class="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">Add product</a>
       </div>
-      
-      <div v-if="loading" class="py-16 text-center">
-        <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-blue-600"></div>
-        <p class="mt-4 text-gray-500">Loading products...</p>
-      </div>
-      
-      <div v-else class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50">
+
+      <div v-if="loading" class="py-10 text-center text-gray-500 text-sm">Loading products...</div>
+      <div v-else class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
             <tr>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
-              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+              <th>Name</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th class="text-right">Actions</th>
             </tr>
           </thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            <tr v-for="p in products.slice(0, 5)" :key="p.id" class="hover:bg-gray-50 transition-colors">
-              <td class="px-6 py-4">
-                <div class="text-sm font-medium text-gray-900">{{ p.name }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <div class="text-sm font-semibold text-gray-900">{{ formatCurrency(p.price) }}</div>
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap">
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium" :class="productStatusClass(p)">
+          <tbody>
+            <tr v-for="p in products.slice(0, 5)" :key="p.id">
+              <td class="text-gray-900 font-semibold">{{ p.name }}</td>
+              <td class="text-gray-900">{{ formatCurrency(p.price) }}</td>
+              <td>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold" :class="productStatusClass(p)">
                   <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="productStatusDotClass(p)"></span>
                   {{ productStatusLabel(p) }}
                 </span>
               </td>
-              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ formatDate(p.created_at) }}
-              </td>
-              <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
-                <a :href="`/vendor/products/${p.id}/edit`" class="text-blue-600 hover:text-blue-700 font-medium">
-                  Edit
-                </a>
+              <td class="text-gray-500">{{ formatDate(p.created_at) }}</td>
+              <td class="text-right">
+                <a :href="`/vendor/products/${p.id}/edit`" class="text-xs font-semibold text-blue-600 hover:text-blue-700">Edit</a>
               </td>
             </tr>
             <tr v-if="products.length === 0">
-              <td colspan="5" class="px-6 py-12 text-center">
-                <div class="inline-flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-3">
-                  <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                  </svg>
-                </div>
-                <p class="text-gray-500 text-sm">No products yet</p>
-                <a href="/vendor/products/create" class="inline-block mt-3 text-sm text-blue-600 hover:text-blue-700 font-medium">
-                  Create your first product →
-                </a>
+              <td colspan="5" class="text-center text-gray-500 py-10">
+                No products yet.
+                <a href="/vendor/products/create" class="ml-2 text-blue-600 hover:text-blue-700 font-semibold">Create your first product</a>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      
-      <div v-if="products.length > 5" class="p-4 bg-gray-50 border-t border-gray-200 text-center">
-        <a href="/vendor/products" class="text-sm text-blue-600 hover:text-blue-700 font-medium">
-          View all {{ products.length }} products →
-        </a>
+
+      <div v-if="products.length > 5" class="admin-card-footer text-center">
+        <a href="/vendor/products" class="text-xs font-semibold text-blue-600 hover:text-blue-700">View all {{ products.length }} products</a>
       </div>
     </div>
   </VendorLayout>
@@ -386,7 +246,14 @@ export default {
       ])
       this.overview = ov.data || this.overview
       this.products = prods.data.products || []
-      this.payments = (pays.data && pays.data.payments) || []
+      const paymentPayload = pays.data?.payments
+      if (paymentPayload && Array.isArray(paymentPayload.data)) {
+        this.payments = paymentPayload.data
+      } else if (Array.isArray(paymentPayload)) {
+        this.payments = paymentPayload
+      } else {
+        this.payments = []
+      }
       this.topProducts = (tops.data && tops.data.top_products) || []
       this.recentOrders = (orders.data && orders.data.orders) || []
     } catch (e) {

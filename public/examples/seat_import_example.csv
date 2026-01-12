@@ -1,0 +1,7 @@
+seat_label,seat_class,seat_price,zone,row
+A1,vip,150000,Front,A
+A2,vip,150000,Front,A
+B1,premium,120000,Main,B
+B2,premium,120000,Main,B
+C1,standard,80000,Main,C
+C2,standard,80000,Main,C

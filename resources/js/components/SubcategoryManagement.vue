@@ -1,17 +1,19 @@
 <template>
   <AdminLayout :pageTitle="pageTitle" :pageDescription="pageDescription" activePage="Category Management">
     <template #headerActions>
-      <button @click="openCreate" class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 mr-2 transition-colors duration-200">
-        <i class="fas fa-plus mr-2"></i>Add Subcategory
+      <button @click="openCreate" class="group px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white text-sm font-semibold rounded-lg hover:shadow-lg hover:scale-105 transition-all duration-200 mr-2 flex items-center gap-2">
+        <svg class="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+        Add Subcategory
       </button>
-      <button class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200" @click="fetchAll">
-        <i class="fas fa-sync-alt mr-2"></i>Refresh
+      <button class="px-4 py-2 bg-white border-2 border-gray-300 text-gray-700 text-sm font-semibold rounded-lg hover:border-admin-green hover:bg-gray-50 transition-all duration-200 flex items-center gap-2" @click="fetchAll">
+        <svg class="w-4 h-4 hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        Refresh
       </button>
     </template>
 
-    <div class="p-6">
+    <div class="p-4">
       <!-- Create Card -->
-      <div class="bg-white rounded-lg shadow mb-6 p-6">
+      <div class="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-md border border-gray-200 mb-4 p-4 hover:shadow-lg transition-shadow duration-300">
         <h3 class="text-lg font-medium text-gray-900 mb-3">Create Subcategory</h3>
         <div class="flex flex-col md:flex-row md:items-center gap-3">
           <div class="flex-1">
@@ -43,21 +45,21 @@
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
               <tr v-if="loading">
-                <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">Loading...</td>
+                <td colspan="4" class="px-4 py-3 text-center text-sm text-gray-500">Loading...</td>
               </tr>
               <tr v-else v-for="s in subs" :key="s.id" class="hover:bg-gray-50">
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ s.id }}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ s.category_name }}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ s.name }}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ s.id }}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">{{ s.category_name }}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ s.name }}</td>
+                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium">
                   <div class="flex space-x-3">
                     <button @click="editSub(s)" class="text-indigo-600 hover:text-indigo-900">Edit</button>
                     <button @click="removeSub(s.id)" class="text-red-600 hover:text-red-900">Delete</button>
@@ -120,7 +122,8 @@ export default {
     }
 
     const removeSub = async (id) => {
-      if (!confirm('Delete subcategory?')) return
+      const ok = await window.AppConfirm?.('Delete subcategory?')
+      if (!ok) return
       try {
         const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
         const res = await fetch(`/api/admin/subcategories/${id}`, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }, credentials: 'same-origin' })

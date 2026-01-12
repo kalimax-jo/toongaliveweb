@@ -7,7 +7,11 @@
   <title>My Orders — Toonga</title>
 
   @include('partials.vite', ['assets' => ['resources/css/app.css','resources/js/app.js']])
-  <style> body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#f9fafb} </style>
+  <style> 
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body{font-family:'Plus Jakarta Sans','Inter',system-ui,-apple-system,sans-serif;background:#f9fafb} 
+  </style>
 </head>
 <body class="bg-gray-50 text-gray-900">
   <header class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-gray-200">

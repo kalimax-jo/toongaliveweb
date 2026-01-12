@@ -11,6 +11,7 @@ class ReelProduct extends Model
         'reel_id',
         'vendor_id',
         'product_id',
+        'ticket_id',
         'product_type',
         'title',
         'subtitle',
@@ -48,5 +49,10 @@ class ReelProduct extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
     }
 }

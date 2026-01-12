@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Services\DeliveryAssignmentService;
 
 class UserOrderController extends Controller
 {
@@ -118,7 +119,7 @@ class UserOrderController extends Controller
      * Create an order from a posted cart for the authenticated user.
      * Expects a single-vendor cart and computes totals from DB prices.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, DeliveryAssignmentService $deliveryService): JsonResponse
     {
         $validated = $request->validate([
             'items' => 'required|array|min:1',
@@ -127,6 +128,8 @@ class UserOrderController extends Controller
             'notes' => 'sometimes|nullable|string',
             'billing_address' => 'sometimes|array',
             'shipping_address' => 'sometimes|array',
+            'delivery_requested' => 'sometimes|boolean',
+            'delivery_request_note' => 'sometimes|nullable|string|max:500',
         ]);
 
         $user = $request->user();
@@ -273,6 +276,15 @@ class UserOrderController extends Controller
                 'message' => 'Unable to create order',
                 'error' => config('app.debug') ? $e->getMessage() : null,
             ], 500);
+        }
+
+        if (!empty($validated['delivery_requested'])) {
+            $deliveryService->requestDelivery(
+                $order->fresh(),
+                $user->id,
+                $validated['delivery_request_note'] ?? null,
+                true
+            );
         }
 
         // Minimal response for client

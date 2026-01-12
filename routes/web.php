@@ -20,7 +20,9 @@ use App\Http\Controllers\ContractController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\TicketPurchaseController;
 use App\Http\Controllers\AccountPaymentController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Api\AuthController as ApiAuthController;
 use App\Http\Middleware\EnsureDriver;
 
@@ -37,12 +39,19 @@ Route::post('/pay/toonga', [\App\Http\Controllers\PublicPayController::class, 'p
 
 // Public Reels Page
 Route::get('/reels', [PublicController::class, 'reels']);
+// Public offer landing (product or ticket attached to reel)
+Route::get('/offers/{id}', [\App\Http\Controllers\PublicOfferController::class, 'show'])->whereNumber('id');
+// Public ticket landing
+Route::get('/tickets/{id}', [\App\Http\Controllers\PublicTicketController::class, 'show'])->whereNumber('id');
+Route::post('/tickets/{ticket}/pay', [TicketPurchaseController::class, 'pay'])->middleware('auth')->name('tickets.pay');
 
 // Simple session cart routes
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/add-ticket', [CartController::class, 'addTicket'])->name('cart.add.ticket');
 Route::post('/cart/buy-now', [CartController::class, 'buyNow'])->name('cart.buy');
 Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
+Route::delete('/cart/remove/{id}', [CartController::class, 'remove'])->name('cart.remove');
 
 // Checkout flow
 Route::post('/checkout/start', [CheckoutController::class, 'start'])->name('checkout.start');
@@ -68,6 +77,19 @@ Route::get('/test-pdf', function () {
         return 'Error: ' . $e->getMessage();
     }
 });
+
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+Route::view('/legal', 'legal.index')->name('legal');
+Route::view('/terms', 'legal.terms')->name('terms');
+Route::view('/cookies', 'legal.cookies')->name('cookies');
+Route::view('/support', 'legal.support')->name('support');
+Route::view('/help', 'legal.support')->name('help'); // Alias for /support
+Route::view('/data-deletion', 'legal.delete-request')->name('data.deletion');
+
+Route::view('/about', 'pages.about')->name('about');
+Route::view('/contact', 'pages.contact')->name('contact');
+Route::view('/faq', 'pages.faq')->name('faq');
+Route::view('/team-access', 'pages.team-access')->name('team.access');
 
 // OAuth routes that require session (web middleware)
 Route::get('/auth/google', [ApiAuthController::class, 'redirectToGoogle']);
@@ -149,6 +171,9 @@ Route::prefix('vendor')->group(function () {
 });
 
 Route::prefix('driver')->group(function () {
+    Route::get('/', function () {
+        return redirect('/driver/dashboard');
+    });
     Route::get('/login', [DriverAuthController::class, 'showLoginForm'])->name('driver.login');
     Route::post('/login', [DriverAuthController::class, 'login'])->name('driver.login.submit');
     Route::post('/logout', [DriverAuthController::class, 'logout'])->name('driver.logout');
@@ -201,6 +226,7 @@ Route::prefix('sales')->group(function () {
           Route::get('/partners/create', function () { return view('sales.partners.create'); })->name('sales.partners.create');
           Route::get('/products', function () { return view('sales.products.index'); })->name('sales.products');
           Route::get('/orders', function () { return view('sales.orders.index'); })->name('sales.orders');
+          Route::get('/deliveries', function () { return view('sales.deliveries.index'); })->name('sales.deliveries');
           Route::get('/payments', function () { return view('sales.payments.index'); })->name('sales.payments');
           Route::get('/analytics', function () { return view('sales.analytics.index'); })->name('sales.analytics');
           Route::get('/reports', function () { return view('sales.reports.index'); })->name('sales.reports');
@@ -214,11 +240,16 @@ Route::prefix('sales')->group(function () {
           Route::get('/offers', function () { return view('sales.offers.index'); })->name('sales.offers');
           Route::get('/contracts', function () { return view('sales.contracts.index'); })->name('sales.contracts');
           Route::get('/settings', function () { return view('sales.settings'); })->name('sales.settings');
+          Route::get('/users', function () { return view('sales.users'); })->name('sales.users');
 
         // Sales: download signed contract (approved only)
         Route::get('/contracts/{id}/download', [\App\Http\Controllers\ContractController::class, 'downloadSignedContractForSales'])
             ->where('id','[0-9]+')
             ->name('sales.contracts.download');
+
+        Route::get('/orders/{order}/invoice', [InvoiceController::class, 'downloadForSales'])
+            ->whereNumber('order')
+            ->name('sales.orders.invoice');
     });
 });
 
@@ -231,6 +262,21 @@ Route::prefix('user')->group(function () {
 // Authenticated user dashboard (role-restricted)
 Route::middleware(['auth', \App\Http\Middleware\EnsureUser::class])->group(function () {
     Route::get('/account', function () {
+        // Detect mobile device and serve appropriate dashboard view
+        $userAgent = request()->header('User-Agent');
+        $isMobile = preg_match('/(android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini)/i', $userAgent);
+        
+        // Allow forcing desktop view
+        if (request()->has('force_desktop')) {
+            return view('user.dashboard');
+        }
+        
+        // Serve mobile dashboard for mobile devices
+        if ($isMobile && !request()->has('force_desktop')) {
+            return view('user.dashboard-mobile');
+        }
+        
+        // Serve responsive desktop dashboard (works on all screen sizes)
         return view('user.dashboard');
     })->name('user.account');
 
@@ -263,6 +309,7 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureUser::class])->group(funct
     Route::post('/account/address', [\App\Http\Controllers\UserAddressController::class, 'store'])->name('account.address.store');
     Route::put('/account/address/{id}', [\App\Http\Controllers\UserAddressController::class, 'update'])->name('account.address.update');
     Route::delete('/account/address/{id}', [\App\Http\Controllers\UserAddressController::class, 'destroy'])->name('account.address.delete');
+    Route::delete('/account/address/{id}', [\App\Http\Controllers\UserAddressController::class, 'destroy'])->name('account.address.destroy');
     Route::post('/account/address/{id}/default', [\App\Http\Controllers\UserAddressController::class, 'setDefault'])->name('account.address.default');
 
     // Preserve legacy direct address route by redirecting to dashboard address tab
@@ -272,6 +319,11 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureUser::class])->group(funct
 
     // Account password update (from dashboard reset tab)
     Route::post('/account/password', [\App\Http\Controllers\AccountPasswordController::class, 'update'])->name('account.password.update');
+
+    // User invoice download
+    Route::get('/account/orders/{order}/invoice', [InvoiceController::class, 'downloadForUser'])
+        ->whereNumber('order')
+        ->name('account.orders.invoice');
 });
 
 Route::prefix('accountant')->group(function () {
@@ -430,9 +482,15 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     Route::get('/admin/orders', function () {
         return view('admin.orders.index');
     })->name('admin.orders');
+    Route::get('/admin/deliveries', function () {
+        return view('admin.deliveries.index');
+    })->name('admin.deliveries');
     // Data endpoints for the admin orders page (session auth only)
     Route::get('/admin/orders/data', [\App\Http\Controllers\Admin\SimpleOrderController::class, 'index'])->middleware('ensure.admin');
     Route::get('/admin/orders/{id}/data', [\App\Http\Controllers\Admin\SimpleOrderController::class, 'show'])->where('id','[0-9]+')->middleware('ensure.admin');
+    Route::get('/admin/orders/{order}/invoice', [InvoiceController::class, 'downloadForAdmin'])
+        ->whereNumber('order')
+        ->name('admin.orders.invoice');
 
     Route::get('/admin/contracts', function () {
         $siteSettings = \App\Models\Setting::getPublicSettings();
@@ -450,11 +508,24 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
         $siteSettings = \App\Models\Setting::getPublicSettings();
         return view('admin.nightlife', compact('siteSettings'));
     })->name('admin.nightlife');
+    Route::get('/admin/nightlife/offers', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.nightlife-offers', compact('siteSettings'));
+    })->name('admin.nightlife.offers');
+    Route::get('/admin/nightlife/tickets', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.nightlife-tickets', compact('siteSettings'));
+    })->name('admin.nightlife.tickets');
 
     // Admin login route moved above and no longer redirects
 
     // Admin reel preview page
     Route::get('/admin/reels/{id}/preview', [\App\Http\Controllers\Admin\ReelAdminPageController::class, 'preview'])->name('admin.reels.preview');
+    // Admin reel offer management page
+    Route::get('/admin/reels/{id}/offers', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.reel-offer', ['reelId' => $id, 'siteSettings' => $siteSettings]);
+    })->name('admin.reels.offers');
 
     // Dedicated pages for creating and editing ads (page-based forms)
     Route::get('/admin/ads/create', function () {
@@ -468,6 +539,11 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     })->name('admin.ads.edit');
     // Accept PUT from admin page for toggling ads (same controller as API)
     Route::put('/admin/ads/{ad}', [\App\Http\Controllers\Admin\AdsController::class, 'update']);
+
+    Route::get('/admin/notifications', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.notifications', compact('siteSettings'));
+    })->name('admin.notifications');
 
     // Admin route to download signed contracts
     Route::get('/admin/download-signed-contract/{id}', [App\Http\Controllers\ContractController::class, 'downloadSignedContractById'])->name('admin.download-signed-contract');

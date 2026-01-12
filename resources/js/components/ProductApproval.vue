@@ -7,22 +7,12 @@
   >
     <!-- Main Content -->
     <div class="product-approval">
-      <div class="bg-white rounded-lg shadow p-4">
-        <div class="flex justify-between items-center mb-6">
-          <div class="flex-1">
-            <h2 class="text-lg font-semibold flex items-center">
-              <span class="mr-2">
-                <i class="fa-solid fa-check-circle"></i>
-              </span>
-              Product Approval
-            </h2>
-          </div>
-        </div>
+      <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
 
         <!-- Filters -->
-        <div class="flex flex-wrap gap-4 mb-6">
+        <div class="flex flex-wrap gap-3 mb-4">
           <div class="w-full md:w-auto">
-            <select v-model="filters.status" class="w-full md:w-48 border border-gray-300 rounded px-3 py-2">
+            <select v-model="filters.status" class="w-full md:w-48 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-admin-green">
               <option value="all">All Status</option>
               <option value="pending">Pending</option>
               <option value="approved">Approved</option>
@@ -30,7 +20,7 @@
             </select>
           </div>
           <div class="w-full md:w-auto">
-            <select v-model="filters.category" class="w-full md:w-48 border border-gray-300 rounded px-3 py-2">
+            <select v-model="filters.category" class="w-full md:w-48 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-admin-green">
               <option value="">All Categories</option>
               <option v-for="category in categories" :key="category.id" :value="category.id">
                 {{ category.name }}
@@ -43,7 +33,7 @@
                 type="text"
                 v-model="filters.search"
                 placeholder="Search products..."
-                class="w-full md:w-64 border border-gray-300 rounded px-3 py-2 pl-10"
+                class="w-full md:w-72 rounded-xl border border-gray-200 bg-white px-3 py-2 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-admin-green"
               >
               <span class="absolute left-3 top-2.5 text-gray-400">
                 <i class="fa-solid fa-search"></i>
@@ -57,12 +47,12 @@
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vendor</th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Storefront</th>
-                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider text-right">Actions</th>
+                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
+                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Vendor</th>
+                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Storefront</th>
+                <th scope="col" class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -73,7 +63,7 @@
                 </td>
               </tr>
               <tr v-for="product in filteredProducts" :key="product.id" class="hover:bg-gray-50">
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <div class="flex items-center">
                     <div class="flex-shrink-0 h-10 w-10">
                       <img :src="product.image_url" class="h-10 w-10 rounded-full object-cover" :alt="product.name">
@@ -84,18 +74,18 @@
                     </div>
                   </div>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <div class="text-sm text-gray-900">{{ product.category_name }}</div>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <div class="text-sm text-gray-900">{{ product.vendor_name }}</div>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <span :class="getStatusClasses(product.status)">
                     {{ product.status }}
                   </span>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <div v-if="storefrontAvailable" class="flex items-center space-x-3">
                     <button
                       type="button"
@@ -104,43 +94,44 @@
                       :aria-label="`Set ${product.name} ${isStorefrontActive(product) ? 'inactive' : 'active'}`"
                       @click="toggleStorefront(product)"
                       :disabled="product._toggling"
-                      class="relative inline-flex h-6 w-11 items-center rounded-full transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                      :class="isStorefrontActive(product) ? 'bg-green-500' : 'bg-gray-300'"
+                      class="relative inline-flex h-6 w-11 items-center rounded-full transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-admin-green"
+                      :class="isStorefrontActive(product) ? 'bg-admin-green' : 'bg-gray-300'"
                     >
                       <span
                         class="inline-block h-4 w-4 transform rounded-full bg-white transition"
                         :class="isStorefrontActive(product) ? 'translate-x-5' : 'translate-x-1'"
                       />
                     </button>
-                    <span class="text-sm font-medium" :class="isStorefrontActive(product) ? 'text-green-700' : 'text-gray-500'">
+                    <span class="text-sm font-medium" :class="isStorefrontActive(product) ? 'text-admin-green' : 'text-gray-500'">
                       {{ isStorefrontActive(product) ? 'Active' : 'Inactive' }}
                     </span>
+                    <i class="fa-solid fa-eye"></i>
                   </div>
                   <div v-else class="text-xs text-gray-400 italic">
                     Not available
                   </div>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium space-x-2">
                   <button
                     v-if="product.status === 'pending'"
                     @click="approveProduct(product.id)"
-                    class="text-green-600 hover:text-green-900"
+                    class="inline-flex items-center rounded-lg bg-admin-green px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-admin-forest"
                   >
                     Approve
                   </button>
                   <button
                     v-if="product.status === 'pending'"
                     @click="rejectProduct(product.id)"
-                    class="text-red-600 hover:text-red-900"
+                    class="inline-flex items-center rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
                   >
                     Reject
                   </button>
                   <button
                     @click="viewProduct(product.id)"
-                    class="text-indigo-600 hover:text-indigo-900"
+                    class="inline-flex items-center rounded-lg border border-admin-forest/30 bg-white px-3 py-1.5 text-xs font-semibold text-admin-forest hover:bg-admin-forest/10"
                     aria-label="View product details"
                   >
-                    <i class="fas fa-eye"></i>
+                    <i class="fa-solid fa-eye"></i>
                   </button>
                 </td>
               </tr>
@@ -225,7 +216,7 @@
             </p>
           </div>
           <button
-            class="rounded-full bg-gray-100 p-2 text-gray-500 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="rounded-full bg-gray-100 p-2 text-gray-500 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-admin-green"
             @click="closeProductModal"
             aria-label="Close"
           >

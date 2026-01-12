@@ -5,43 +5,159 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>My Account — Toonga</title>
-
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="{{ asset('image/logo.png') }}">
+  <link rel="shortcut icon" type="image/png" href="{{ asset('image/logo.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('image/logo.png') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-  @include('partials.vite', ['assets' => ['resources/css/app.css','resources/js/app.js']])
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+  <script>
+    // Redirect to mobile dashboard on mobile devices
+    function checkIsMobile() {
+      const userAgent = navigator.userAgent.toLowerCase();
+      const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+      const isSmallScreen = window.innerWidth < 1024;
+      
+      if (isMobile || isSmallScreen) {
+        const currentParams = new URLSearchParams(window.location.search);
+        const mobileUrl = '/mobile/account' + (currentParams.toString() ? '?' + currentParams.toString() : '');
+        window.location.href = mobileUrl;
+      }
+    }
+    
+    // Check immediately and on resize
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+  </script>
 
   <style>
     :root{
-      /* base */
+      /* base colors */
       --bg: #000000;
       --bg-deep: #030305;
+      --bg-card: rgba(17, 19, 21, 0.95);
+      --bg-sidebar: rgba(12, 14, 16, 0.98);
+      --bg-input: rgba(28, 30, 32, 0.9);
       --glass: rgba(255,255,255,0.03);
+      --glass-border: rgba(255,255,255,0.08);
+
+      /* text colors */
+      --text-primary: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-muted-2: #64748b;
+      --text-accent: #fbbf24;
 
       /* accents */
-      --accent: #f3b93a;
-      --accent-strong: #fbbf24;
-      --accent-glow: rgba(243,185,58,0.3);
-      --muted: #8b93a0;
-      --muted-2: #aeb6bd;
-      --focus-color: rgba(243,185,58,0.14);
+      --accent: #fdc700;
+      --accent-strong: #e6b800;
+      --accent-light: #ffe066;
+      --accent-glow: rgba(253,199,0,0.3);
+      --accent-glow-strong: rgba(253,199,0,0.4);
+      
+      /* states */
+      --success: #10b981;
+      --success-glow: rgba(16,185,129,0.3);
+      --danger: #ef4444;
+      --danger-glow: rgba(239,68,68,0.3);
+      --warning: #f59e0b;
+      --warning-glow: rgba(245,158,11,0.3);
+
+      /* borders */
+      --border-primary: rgba(253,199,0,0.2);
+      --border-secondary: rgba(255,255,255,0.1);
+      --border-muted: rgba(255,255,255,0.05);
+      --focus-ring: rgba(253,199,0,0.4);
 
       /* shadows */
       --shadow-soft: 0 8px 26px rgba(0,0,0,0.6);
       --shadow-strong: 0 18px 50px rgba(0,0,0,0.7);
+      --shadow-glow: 0 0 30px rgba(253,199,0,0.15);
 
       --header-h: 56px;
       --radius: 12px;
+      --radius-lg: 16px;
       --ease: cubic-bezier(.2,.9,.25,1);
     }
 
-    body { 
-      margin:0; 
-      font-family:Inter,system-ui,-apple-system,sans-serif; 
-      background-color:#000000; 
-      padding-top:var(--header-h);
+    * {
+      box-sizing: border-box;
     }
-    .nav-link-active { color:#f3b93a; border-color:#f3b93a; }
+    
+    /* Mobile-first CSS reset */
+    @media (max-width: 1023px) {
+      body {
+        background: #000000 !important;
+      }
+      
+      /* Override any conflicting layout styles */
+      .container, .max-w-7xl {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      
+      /* Ensure mobile content is visible */
+      main, section, div {
+        display: block !important;
+      }
+      
+      /* Mobile text color fix */
+      * {
+        color: #ffffff !important;
+      }
+      
+      /* Force mobile layout visibility */
+      .mobile-dashboard {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+    }
+
+    body { 
+      margin: 0; 
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif; 
+      background: linear-gradient(135deg, #000000 0%, #0a0a0a 50%, #000000 100%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    
+    /* Global text improvements */
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.025em;
+      line-height: 1.3;
+    }
+    
+    h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.015em;
+      line-height: 1.4;
+    }
+    
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+    
+    p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .nav-link-active { color: var(--accent); border-color: var(--accent); }
     .dropdown-content { 
       max-height: 0; 
       overflow: hidden; 
@@ -51,34 +167,305 @@
     .dropdown-arrow { transition: transform 0.3s ease; }
     .dropdown-arrow.active { transform: rotate(180deg); }
 
-    /* Sidebar styles - make it truly sticky and scrollable */
+    /* Enhanced Sidebar Styling - Completely Fixed positioning */
     .sidebar-container {
-      position: sticky;
+      position: fixed;
       top: calc(var(--header-h) + 1rem);
-      max-height: calc(100vh - var(--header-h) - 2rem);
+      left: 1.5rem;
+      width: 280px;
+      height: calc(100vh - var(--header-h) - 2rem);
       overflow-y: auto;
       overflow-x: hidden;
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      box-shadow: 
+        var(--shadow-strong),
+        0 0 40px rgba(253,199,0,0.1),
+        inset 0 1px 2px rgba(255,255,255,0.05);
+      z-index: 100;
+      
       /* Custom scrollbar */
       scrollbar-width: thin;
-      scrollbar-color: rgba(243,185,58,0.3) rgba(0,0,0,0.2);
+      scrollbar-color: var(--accent-glow) rgba(0,0,0,0.2);
+    }
+    
+    /* Adjust main content to account for fixed sidebar and align tops */
+    @media (min-width: 1024px) {
+      .main-content-wrapper {
+        margin-left: 320px;
+        padding-top: calc(var(--header-h) + 1rem);
+      }
+    }
+    
+
+    
+    /* Simple Mobile Styles */
+    @media (max-width: 1023px) {
+      body {
+        background: #000000 !important;
+      }
+      
+      .lg\\:hidden {
+        display: block !important;
+      }
+      
+      .hidden.lg\\:block {
+        display: none !important;
+      }
+    }
+    
+    /* Mobile Sidebar */
+    @media (max-width: 1023px) {
+      .sidebar-container {
+        transform: translateX(-100%);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        left: 0;
+        width: 100%;
+        max-width: 320px;
+        background: rgba(20, 20, 25, 0.98);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+        z-index: 100;
+        top: 0;
+        height: 100vh;
+        border-right: 1px solid rgba(253, 199, 0, 0.3);
+      }
+      
+      .sidebar-container.mobile-open {
+        transform: translateX(0);
+      }
+    }
+    
+    /* Tablet adjustments */
+    @media (max-width: 768px) {
+      .dashboard-card {
+        padding: 1rem !important;
+      }
+      
+      .dashboard-card h3 {
+        font-size: 1rem !important;
+      }
+      
+      .text-2xl {
+        font-size: 1.5rem !important;
+      }
+    }
+    
+    /* Simple Mobile Adjustments */
+    @media (max-width: 640px) {
+      body {
+        padding-top: 56px;
+      }
+    }
+      
+      /* Remove excessive top spacing on mobile */
+      main {
+        padding-top: 0.5rem !important;
+        display: block !important;
+        width: 100% !important;
+        min-height: 80vh !important;
+      }
+      
+      /* Adjust main content container */
+      .max-w-7xl {
+        padding-top: 0 !important;
+        width: 100% !important;
+        display: block !important;
+      }
+      
+      /* Force visibility of main sections */
+      section {
+        display: block !important;
+        visibility: visible !important;
+      }
+      
+      /* Ensure grid is visible */
+      .grid {
+        display: grid !important;
+      }
+      
+      /* Mobile tab content improvements */
+      .mobile-tab-content {
+        min-height: 200px;
+        color: #ffffff !important;
+      }
+      
+      .mobile-tab-content * {
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+      
+      /* Mobile table improvements */
+      .mobile-tab-content table {
+        background: transparent !important;
+        color: #ffffff !important;
+      }
+      
+      .mobile-tab-content td, 
+      .mobile-tab-content th {
+        color: #ffffff !important;
+        padding: 0.75rem 0.5rem !important;
+      }
+      
+      /* Mobile navigation tab styling */
+      .nav-tab-mobile {
+        min-height: 60px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      
+      /* Force mobile layout to show */
+      .lg\\:hidden {
+        display: block !important;
+      }
+      
+      .hidden.lg\\:block {
+        display: none !important;
+      }
+      
+      /* Mobile dashboard container fixes */
+      .mobile-dashboard {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0.5rem !important;
+      }
+      
+      .mobile-dashboard > div {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      
+      /* Mobile content visibility */
+      .mobile-dashboard * {
+        color: #ffffff !important;
+      }
+      
+      .mobile-dashboard .space-y-4 > * + * {
+        margin-top: 1rem !important;
+      }
+      
+      /* Mobile card fixes */
+      .mobile-dashboard .bg-gradient-to-r,
+      .mobile-dashboard .bg-gradient-to-br {
+        background: rgba(17, 19, 21, 0.95) !important;
+        border: 1px solid rgba(253, 199, 0, 0.2) !important;
+        padding: 1rem !important;
+        border-radius: 12px !important;
+        margin-bottom: 1rem !important;
+      }
+      
+      /* Ensure mobile text is visible */
+      .mobile-dashboard h1,
+      .mobile-dashboard h2,
+      .mobile-dashboard h3,
+      .mobile-dashboard h4,
+      .mobile-dashboard p,
+      .mobile-dashboard span,
+      .mobile-dashboard div {
+        color: #ffffff !important;
+      }
+      
+      /* Mobile button fixes */
+      .mobile-dashboard button,
+      .mobile-dashboard a {
+        color: #ffffff !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+    }
+    
+    /* Tablet adjustments */
+    @media (max-width: 1023px) and (min-width: 641px) {
+      .main-content-wrapper {
+        margin-top: 0 !important;
+        padding-top: 0.75rem !important;
+      }
     }
     
     .sidebar-container::-webkit-scrollbar {
-      width: 6px;
+      width: 8px;
     }
     
     .sidebar-container::-webkit-scrollbar-track {
       background: rgba(0,0,0,0.2);
-      border-radius: 3px;
+      border-radius: 6px;
+      margin: 8px 0;
     }
     
     .sidebar-container::-webkit-scrollbar-thumb {
-      background: rgba(243,185,58,0.3);
-      border-radius: 3px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      border-radius: 6px;
+      box-shadow: 0 0 10px var(--accent-glow);
     }
     
     .sidebar-container::-webkit-scrollbar-thumb:hover {
-      background: rgba(243,185,58,0.5);
+      background: linear-gradient(135deg, var(--accent-strong), var(--accent-light));
+      box-shadow: 0 0 15px var(--accent-glow-strong);
+    }
+
+    /* Main content area styling */
+    .main-content-area {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-secondary);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      padding: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    /* Card enhancements */
+    .dashboard-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid var(--border-secondary);
+      border-radius: var(--radius-lg);
+      box-shadow: 
+        var(--shadow-soft),
+        inset 0 1px 2px rgba(255,255,255,0.03);
+      transition: all 0.3s var(--ease);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .dashboard-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, 
+        transparent 0%, 
+        var(--accent) 25%, 
+        var(--accent-strong) 50%, 
+        var(--accent) 75%, 
+        transparent 100%);
+      opacity: 0;
+      transition: opacity 0.3s var(--ease);
+    }
+
+    .dashboard-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 
+        0 12px 40px rgba(0,0,0,0.6),
+        var(--shadow-glow),
+        inset 0 1px 2px rgba(255,255,255,0.05);
+      border-color: var(--border-primary);
+    }
+
+    .dashboard-card:hover::before {
+      opacity: 1;
     }
 
     /* ===================== ARTISTIC HEADER ===================== */
@@ -157,12 +544,10 @@
       align-items:center;
       justify-content:space-between;
       gap:12px;
-      padding:8px 20px;
+      padding:8px 0;
       height:100%;
       position:relative;
       z-index:2;
-      max-width:1400px;
-      margin:0 auto;
     }
 
     /* Artistic logo with glow effect */
@@ -171,6 +556,7 @@
       align-items:center;
       gap:10px;
       padding:6px;
+      margin-left:150px;
       border-radius:12px;
       transition:transform .35s var(--ease), filter .35s var(--ease);
       position:relative;
@@ -302,7 +688,6 @@
       font-size:13px;
       position:relative;
       overflow:hidden;
-      text-decoration: none;
     }
     
     /* Button hover glow effect */
@@ -348,19 +733,100 @@
       opacity:.95;
       filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
     }
-
-    .hbtn.danger{
-      background: linear-gradient(135deg, rgba(60,20,20,0.6), rgba(40,15,15,0.8));
-      border-color: rgba(239,68,68,0.3);
-      color: #fca5a5;
+    
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #000;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
     }
+    
+    .divider{width:1px;height:14px;background:rgba(243,185,58,0.2);margin:0 6px}
 
-    .hbtn.danger:hover{
-      background: linear-gradient(135deg, rgba(80,25,25,0.8), rgba(60,20,20,0.9));
-      border-color: rgba(239,68,68,0.5);
+    /* dropdown */
+    .dropdown{position:relative}
+    .dropdown-panel{
+      position:absolute;
+      top:calc(100% + 10px);
+      right:0;
+      min-width:240px;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid rgba(243,185,58,0.2);
+      backdrop-filter: blur(16px) saturate(120%);
+      -webkit-backdrop-filter: blur(16px) saturate(120%);
+      background: linear-gradient(135deg, rgba(30,30,30,0.98), rgba(40,38,35,0.98));
+      box-shadow: 
+        0 20px 60px rgba(0,0,0,0.8),
+        0 0 40px rgba(243,185,58,0.1),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      display:none;
+      transform-origin: top right;
+      transition: opacity .2s var(--ease), transform .2s var(--ease);
+      opacity:0;
+      transform: translateY(-6px) scale(.98);
+      z-index: 1000;
     }
+    .dropdown.open .dropdown-panel{ display:block; opacity:1; transform: translateY(0) scale(1); }
+    
+    .dropdown-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    
+    .dropdown-item{
+      width:100%;
+      display:block;
+      text-align:left;
+      padding:12px 16px;
+      color:#e9eef0;
+      background:transparent;
+      border:none;
+      cursor:pointer;
+      font-size:14px;
+      transition:all .2s var(--ease);
+      position:relative;
+    }
+    .dropdown-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--accent), var(--accent-strong));
+      opacity: 0;
+      transition: opacity .2s var(--ease);
+    }
+    .dropdown-item:hover {
+      background: rgba(243,185,58,0.08);
+      transform: translateX(4px);
+      color: var(--accent-strong);
+    }
+    .dropdown-item:hover::before {
+      opacity: 1;
+    }
+    .dropdown-head{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(243,185,58,0.15);
+      color:#eef4f6;
+      background: linear-gradient(180deg, rgba(243,185,58,0.05), transparent);
+    }
+    .dropdown-head-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .dropdown-muted{color:var(--muted);font-size:13px;margin-top:4px}
 
-    /* Enhanced Input Styles */
+    /* Login Form Style - Compact & Clean with Better Contrast */
     input[type="text"],
     input[type="email"],
     input[type="password"],
@@ -369,17 +835,16 @@
     input[type="search"],
     textarea,
     select {
-      background: #1c1c1e;
-      border: 1px solid #2c2c2e;
-      color: #e5e5e7;
-      padding: 10px 14px;
-      border-radius: 14px;
+      background: #1c1c1c;
+      border: 1px solid #525252;
+      color: #f5f5f5;
+      padding: 8px 12px;
+      border-radius: 6px;
       font-size: 14px;
       font-weight: 400;
-      transition: all 0.3s var(--ease);
-      box-shadow: 
-        0 2px 8px rgba(0,0,0,0.2),
-        inset 0 1px 2px rgba(255,255,255,0.02);
+      font-family: inherit;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), inset 0 1px 2px rgba(0, 0, 0, 0.1);
       outline: none;
       width: 100%;
     }
@@ -391,8 +856,9 @@
     input[type="number"]::placeholder,
     input[type="search"]::placeholder,
     textarea::placeholder {
-      color: #8e8e93;
-      opacity: 0.8;
+      color: #a3a3a3;
+      opacity: 1;
+      font-weight: 400;
     }
 
     input[type="text"]:focus,
@@ -403,28 +869,22 @@
     input[type="search"]:focus,
     textarea:focus,
     select:focus {
-      border-color: var(--accent);
-      background: #252528;
-      box-shadow: 
-        0 4px 16px rgba(243,185,58,0.2),
-        0 0 0 3px rgba(243,185,58,0.12),
-        inset 0 1px 2px rgba(255,255,255,0.03);
-      transform: translateY(-1px);
+      outline: none;
+      border-color: #f59e0b;
+      background: #242424;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15), 0 2px 8px rgba(0, 0, 0, 0.15);
     }
 
-    input[type="text"]:hover,
-    input[type="email"]:hover,
-    input[type="password"]:hover,
-    input[type="tel"]:hover,
-    input[type="number"]:hover,
-    input[type="search"]:hover,
-    textarea:hover,
-    select:hover {
-      border-color: #3a3a3c;
-      background: #232325;
-      box-shadow: 
-        0 3px 12px rgba(0,0,0,0.3),
-        inset 0 1px 2px rgba(255,255,255,0.03);
+    input[type="text"]:hover:not(:focus),
+    input[type="email"]:hover:not(:focus),
+    input[type="password"]:hover:not(:focus),
+    input[type="tel"]:hover:not(:focus),
+    input[type="number"]:hover:not(:focus),
+    input[type="search"]:hover:not(:focus),
+    textarea:hover:not(:focus),
+    select:hover:not(:focus) {
+      border-color: #737373;
+      background: #202020;
     }
 
     /* Disabled state */
@@ -433,23 +893,25 @@
     select:disabled {
       opacity: 0.5;
       cursor: not-allowed;
-      background: rgba(28,28,30,0.5);
+      background: #1c1c1c;
+      border-color: #333333;
     }
 
-    /* Checkbox and radio styling */
+    /* Compact Checkbox and Radio Styling with Better Visibility */
     input[type="checkbox"],
     input[type="radio"] {
-      width: 18px;
-      height: 18px;
-      border: 2px solid #2c2c2e;
-      border-radius: 6px;
-      background: #1c1c1e;
+      width: 16px;
+      height: 16px;
+      border: 1px solid #525252;
+      border-radius: 4px;
+      background: #1c1c1c;
       cursor: pointer;
-      transition: all 0.2s var(--ease);
+      transition: all 0.2s ease;
       position: relative;
       appearance: none;
       -webkit-appearance: none;
       flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
     }
 
     input[type="radio"] {
@@ -458,17 +920,13 @@
 
     input[type="checkbox"]:hover,
     input[type="radio"]:hover {
-      border-color: #3a3a3c;
-      box-shadow: 0 0 8px rgba(243,185,58,0.2);
+      border-color: #f59e0b;
     }
 
     input[type="checkbox"]:checked,
     input[type="radio"]:checked {
-      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-      border-color: var(--accent);
-      box-shadow: 
-        0 2px 8px rgba(243,185,58,0.3),
-        inset 0 1px 2px rgba(255,255,255,0.2);
+      background: #f59e0b;
+      border-color: #f59e0b;
     }
 
     input[type="checkbox"]:checked::after {
@@ -477,8 +935,8 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      color: #1c1c1e;
-      font-size: 12px;
+      color: #000;
+      font-size: 10px;
       font-weight: 700;
     }
 
@@ -488,31 +946,25 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 8px;
-      height: 8px;
-      background: #1c1c1e;
+      width: 6px;
+      height: 6px;
+      background: #000;
       border-radius: 50%;
     }
 
-    /* Label styling */
+    /* Compact Label Styling */
     label {
-      color: var(--muted-2);
-      font-size: 14px;
+      color: #e5e5e5;
+      font-size: 13px;
       font-weight: 500;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       display: block;
-      transition: color 0.2s var(--ease);
+      transition: all 0.2s ease;
     }
 
-    label:has(+ input:focus),
-    label:has(+ textarea:focus),
-    label:has(+ select:focus) {
-      color: var(--accent);
-    }
-
-    /* Select dropdown arrow */
+    /* Compact Select Dropdown */
     select {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23f3b93a' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3a3a3' stroke-width='2'%3E%3Cpolyline points='6,9 12,15 18,9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 12px center;
       padding-right: 36px;
@@ -520,16 +972,192 @@
     }
 
     select option {
-      background: #1c1c1e;
-      color: #e5e5e7;
+      background: #262626;
+      color: #f5f5f5;
       padding: 8px;
+      border: none;
     }
 
-    /* Textarea specific */
+    /* Compact Textarea */
     textarea {
-      min-height: 100px;
+      min-height: 80px;
       resize: vertical;
-      line-height: 1.6;
+      line-height: 1.5;
+      font-family: inherit;
+    }
+
+      border: 1.5px solid rgba(253, 199, 0, 0.25) !important;
+      color: #ffffff !important;
+      border-radius: 12px !important;
+      padding: 14px 18px !important;
+      font-size: 15px !important;
+      font-weight: 400 !important;
+      backdrop-filter: blur(15px) !important;
+      -webkit-backdrop-filter: blur(15px) !important;
+      box-shadow: 
+        0 4px 20px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(253, 199, 0, 0.15) !important;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      width: 100% !important;
+    }
+    
+    /* Input focus states */
+    input:focus,
+    input[type="text"]:focus, 
+    input[type="email"]:focus, 
+    input[type="password"]:focus, 
+    input[type="number"]:focus, 
+    input[type="tel"]:focus, 
+    input[type="url"]:focus,
+    input[type="search"]:focus,
+    select:focus, 
+    textarea:focus {
+      outline: none !important;
+      border-color: var(--accent) !important;
+      background: rgba(253, 199, 0, 0.12) !important;
+      box-shadow: 
+        0 0 0 3px rgba(253, 199, 0, 0.1),
+        0 8px 30px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(253, 199, 0, 0.2) !important;
+    }
+    
+    /* Final visibility improvements for dark mode */
+    label, .form-label {
+      color: #e5e7eb !important;
+      font-weight: 500 !important;
+    }
+    
+    .text-gray-400 {
+      color: #d1d5db !important;
+    }
+    
+    .text-gray-500 {
+      color: #9ca3af !important;
+    }
+    
+    /* Better dropdown hover effects */
+    .dropdown-content a:hover,
+    .dropdown-content button:hover {
+      background: rgba(253, 199, 0, 0.1) !important;
+      color: var(--accent) !important;
+    }
+    
+    /* Enhanced button text visibility */
+    button {
+      font-weight: 500;
+    }
+    
+    /* Improved form text visibility */
+    input::placeholder,
+    textarea::placeholder {
+      color: #9ca3af !important;
+      opacity: 0.8;
+    }
+    
+    /* Currency consistency - all monetary values should show RWF */
+    .currency:after {
+      content: " RWF";
+      color: #9ca3af;
+      font-size: 0.875em;
+      font-weight: normal;
+    }
+    
+    /* Mobile table improvements */
+    @media (max-width: 768px) {
+      .overflow-x-auto {
+        -webkit-overflow-scrolling: touch;
+      }
+      
+      table {
+        min-width: 600px;
+      }
+      
+      th, td {
+        white-space: nowrap;
+        padding: 0.5rem 0.75rem !important;
+      }
+      
+      .dashboard-card .space-y-6 > * + * {
+        margin-top: 1.5rem !important;
+      }
+    }
+    
+    /* Compact Button Styling to Match Login */
+    .btn-primary,
+    button[type="submit"]:not(.btn-secondary):not(.btn-danger),
+    .bg-amber-400 {
+      background: #f59e0b !important;
+      color: #000 !important;
+      border: none !important;
+      padding: 10px 16px !important;
+      border-radius: 6px !important;
+      font-size: 14px !important;
+      font-weight: 500 !important;
+      transition: all 0.2s ease !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      text-decoration: none !important;
+    }
+
+    .btn-primary:hover,
+    button[type="submit"]:not(.btn-secondary):not(.btn-danger):hover,
+    .bg-amber-400:hover {
+      background: #d97706 !important;
+      transform: translateY(-1px) !important;
+    }
+
+    .btn-secondary {
+      background: #404040 !important;
+      color: #f5f5f5 !important;
+      border: 1px solid #525252 !important;
+      padding: 10px 16px !important;
+      border-radius: 6px !important;
+      font-size: 14px !important;
+      font-weight: 500 !important;
+      transition: all 0.2s ease !important;
+    }
+
+    .btn-secondary:hover {
+      background: #525252 !important;
+      border-color: #737373 !important;
+    }
+
+    .btn-danger {
+      background: #dc2626 !important;
+      color: #fff !important;
+      border: none !important;
+      padding: 10px 16px !important;
+      border-radius: 6px !important;
+      font-size: 14px !important;
+      font-weight: 500 !important;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c !important;
+    }
+
+    /* Form spacing */
+    .space-y-4 > * + * {
+      margin-top: 16px !important;
+    }
+
+    .space-y-6 > * + * {
+      margin-top: 24px !important;
+    }
+
+    /* Exclude certain input types from uniform styling */
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="hidden"] {
+      all: revert !important;
+      width: auto !important;
+      background: initial !important;
+      border: initial !important;
+      padding: initial !important;
+      box-shadow: initial !important;
     }
   </style>
 
@@ -556,6 +1184,7 @@
     try {
       $orders = \App\Models\Order::where('user_id', $user->id)
         ->orderByDesc('created_at')
+        ->with(['orderItems.product'])
         ->withCount('orderItems')
         ->paginate(15);
     } catch (\Throwable $e) {
@@ -618,64 +1247,22 @@
 </head>
 
 <body class="bg-black text-gray-100">
-  <!-- Header -->
-  <header id="site-header" class="site-header" role="banner">
-    <div class="header-inner">
-      <a class="logo-wrap" href="/" title="Toonga — Save While Spending">
-        <div class="logo-badge">
-          <img src="/image/logo.png" alt="Toonga logo" width="24" height="24">
-          <span class="logo-dot" aria-hidden="true"></span>
-        </div>
-        <div class="logo-text">
-          <div class="logo-title">Toonga</div>
-          <div class="logo-sub">Save While Spending</div>
-        </div>
-      </a>
+  @php $showSidebarToggle = true; @endphp
+  @include('partials.site-header')
 
-      <div class="spacer"></div>
+  <!-- Mobile sidebar backdrop -->
+  <div id="mobile-backdrop" class="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300" style="z-index: 90;"></div>
 
-      <nav class="header-actions">
-        <a href="/offers" class="hbtn">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span class="hidden sm:inline">Offers</span>
-        </a>
-
-        <a href="/cart" class="hbtn">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="9" cy="21" r="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="20" cy="21" r="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span class="hidden sm:inline">Cart</span>
-        </a>
-
-        <a href="/account" class="hbtn">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="12" cy="7" r="4" stroke-width="2"/>
-          </svg>
-          <span class="hidden sm:inline">{{ $user->name }}</span>
-        </a>
-        
-        <form method="POST" action="{{ route('logout') }}">
-          @csrf
-          <button type="submit" class="hbtn danger">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span>Sign out</span>
+  <!-- Fixed Sidebar -->
+  <aside class="lg:block">
+    <div class="sidebar-container p-4" id="sidebar">
+        <!-- Mobile close button -->
+        <div class="lg:hidden flex justify-end mb-4">
+          <button onclick="closeMobileSidebar()" class="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-gray-800/50 transition-colors">
+            <i class="fas fa-times text-lg"></i>
           </button>
-        </form>
-      </nav>
-    </div>
-  </header>
-
-  <div class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
-    <!-- Sidebar -->
-    <aside class="lg:col-span-1">
-      <div class="sidebar-container bg-neutral-900 rounded-xl border border-neutral-800 shadow-sm p-5">
+        </div>
+        
         <!-- Profile Header -->
         <div class="mb-4">
           <div class="flex items-center gap-3">
@@ -713,52 +1300,55 @@
         <!-- Quick Actions -->
         <div class="border-t border-neutral-800 pt-4">
           <div class="text-xs font-semibold text-gray-500 mb-2">Quick Actions</div>
-            <div class="grid grid-cols-2 gap-2">
-            <a href="/account?tab=orders" class="text-sm text-center py-2 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400">My Orders</a>
-            <a href="/account?tab=deliveries" class="text-sm text-center py-2 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400">My Deliveries</a>
-            <a href="/account?tab=miles" class="text-sm text-center py-2 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400">My Miles</a>
-            <a href="/account?tab=saved-reels" class="text-sm text-center py-2 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400">My Saved Reels</a>
+            <div class="grid grid-cols-2 gap-1.5">
+            <a href="/account?tab=orders" class="text-xs text-center py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400 font-medium">Orders</a>
+            <a href="/account?tab=deliveries" class="text-xs text-center py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400 font-medium">Deliveries</a>
+            <a href="/account?tab=miles" class="text-xs text-center py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400 font-medium">Miles</a>
+            <a href="/account?tab=saved-reels" class="text-xs text-center py-1.5 rounded bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-gray-300 hover:text-amber-400 font-medium">Saved Reels</a>
           </div>
         </div>
 
           <!-- Compact Menu (duplicate of header tabs + key account links) -->
           <div class="mt-4 border-t border-neutral-800 pt-4">
-            <button onclick="toggleDropdown('menu')" class="w-full flex items-center justify-between text-xs font-semibold text-gray-500 mb-2 hover:text-amber-400 cursor-pointer">
-              <span>Menu</span>
-              <svg id="menu-arrow" class="dropdown-arrow w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-              </svg>
+            <button onclick="toggleDropdown('menu')" class="w-full flex items-center justify-between text-sm font-semibold text-gray-300 mb-2 hover:text-amber-400 cursor-pointer">
+              <span class="flex items-center gap-2">
+                <i class="fas fa-bars text-xs"></i>
+                Menu
+              </span>
+              <i id="menu-arrow" class="dropdown-arrow fas fa-chevron-down text-xs transition-transform"></i>
             </button>
             <div id="menu-content" class="dropdown-content">
               <ul class="text-sm space-y-2 text-gray-300">
-                <li><a href="/account?tab=payments" class="flex items-center gap-2 hover:text-amber-400">Payments</a></li>
-                <li><a href="/account?tab=orders" class="flex items-center gap-2 hover:text-amber-400">Orders</a></li>
-                <li><a href="/account?tab=miles" class="flex items-center gap-2 hover:text-amber-400">Miles</a></li>
-                <li><a href="/account?tab=saved-reels" class="flex items-center gap-2 hover:text-amber-400">Saved Reels</a></li>
-                <li><a href="/account?tab=address" class="flex items-center gap-2 hover:text-amber-400">Delivery Address</a></li>
-                <li><a href="/account?tab=deliveries" class="flex items-center gap-2 hover:text-amber-400">My Deliveries</a></li>
-                <li><a href="/account?tab=reset" class="flex items-center gap-2 hover:text-amber-400">Reset Password</a></li>
+                <li><a href="/account?tab=payments" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-credit-card text-xs w-4"></i>Payments</a></li>
+                <li><a href="/account?tab=orders" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-shopping-bag text-xs w-4"></i>Orders</a></li>
+                <li><a href="/account?tab=miles" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-star text-amber-400 text-xs w-4"></i>Miles</a></li>
+                <li><a href="/account?tab=saved-reels" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-bookmark text-xs w-4"></i>Saved Reels</a></li>
+                <li><a href="/account?tab=address" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-map-marker-alt text-xs w-4"></i>Delivery Address</a></li>
+                <li><a href="/account?tab=deliveries" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-truck text-xs w-4"></i>Deliveries</a></li>
+                <li><a href="/account?tab=reset" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-key text-xs w-4"></i>Reset Password</a></li>
               </ul>
             </div>
           </div>
 
         <!-- Account Section -->
         <div class="border-t border-neutral-800 pt-4 mt-4">
-          <button onclick="toggleDropdown('account')" class="w-full flex items-center justify-between text-xs font-semibold text-gray-500 mb-2 hover:text-amber-400 cursor-pointer">
-            <span>Account</span>
-            <svg id="account-arrow" class="dropdown-arrow w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-            </svg>
+          <button onclick="toggleDropdown('account')" class="w-full flex items-center justify-between text-sm font-semibold text-gray-300 mb-2 hover:text-amber-400 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <i class="fas fa-user-circle text-xs"></i>
+              Account
+            </span>
+            <i id="account-arrow" class="dropdown-arrow fas fa-chevron-down text-xs transition-transform"></i>
           </button>
           <div id="account-content" class="dropdown-content">
             <ul class="text-sm space-y-2 text-gray-300">
-              <li><a href="/account?tab=address" class="hover:text-amber-400 flex items-center gap-2">Delivery Address</a></li>
-              <li><a href="/account" class="hover:text-amber-400 flex items-center gap-2">My Payments</a></li>
-              <li><a href="/account?tab=reset" class="hover:text-amber-400 flex items-center gap-2">Reset Password</a></li>
+              <li><a href="/account?tab=address" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-map-marker-alt text-xs w-4"></i>Delivery Address</a></li>
+              <li><a href="/account" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-credit-card text-xs w-4"></i>My Payments</a></li>
+              <li><a href="/account?tab=reset" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-key text-xs w-4"></i>Reset Password</a></li>
               <li>
                 <form method="POST" action="{{ route('logout') }}">
                   @csrf
-                  <button type="submit" class="flex items-center gap-2 text-sm text-red-400 hover:underline">
+                  <button type="submit" class="flex items-center gap-2 text-sm text-red-400 hover:underline w-full text-left p-2 rounded hover:bg-red-900/20">
+                    <i class="fas fa-sign-out-alt text-xs w-4"></i>
                     Log Out
                   </button>
                 </form>
@@ -769,71 +1359,296 @@
 
         <!-- Support Section -->
         <div class="border-t border-neutral-800 pt-4 mt-4">
-          <button onclick="toggleDropdown('support')" class="w-full flex items-center justify-between text-xs font-semibold text-gray-500 mb-2 hover:text-amber-400 cursor-pointer">
-            <span>Support</span>
-            <svg id="support-arrow" class="dropdown-arrow w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-            </svg>
+          <button onclick="toggleDropdown('support')" class="w-full flex items-center justify-between text-sm font-semibold text-gray-300 mb-2 hover:text-amber-400 cursor-pointer">
+            <span class="flex items-center gap-2">
+              <i class="fas fa-headset text-xs"></i>
+              Support
+            </span>
+            <i id="support-arrow" class="dropdown-arrow fas fa-chevron-down text-xs transition-transform"></i>
           </button>
           <div id="support-content" class="dropdown-content">
             <ul class="text-sm space-y-2 text-gray-300">
-              <li><a href="/help" class="hover:text-amber-400 flex items-center gap-2">Help & Support</a></li>
-              <li><a href="/terms" class="hover:text-amber-400 flex items-center gap-2">Terms & Privacy</a></li>
+              <li><a href="/help" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-question-circle text-xs w-4"></i>Help & Support</a></li>
+              <li><a href="/terms" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-file-contract text-xs w-4"></i>Terms & Privacy</a></li>
             </ul>
           </div>
         </div>
       </div>
     </aside>
 
-    <!-- Main Content -->
-    <main class="lg:col-span-3 space-y-6">
+    <!-- Desktop Only Layout - Mobile users are redirected to /mobile/account -->
+
+    <!-- Desktop Layout -->
+    <div class="hidden lg:block main-content-wrapper">
+      <main class="max-w-7xl mx-auto px-4 sm:px-6 pb-4 sm:pb-8 space-y-4 sm:space-y-6">
       <!-- Dashboard overview cards (moved above tabs) -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <a href="/account?tab=orders" class="block p-4 bg-neutral-900 rounded-lg border border-neutral-800 hover:shadow hover:border-amber-400/50 transition-colors">
-            <div class="text-sm text-gray-400">Orders</div>
-            <div class="mt-2 text-2xl font-semibold text-gray-100">{{ number_format($stats['total_orders'] ?? 0) }}</div>
-            <div class="text-xs text-gray-500 mt-1">View your recent orders</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-6">
+          <a href="/account?tab=orders" class="dashboard-card block p-4 sm:p-5 group">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-green-500/80 to-green-600/80 flex items-center justify-center">
+                <i class="fas fa-shopping-bag text-white text-sm"></i>
+              </div>
+              <div class="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Orders</div>
+            </div>
+            <div class="text-xl sm:text-2xl font-bold text-white mb-1">{{ number_format($stats['total_orders'] ?? 0) }}</div>
+            <div class="text-xs text-gray-400 group-hover:text-gray-300 transition-colors">View your recent orders</div>
           </a>
 
-          <a href="/account?tab=miles" class="block p-4 bg-neutral-900 rounded-lg border border-neutral-800 hover:shadow hover:border-amber-400/50 transition-colors">
-            <div class="text-sm text-gray-400">Miles</div>
-            <div class="mt-2 text-2xl font-semibold text-amber-400">{{ number_format($milesData['available_miles'] ?? 0) }}</div>
-            <div class="text-xs text-gray-500 mt-1">Available miles</div>
+          <a href="/account?tab=miles" class="dashboard-card block p-4 sm:p-5 group">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-green-500/80 to-green-600/80 flex items-center justify-center">
+                <i class="fas fa-star text-white text-sm"></i>
+              </div>
+              <div class="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Miles</div>
+            </div>
+            <div class="text-xl sm:text-2xl font-bold text-amber-400 mb-1">{{ number_format($milesData['available_miles'] ?? 0) }}</div>
+            <div class="text-xs text-gray-400 group-hover:text-gray-300 transition-colors">Available miles</div>
           </a>
 
-          <a href="/account?tab=payments" class="block p-4 bg-neutral-900 rounded-lg border border-neutral-800 hover:shadow hover:border-amber-400/50 transition-colors">
-            <div class="text-sm text-gray-400">Cashback</div>
-            <div class="mt-2 text-2xl font-semibold text-gray-100">{{ number_format($stats['cashback'] ?? 0) }} RWF</div>
-            <div class="text-xs text-gray-500 mt-1">Your available cashback</div>
+          <a href="/account?tab=payments" class="dashboard-card block p-4 sm:p-5 group">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-green-500/80 to-green-600/80 flex items-center justify-center">
+                <i class="fas fa-wallet text-white text-sm"></i>
+              </div>
+              <div class="text-sm font-medium text-gray-300 group-hover:text-white transition-colors">Cashback</div>
+            </div>
+            <div class="text-xl sm:text-2xl font-bold text-white mb-1">{{ number_format($stats['cashback'] ?? 0) }} <span class="text-base sm:text-lg text-gray-400">RWF</span></div>
+            <div class="text-xs text-gray-400 group-hover:text-gray-300 transition-colors">Your available cashback</div>
           </a>
         </div>
 
-      <!-- Page Navigation Tabs -->
-        <nav class="border-b border-neutral-800 mb-6">
-        <ul class="flex flex-wrap gap-6 text-sm font-medium">
+      <!-- Enhanced Navigation Tabs -->
+      <nav class="border-b border-gray-800 mb-8 relative">
+        <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gray-700 to-transparent"></div>
+        <ul class="flex flex-wrap gap-8 text-sm font-semibold">
           <li>
-            <a href="/account?tab=payments" class="pb-2 border-b-2 {{ $activeTab === 'payments' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-300' }}">Payments</a>
+            <a href="/account?tab=payments" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'payments' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+              </svg>
+              Payments
+            </a>
           </li>
           <li>
-            <a href="/account?tab=orders" class="pb-2 border-b-2 {{ $activeTab === 'orders' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-300' }}">Orders</a>
+            <a href="/account?tab=orders" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'orders' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+              </svg>
+              Orders
+            </a>
           </li>
           <li>
-            <a href="/account?tab=miles" class="pb-2 border-b-2 {{ $activeTab === 'miles' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-300' }}">Miles</a>
+            <a href="/account?tab=miles" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'miles' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              Miles
+            </a>
           </li>
           <li>
-            <a href="/account?tab=saved-reels" class="pb-2 border-b-2 {{ $activeTab === 'saved-reels' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-300' }}">Saved Reels</a>
+            <a href="/account?tab=saved-reels" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'saved-reels' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+              </svg>
+              Saved Reels
+            </a>
           </li>
           <li>
-            <a href="/account?tab=address" class="pb-2 border-b-2 {{ $activeTab === 'address' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-300' }}">Delivery Address</a>
+            <a href="/account?tab=address" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'address' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              Address
+            </a>
           </li>
           <li>
-            <a href="/account?tab=deliveries" class="pb-2 border-b-2 {{ $activeTab === 'deliveries' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-300' }}">My Deliveries</a>
+            <a href="/account?tab=deliveries" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'deliveries' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+              </svg>
+              Deliveries
+            </a>
           </li>
           <li>
-            <a href="/account?tab=reset" class="pb-2 border-b-2 {{ $activeTab === 'reset' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-gray-600 hover:text-gray-300' }}">Reset Password</a>
+            <a href="/account?tab=reset" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'reset' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+              </svg>
+              Password
+            </a>
           </li>
         </ul>
       </nav>
+
+      <style>
+        .nav-tab {
+          display: flex;
+          align-items: center;
+          transition: all 0.3s var(--ease);
+          position: relative;
+        }
+        
+        .nav-tab:hover {
+          transform: translateY(-2px);
+        }
+        
+        .nav-link-active {
+          color: var(--accent) !important;
+          border-color: var(--accent) !important;
+          text-shadow: 0 0 10px var(--accent-glow);
+        }
+        
+        .nav-link-active::before {
+          content: '';
+          position: absolute;
+          bottom: -2px;
+          left: 0;
+          right: 0;
+          height: 2px;
+          background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+          box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* Mobile Responsiveness Enhancements */
+        @media (max-width: 768px) {
+          .max-w-7xl {
+            padding: 0 1rem;
+          }
+          
+          .grid {
+            gap: 1.5rem;
+          }
+          
+          .sidebar-container {
+            position: static;
+            max-height: none;
+          }
+          
+          .dashboard-card {
+            padding: 1.25rem !important;
+          }
+          
+          .nav-tab {
+            font-size: 13px;
+            padding-bottom: 0.75rem;
+          }
+          
+          .nav-tab svg {
+            width: 1rem;
+            height: 1rem;
+          }
+          
+          h2 {
+            font-size: 1.25rem;
+          }
+          
+          .grid-cols-1.sm\\:grid-cols-3 {
+            grid-template-columns: 1fr;
+          }
+          
+          .md\\:grid-cols-3 {
+            grid-template-columns: 1fr !important;
+          }
+          
+          .md\\:col-span-2 {
+            grid-column: span 1 !important;
+          }
+        }
+
+        @media (max-width: 480px) {
+          body {
+            padding-top: calc(var(--header-h) - 8px);
+          }
+          
+          .max-w-7xl {
+            padding: 0 0.75rem;
+          }
+          
+          .dashboard-card {
+            padding: 1rem !important;
+            margin-bottom: 1rem;
+          }
+          
+          .nav-tab {
+            font-size: 12px;
+            gap: 0.25rem;
+          }
+          
+          .flex.flex-wrap.gap-8 {
+            gap: 1rem;
+          }
+        }
+
+        /* Loading animation keyframes */
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+
+        .animate-spin {
+          animation: spin 1s linear infinite;
+        }
+
+        /* Input focus enhancement */
+        .input-focused {
+          transform: scale(1.02);
+        }
+
+        /* Error and success message styling */
+        .alert {
+          border-radius: var(--radius);
+          padding: 1rem 1.25rem;
+          margin: 1rem 0;
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          border: 1px solid;
+          animation: slideIn 0.3s var(--ease);
+        }
+
+        .alert-success {
+          background: rgba(16, 185, 129, 0.1);
+          border-color: rgba(16, 185, 129, 0.3);
+          color: #10b981;
+        }
+
+        .alert-error {
+          background: rgba(239, 68, 68, 0.1);
+          border-color: rgba(239, 68, 68, 0.3);
+          color: #ef4444;
+        }
+
+        @keyframes slideIn {
+          from {
+            opacity: 0;
+            transform: translateY(-10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        /* Enhanced hover effects */
+        .dashboard-card:hover .text-gray-400 {
+          color: var(--text-secondary);
+        }
+
+        .dashboard-card:hover .text-gray-500 {
+          color: var(--text-muted);
+        }
+
+        /* Performance optimizations */
+        .dashboard-card {
+          contain: layout style;
+          will-change: transform, box-shadow;
+        }
+        
+        .nav-tab {
+          contain: layout;
+          will-change: transform, color;
+        }
+      </style>
 
   <!-- Payment Section (existing content preserved) -->
   @if($activeTab === 'payments')
@@ -852,22 +1667,43 @@
           }
         @endphp
 
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
-          <h3 class="font-semibold mb-3 text-gray-100">Recent payments</h3>
+        <div class="dashboard-card p-6">
+          <h3 class="font-semibold mb-4 text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+            </svg>
+            Recent payments
+          </h3>
           @if($recentPayments->isEmpty())
-            <div class="text-sm text-gray-400">No recent payments or paid orders found.</div>
+            <div class="text-center py-8 text-gray-400">
+              <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+              </svg>
+              <div class="text-sm">No recent payments or paid orders found.</div>
+            </div>
           @else
-            <ul class="divide-y divide-neutral-800">
+            <ul class="divide-y divide-gray-800/50">
               @foreach($recentPayments as $rp)
-                <li class="py-3 flex items-center justify-between">
-                  <div>
-                    <div class="font-medium text-gray-100">Order #{{ $rp->id }} • {{ $rp->status ?? '—' }}</div>
-                    <div class="text-xs text-gray-500">{{ $rp->created_at?->format('M d, Y H:i') }} • {{ number_format($rp->total_amount ?? ($rp->amount ?? 0)) }} RWF</div>
+                <li class="py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between hover:bg-gray-800/30 px-4 -mx-4 rounded-lg transition-colors">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-gray-600 to-gray-700 flex items-center justify-center">
+                      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="font-semibold text-white">Order #{{ $rp->id }} 
+                        <span class="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-900/20 text-green-400 border border-green-800/50">
+                          {{ $rp->status ?? 'Pending' }}
+                        </span>
+                      </div>
+                      <div class="text-sm text-gray-400">{{ $rp->created_at?->format('M d, Y H:i') }} • <span class="text-amber-400 font-medium">{{ number_format($rp->total_amount ?? ($rp->amount ?? 0)) }} RWF</span></div>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-2">
-                    <a href="/orders/{{ $rp->id }}" class="text-sm text-amber-400 hover:text-amber-300">View</a>
+                  <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap justify-end">
+                    
                     @if(empty($rp->is_paid) && empty($rp->payment_status))
-                      <a href="/checkout?order={{ $rp->id }}" class="text-sm px-3 py-1 bg-amber-400 text-black rounded hover:bg-amber-300">Pay</a>
+                      <a href="/checkout?order={{ $rp->id }}" class="text-sm px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-500 text-black rounded-lg hover:from-amber-300 hover:to-amber-400 font-semibold transition-all transform hover:scale-105">Pay Now</a>
                     @endif
                   </div>
                 </li>
@@ -901,46 +1737,62 @@
         @endphp
 
         @if ($methods->isNotEmpty())
-          <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
-            <h3 class="font-semibold mb-4 text-gray-100">Saved Payment Methods</h3>
-            <ul class="space-y-3">
+          <div class="dashboard-card p-6">
+            <h3 class="font-semibold mb-6 text-white flex items-center gap-2">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+              Saved Payment Methods
+            </h3>
+            <ul class="space-y-4">
               @foreach ($methods as $m)
-                <li class="flex items-center justify-between gap-4">
-                  <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-neutral-800 border border-neutral-700 flex items-center justify-center text-sm font-medium text-amber-400">
+                <li class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 rounded-xl bg-gray-800/30 border border-gray-700/50 hover:bg-gray-800/50 hover:border-gray-600/50 transition-all">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br {{ $m->type === 'card' ? 'from-blue-500 to-blue-600' : 'from-green-500 to-green-600' }} flex items-center justify-center text-sm font-bold text-white shadow-lg">
                       @if($m->type === 'card')
-                        {{ strtoupper($m->brand ?? 'CC') }}
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                        </svg>
                       @else
-                        MM
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
                       @endif
                     </div>
-                    <div class="text-sm">
-                      <div class="font-medium text-gray-100">{{ $m->account_name ?? ($m->name ?? ($m->masked ?? ($m->provider ?? 'Payment method'))) }}</div>
-                      <div class="text-xs text-gray-500">
+                    <div class="min-w-0 flex-1">
+                      <div class="font-semibold text-white flex items-center gap-2 flex-wrap break-words">
+                        {{ $m->account_name ?? ($m->name ?? ($m->masked ?? ($m->provider ?? 'Payment method'))) }}
+                        @if($m->is_default)
+                          <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-emerald-900/30 text-emerald-400 border border-emerald-700/50">
+                            <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                              <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                            </svg>
+                            Default
+                          </span>
+                        @endif
+                      </div>
+                      <div class="text-sm text-gray-400 break-words">
                         @if($m->type === 'card')
-                          **** **** **** {{ $m->last4 ?? '----' }}
+                          <span class="text-blue-400">{{ strtoupper($m->brand ?? 'Card') }}</span> •••• •••• •••• {{ $m->last4 ?? '----' }}
                         @else
-                          {{ $m->provider ?? 'Mobile Money' }} ••••{{ $m->last4 ?? '----' }}
+                          <span class="text-green-400">{{ $m->provider ?? 'Mobile Money' }}</span> ••••{{ $m->last4 ?? '----' }}
                         @endif
                       </div>
                     </div>
-                    @if($m->is_default)
-                      <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-900/20 text-emerald-400 border border-emerald-800/50">Default</span>
-                    @endif
                   </div>
 
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-3 flex-wrap sm:flex-nowrap justify-end">
                     @unless($m->is_default)
                       <form method="POST" action="{{ route('account.payment.default', ['id' => $m->id]) }}">
                         @csrf
-                        <button type="submit" class="text-sm px-3 py-1 bg-neutral-800 border border-neutral-700 text-gray-300 rounded hover:bg-neutral-700">Set default</button>
+                        <button type="submit" class="text-xs px-3 py-1.5 bg-gray-700/50 border border-gray-600/50 text-gray-300 rounded-lg hover:bg-gray-600/50 hover:text-white transition-all font-medium">Set default</button>
                       </form>
                     @endunless
 
-                    <form method="POST" action="{{ route('account.payment.delete', ['id' => $m->id]) }}" onsubmit="return confirm('Remove this payment method?');">
+                      <form method="POST" action="{{ route('account.payment.delete', ['id' => $m->id]) }}" data-confirm="Remove this payment method?">
                       @csrf
                       @method('DELETE')
-                      <button type="submit" class="text-sm px-3 py-1 bg-neutral-800 border border-red-800/50 text-red-400 rounded hover:bg-red-900/20">Remove</button>
+                      <button type="submit" class="text-xs px-3 py-1.5 bg-red-900/30 border border-red-700/50 text-red-400 rounded-lg hover:bg-red-900/50 hover:text-red-300 transition-all font-medium">Remove</button>
                     </form>
                   </div>
                 </li>
@@ -950,66 +1802,92 @@
         @endif
 
         <!-- Add Mobile Money -->
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
-          <h3 class="font-semibold mb-4 text-gray-100">Add Mobile Money</h3>
-          <form method="POST" action="{{ route('account.payment.save') }}" class="space-y-4">
+        <div class="dashboard-card p-6">
+          <h3 class="font-semibold mb-6 text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+            </svg>
+            Add Mobile Money
+          </h3>
+          <form method="POST" action="{{ route('account.payment.save') }}" class="space-y-6">
             @csrf
             <input type="hidden" name="type" value="mobile_money">
             <div>
-              <label class="block text-sm font-medium text-gray-300">Account Name</label>
-              <input name="account_name" value="{{ old('account_name') }}" class="w-full border border-neutral-700 bg-neutral-800 text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-amber-400 focus:border-amber-400" placeholder="e.g. My MTN Account">
+              <label>Account Name</label>
+              <input type="text" name="account_name" value="{{ old('account_name') }}" placeholder="e.g. My MTN Account">
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
               <div>
-                <label class="block text-sm font-medium text-gray-300">Provider</label>
-                <select name="provider" class="w-full border border-neutral-700 bg-neutral-800 text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                <label>Provider</label>
+                <select name="provider">
                   <option value="">Select provider</option>
                   <option value="mtn">MTN MoMo</option>
                   <option value="airtel">Airtel Money</option>
                 </select>
               </div>
               <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-300">Mobile Money Number</label>
-                <input name="account_number" placeholder="07XXXXXXXX" class="w-full border border-neutral-700 bg-neutral-800 text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                <label>Mobile Money Number</label>
+                <input type="tel" name="account_number" placeholder="07XXXXXXXX" maxlength="10">
               </div>
             </div>
             <div class="flex items-center gap-3">
-              <input type="checkbox" name="is_default" value="1" id="momo_default" class="h-4 w-4 text-amber-400 bg-neutral-800 border-neutral-700 rounded focus:ring-amber-400">
-              <label for="momo_default" class="text-sm text-gray-300">Set as default</label>
+              <input type="checkbox" name="is_default" value="1" id="momo_default">
+              <label for="momo_default" class="text-sm font-medium">Set as default payment method</label>
             </div>
-            <div><button type="submit" class="px-4 py-2 bg-amber-400 text-black rounded hover:bg-amber-300 font-medium">Add Mobile Money</button></div>
+            <div>
+              <button type="submit" class="px-4 py-2.5 bg-gray-700 border border-gray-600 text-white rounded-lg hover:bg-gray-600 hover:border-gray-500 font-semibold transition-all transform hover:scale-105 shadow-lg text-sm">
+                <i class="fas fa-plus mr-2 text-sm"></i>
+                Add Mobile Money
+              </button>
+            </div>
           </form>
         </div>
 
         <!-- Add Card -->
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6 mt-6">
-          <h3 class="font-semibold mb-4 text-gray-100">Add Card</h3>
-          <form method="POST" action="{{ route('account.payment.save') }}" class="space-y-4">
+        <div class="dashboard-card p-6 mt-8">
+          <h3 class="font-semibold mb-6 text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+            </svg>
+            Add Credit/Debit Card
+          </h3>
+          <form method="POST" action="{{ route('account.payment.save') }}" class="space-y-6">
             @csrf
             <input type="hidden" name="type" value="card">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
               <div>
-                <label class="block text-sm font-medium text-gray-300">Card Brand</label>
-                <select name="provider" class="w-full border border-neutral-700 bg-neutral-800 text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                <label>Card Brand</label>
+                <select name="provider">
                   <option value="">Select brand</option>
                   <option value="visa">Visa</option>
                   <option value="mastercard">Mastercard</option>
                 </select>
               </div>
               <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-300">Last 4 Digits or token</label>
-                <input name="account_number" placeholder="1234" class="w-full border border-neutral-700 bg-neutral-800 text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+                <label>Last 4 Digits or Token</label>
+                <input type="text" name="account_number" placeholder="1234" maxlength="4">
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-4">
-              <input name="expiry_month" placeholder="MM" class="w-full border border-neutral-700 bg-neutral-800 text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-amber-400 focus:border-amber-400">
-              <input name="expiry_year" placeholder="YYYY" class="w-full border border-neutral-700 bg-neutral-800 text-gray-100 rounded px-3 py-2 focus:outline-none focus:ring-amber-400 focus:border-amber-400">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+              <div>
+                <label>Expiry Month</label>
+                <input type="text" name="expiry_month" placeholder="MM" maxlength="2">
+              </div>
+              <div>
+                <label>Expiry Year</label>
+                <input type="text" name="expiry_year" placeholder="YYYY" maxlength="4">
+              </div>
             </div>
             <div class="flex items-center gap-3">
-              <input type="checkbox" name="is_default" value="1" id="card_default" class="h-4 w-4 text-amber-400 bg-neutral-800 border-neutral-700 rounded focus:ring-amber-400">
-              <label for="card_default" class="text-sm text-gray-300">Set as default</label>
+              <input type="checkbox" name="is_default" value="1" id="card_default">
+              <label for="card_default" class="text-sm font-medium">Set as default payment method</label>
             </div>
-            <div><button type="submit" class="px-4 py-2 bg-amber-400 text-black rounded hover:bg-amber-300 font-medium">Add Card</button></div>
+            <div>
+              <button type="submit" class="px-4 py-2.5 bg-gray-700 border border-gray-600 text-white rounded-lg hover:bg-gray-600 hover:border-gray-500 font-semibold transition-all transform hover:scale-105 shadow-lg text-sm">
+                <i class="fas fa-plus mr-2 text-sm"></i>
+                Add Credit Card
+              </button>
+            </div>
           </form>
         </div>
       </section>
@@ -1017,10 +1895,21 @@
 
       @if($activeTab === 'orders')
       <section id="orders" class="space-y-6">
-        <h2 class="text-lg font-semibold text-gray-100">Order History</h2>
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+          </svg>
+          Order History
+        </h2>
+        <div class="dashboard-card p-6">
           @if(empty($orders) || $orders->isEmpty())
-            <div class="text-center py-12 text-gray-400">You have no orders yet.</div>
+            <div class="text-center py-16">
+              <svg class="w-16 h-16 mx-auto mb-4 text-gray-500 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+              </svg>
+              <h3 class="text-lg font-semibold text-gray-400 mb-2">No orders yet</h3>
+              <p class="text-gray-500">When you place your first order, it will appear here.</p>
+            </div>
           @else
             @include('user.orders._table')
           @endif
@@ -1030,8 +1919,13 @@
 
       @if($activeTab === 'miles')
       <section id="miles" class="space-y-6">
-        <h2 class="text-lg font-semibold text-gray-100">Miles</h2>
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          Miles Program
+        </h2>
+        <div class="dashboard-card p-6">
           @include('user.miles._table')
         </div>
       </section>
@@ -1039,8 +1933,13 @@
 
       @if($activeTab === 'saved-reels')
       <section id="saved-reels" class="space-y-6">
-        <h2 class="text-lg font-semibold text-gray-100">Saved Reels</h2>
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+          </svg>
+          Saved Reels
+        </h2>
+        <div class="dashboard-card p-6">
           @include('user.saved_reels._grid')
         </div>
       </section>
@@ -1048,8 +1947,13 @@
 
       @if($activeTab === 'deliveries')
       <section id="deliveries" class="space-y-6">
-        <h2 class="text-lg font-semibold text-gray-100">My Deliveries</h2>
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+          </svg>
+          My Deliveries
+        </h2>
+        <div class="dashboard-card p-6">
           @include('user.deliveries._list')
         </div>
       </section>
@@ -1057,8 +1961,14 @@
 
       @if($activeTab === 'address')
       <section id="address" class="space-y-6">
-        <h2 class="text-lg font-semibold text-gray-100">Delivery Address</h2>
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Delivery Address
+        </h2>
+        <div class="dashboard-card p-6">
           @include('user.address._panel')
         </div>
       </section>
@@ -1066,41 +1976,248 @@
 
       @if($activeTab === 'reset')
       <section id="reset" class="space-y-6">
-        <h2 class="text-lg font-semibold text-gray-100">Reset Password</h2>
-        <div class="bg-neutral-900 rounded-lg border border-neutral-800 p-6">
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <svg class="w-6 h-6 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+          </svg>
+          Reset Password
+        </h2>
+        <div class="dashboard-card p-6">
           @include('user.password._panel')
         </div>
       </section>
       @endif
-    </main>
-  </div>
+      </main>
+    </div> <!-- End Desktop Layout -->
 
   <script>
+    // Enhanced dropdown functionality
     function toggleDropdown(id) {
       const content = document.getElementById(id + '-content');
       const arrow = document.getElementById(id + '-arrow');
       
       content.classList.toggle('active');
       arrow.classList.toggle('active');
+      
+      // Add smooth animation
+      if (content.classList.contains('active')) {
+        content.style.maxHeight = content.scrollHeight + 'px';
+      } else {
+        content.style.maxHeight = '0px';
+      }
     }
 
-    // Header scroll effect
+    // Enhanced header scroll effect with performance optimization
     (function() {
       const SCROLL_THRESHOLD = 10;
       const elHeader = document.getElementById('site-header');
       let scrolled = false;
+      let ticking = false;
 
-      function onScroll() {
+      function updateHeader() {
         const next = window.scrollY > SCROLL_THRESHOLD;
         if (next !== scrolled) {
           scrolled = next;
           elHeader.classList.toggle('scrolled', scrolled);
         }
+        ticking = false;
+      }
+
+      function onScroll() {
+        if (!ticking) {
+          requestAnimationFrame(updateHeader);
+          ticking = true;
+        }
       }
       
       window.addEventListener('scroll', onScroll, { passive: true });
-      onScroll();
+      updateHeader();
     })();
+
+    // Smooth reveal animations for dashboard elements
+    (function() {
+      const observerOptions = {
+        root: null,
+        rootMargin: '0px 0px -50px 0px',
+        threshold: 0.1
+      };
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0)';
+            observer.unobserve(entry.target);
+          }
+        });
+      }, observerOptions);
+
+      // Observe dashboard cards
+      document.querySelectorAll('.dashboard-card').forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        card.style.transition = `all 0.6s var(--ease) ${index * 0.1}s`;
+        observer.observe(card);
+      });
+
+      // Observe nav tabs
+      document.querySelectorAll('.nav-tab').forEach((tab, index) => {
+        tab.style.transition = `all 0.3s var(--ease) ${index * 0.05}s`;
+      });
+    })();
+
+    // Desktop user dropdown handling
+    const elUserDropdown = document.getElementById('user-dropdown');
+    const elUserToggle = document.getElementById('user-toggle');
+
+    function openDropdown(el, open){
+      if(!el) return;
+      el.classList.toggle('open', open);
+      const btn = el.querySelector('button[aria-haspopup]');
+      const panel = el.querySelector('.dropdown-panel');
+      if(btn) btn.setAttribute('aria-expanded', String(open));
+      if(panel) panel.setAttribute('aria-hidden', String(!open));
+    }
+
+    document.addEventListener('click', (e)=>{
+      const target = e.target;
+      if(!(target instanceof Element)) return;
+      const wrap = target.closest('[data-dropdown]');
+      [elUserDropdown].forEach(drop=>{
+        if(drop && drop !== wrap){ drop.classList.remove('open'); }
+      });
+    });
+
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Escape'){
+        [elUserDropdown].forEach(drop=>drop?.classList.remove('open'));
+      }
+    });
+
+    elUserToggle?.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const willOpen = !elUserDropdown?.classList.contains('open');
+      openDropdown(elUserDropdown, willOpen);
+    });
+
+    // Enhanced form interactions
+    document.addEventListener('DOMContentLoaded', function() {
+      // Add focus ring animation to all inputs
+      const inputs = document.querySelectorAll('input, textarea, select');
+      inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+          this.parentElement.classList.add('input-focused');
+        });
+        
+        input.addEventListener('blur', function() {
+          this.parentElement.classList.remove('input-focused');
+        });
+      });
+
+      // Enhanced mobile sidebar toggle - Make it global
+      window.toggleMobileSidebar = function() {
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('mobile-backdrop');
+        const isOpen = sidebar.classList.contains('mobile-open');
+        
+        if (isOpen) {
+          closeMobileSidebar();
+        } else {
+          openMobileSidebar();
+        }
+      }
+      
+      window.openMobileSidebar = function() {
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('mobile-backdrop');
+        
+        if (sidebar && backdrop) {
+          sidebar.classList.add('mobile-open');
+          backdrop.style.opacity = '1';
+          backdrop.style.pointerEvents = 'auto';
+          document.body.style.overflow = 'hidden'; // Prevent background scroll
+        }
+      }
+      
+      window.closeMobileSidebar = function() {
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('mobile-backdrop');
+        
+        if (sidebar && backdrop) {
+          sidebar.classList.remove('mobile-open');
+          backdrop.style.opacity = '0';
+          backdrop.style.pointerEvents = 'none';
+          document.body.style.overflow = 'auto'; // Restore scroll
+        }
+      }
+
+      // Close mobile sidebar when clicking backdrop
+      document.getElementById('mobile-backdrop').addEventListener('click', closeMobileSidebar);
+      
+      // Close mobile sidebar when clicking outside
+      document.addEventListener('click', function(e) {
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = e.target.closest('button[onclick="toggleMobileSidebar()"]');
+        
+        if (!sidebar.contains(e.target) && !toggleBtn && window.innerWidth < 1024) {
+          closeMobileSidebar();
+        }
+      });
+      
+      // Handle window resize
+      window.addEventListener('resize', function() {
+        if (window.innerWidth >= 1024) {
+          closeMobileSidebar();
+        }
+      });
+
+      // Add loading states to buttons
+      const buttons = document.querySelectorAll('button[type="submit"]');
+      buttons.forEach(button => {
+        button.addEventListener('click', function() {
+          if (this.form && this.form.checkValidity()) {
+            this.innerHTML = '<svg class="animate-spin w-5 h-5 mr-2 inline-block" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...';
+            this.disabled = true;
+          }
+        });
+      });
+    });
+
+    // Mobile user dropdown handling
+    const elMobileUserDropdown = document.getElementById('mobile-user-dropdown');
+    const elMobileUserToggle = document.getElementById('mobile-user-toggle');
+
+    function openDropdown(el, open) {
+      if (!el) return;
+      el.classList.toggle('open', open);
+      const btn = el.querySelector('button[aria-haspopup]');
+      const panel = el.querySelector('.dropdown-panel');
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+      if (panel) panel.setAttribute('aria-hidden', String(!open));
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const wrap = target.closest('[data-dropdown]');
+      [elMobileUserDropdown].forEach(drop => {
+        if (drop && drop !== wrap) {
+          drop.classList.remove('open');
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        [elMobileUserDropdown].forEach(drop => drop?.classList.remove('open'));
+      }
+    });
+
+    elMobileUserToggle?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !elMobileUserDropdown?.classList.contains('open');
+      openDropdown(elMobileUserDropdown, willOpen);
+    });
   </script>
 </body>
 </html>

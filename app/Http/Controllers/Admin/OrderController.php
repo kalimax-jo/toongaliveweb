@@ -1,7 +1,19 @@
-<?php\n\nnamespace App\Http\Controllers\Admin;\n\nuse App\Http\Controllers\Controller;\nuse Illuminate\Http\Request;\nuse App\Models\Order;\nuse Illuminate\Support\Facades\DB;\n\nclass OrderController extends Controller\n{\n    public function index(Request $request)
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\Order;
+use Illuminate\Support\Facades\DB;
+use App\Services\NotificationService;
+
+class OrderController extends Controller
+{
+    public function index(Request $request)
     {
         try {
-            $query = Order::with(['user','vendor','orderItems.product']);
+            $query = Order::with(['user', 'vendor', 'orderItems.product']);
 
             if ($request->status && $request->status !== 'all') {
                 $query->where('status', $request->status);
@@ -58,7 +70,11 @@
             return response()->json(['error' => 'Failed to fetch orders'], 500);
         }
     }
-\n    public function show($id)\n    {\n        try {\n            $order = Order::with(['user','vendor','orderItems.product'])->findOrFail($id);
+
+    public function show($id)
+    {
+        try {
+            $order = Order::with(['user', 'vendor', 'orderItems.product'])->findOrFail($id);
 
             $items = $order->orderItems ?? collect();
             $defaultCurrency = config('services.momo.currency', 'RWF');
@@ -94,7 +110,85 @@
         } catch (\Exception $e) {
             \Log::error('Error fetching order: ' . $e->getMessage());
             return response()->json(['error' => 'Order not found'], 404);
-        }\n    }\n\n    public function update(Request $request, $id)\n    {\n        try {\n            $order = Order::findOrFail($id);\n            \n            $validated = $request->validate([\n                'status' => 'sometimes|string|in:pending,processing,shipped,delivered,completed,cancelled',\n                'payment_status' => 'sometimes|string|in:pending,paid,failed,refunded',\n                'tracking_number' => 'sometimes|nullable|string',\n                'notes' => 'sometimes|nullable|string',\n            ]);\n\n            $order->update($validated);\n\n            return response()->json($order);\n        } catch (\Exception $e) {\n            \Log::error('Error updating order: ' . $e->getMessage());\n            return response()->json(['error' => 'Failed to update order'], 500);\n        }\n    }\n\n    public function destroy($id)\n    {\n        try {\n            $order = Order::findOrFail($id);\n            \n            // Only allow deletion of cancelled orders\n            if ($order->status !== 'cancelled') {\n                return response()->json(['error' => 'Only cancelled orders can be deleted'], 400);\n            }\n\n            $order->delete();\n\n            return response()->json(['message' => 'Order deleted successfully']);\n        } catch (\Exception $e) {\n            \Log::error('Error deleting order: ' . $e->getMessage());
+        }
+    }
+
+    public function update(Request $request, $id)
+    {
+        try {
+            $order = Order::findOrFail($id);
+
+            $validated = $request->validate([
+                'status' => 'sometimes|string|in:pending,processing,shipped,delivered,completed,cancelled',
+                'payment_status' => 'sometimes|string|in:pending,paid,failed,refunded',
+                'tracking_number' => 'sometimes|nullable|string',
+                'notes' => 'sometimes|nullable|string',
+            ]);
+
+            $oldStatus = $order->status;
+            $oldPayment = $order->payment_status;
+
+            $order->update($validated);
+
+            // Send notifications on status/payment change
+            if ($order->user_id) {
+                $notify = new NotificationService();
+                if (array_key_exists('status', $validated) && $oldStatus !== $order->status) {
+                    $notify->sendToUser(
+                        $order->user_id,
+                        "Order {$order->order_number} is now {$order->status}",
+                        "Status changed from {$oldStatus} to {$order->status}",
+                        [
+                            'type' => 'order',
+                            'category' => 'nightlife',
+                            'data' => [
+                                'order_id' => $order->id,
+                                'order_number' => $order->order_number,
+                                'status' => $order->status,
+                            ],
+                        ]
+                    );
+                }
+                if (array_key_exists('payment_status', $validated) && $oldPayment !== $order->payment_status) {
+                    $notify->sendToUser(
+                        $order->user_id,
+                        "Payment {$order->payment_status}",
+                        "Order {$order->order_number} payment is {$order->payment_status}",
+                        [
+                            'type' => 'payment',
+                            'category' => 'nightlife',
+                            'data' => [
+                                'order_id' => $order->id,
+                                'order_number' => $order->order_number,
+                                'payment_status' => $order->payment_status,
+                            ],
+                        ]
+                    );
+                }
+            }
+
+            return response()->json($order);
+        } catch (\Exception $e) {
+            \Log::error('Error updating order: ' . $e->getMessage());
+            return response()->json(['error' => 'Failed to update order'], 500);
+        }
+    }
+
+    public function destroy($id)
+    {
+        try {
+            $order = Order::findOrFail($id);
+
+            // Only allow deletion of cancelled orders
+            if ($order->status !== 'cancelled') {
+                return response()->json(['error' => 'Only cancelled orders can be deleted'], 400);
+            }
+
+            $order->delete();
+
+            return response()->json(['message' => 'Order deleted successfully']);
+        } catch (\Exception $e) {
+            \Log::error('Error deleting order: ' . $e->getMessage());
             return response()->json(['error' => 'Failed to delete order'], 500);
         }
     }
@@ -112,5 +206,3 @@
         return (string) $address;
     }
 }
-
-

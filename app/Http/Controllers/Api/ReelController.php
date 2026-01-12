@@ -14,16 +14,83 @@ use Illuminate\Support\Facades\DB;
 
 class ReelController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $reels = Reel::with(['vendor', 'vendorProfile', 'product.vendor'])->orderByDesc('created_at')->paginate(12);
+        $userId = optional($request->user('sanctum') ?? $request->user() ?? auth()->user())->id;
+
+        $reels = Reel::with([
+            'vendor',
+            'vendorProfile',
+            'product.vendor',
+            'product.currency',
+            'offer.product',
+            'offer.vendor',
+            'offer.ticket',
+        ])
+        ->withCount(['vendorFollowers as followers_count'])
+        ->when($userId, fn($q) => $q->withExists([
+            'saves as is_saved_by_user' => fn($query) => $query->where('user_id', $userId),
+        ]))
+        ->orderByDesc('created_at')
+        ->paginate(12);
         return response()->json($reels);
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        $reel = Reel::with(['vendor', 'vendorProfile', 'product.vendor', 'comments.user', 'likes', 'saves'])->findOrFail($id);
+        $userId = optional($request->user('sanctum') ?? $request->user() ?? auth()->user())->id;
+
+        $reel = Reel::with([
+            'vendor',
+            'vendorProfile',
+            'product.vendor',
+            'product.currency',
+            'offer.product',
+            'offer.vendor',
+            'offer.ticket',
+            'comments.user',
+            'likes',
+            'saves'
+        ])
+        ->withCount(['vendorFollowers as followers_count'])
+        ->when($userId, fn($q) => $q->withExists([
+            'saves as is_saved_by_user' => fn($query) => $query->where('user_id', $userId),
+        ]))
+        ->findOrFail($id);
         return response()->json($reel);
+    }
+
+    public function saved(Request $request)
+    {
+        $user = $request->user('sanctum') ?? $request->user() ?? auth()->user();
+        if (!$user) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+
+        $reels = Reel::with([
+            'vendor',
+            'vendorProfile',
+            'product.vendor',
+            'product.currency',
+            'offer.product',
+            'offer.vendor',
+            'offer.ticket',
+        ])
+        ->withCount(['vendorFollowers as followers_count'])
+        ->withExists(['saves as is_saved_by_user' => fn($q) => $q->where('user_id', $user->id)])
+        ->whereHas('saves', fn($q) => $q->where('user_id', $user->id))
+        ->where(function ($q) {
+            $q->whereNull('status')
+              ->orWhereIn(DB::raw('LOWER(TRIM(status))'), ['approved', 'published', 'active']);
+        })
+        ->where(function ($q) {
+            $q->whereNull('is_active')
+              ->orWhereIn('is_active', [true, 1, '1']);
+        })
+        ->orderByDesc('reels.created_at')
+        ->paginate(12);
+
+        return response()->json($reels);
     }
 
     public function like(Request $request, $id)

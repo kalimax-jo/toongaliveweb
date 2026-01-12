@@ -7,7 +7,7 @@
             Full name
             <input
               v-model.trim="form.name"
-              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
               required
             />
           </label>
@@ -25,7 +25,7 @@
           Phone number
           <input
             v-model.trim="form.phone"
-            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
             placeholder="+2507..."
           />
         </label>
@@ -35,7 +35,7 @@
             <input
               v-model="form.password"
               type="password"
-              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
               placeholder="Leave blank to keep current password"
             />
           </label>
@@ -44,14 +44,14 @@
             <input
               v-model="form.password_confirmation"
               type="password"
-              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
             />
           </label>
         </div>
         <div class="flex items-center gap-3">
           <button
             type="submit"
-            class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
+            class="inline-flex items-center gap-2 rounded-xl bg-admin-green px-4 py-2 text-sm font-semibold text-white hover:bg-admin-forest disabled:opacity-50"
             :disabled="saving"
           >
             <span v-if="saving" class="mr-1 h-4 w-4 rounded-full border-2 border-white/50 border-t-transparent inline-block animate-spin"></span>

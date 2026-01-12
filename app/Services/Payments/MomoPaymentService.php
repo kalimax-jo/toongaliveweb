@@ -9,9 +9,11 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Payment;
 use App\Models\PaymentTransaction;
+use App\Models\PaymentAuditLog;
 use App\Models\Setting;
 use App\Services\MilesService;
 use App\Services\Momo\CollectionClient;
+use App\Services\InvoiceService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -40,7 +42,7 @@ class MomoPaymentService
                 'vendor_id' => $order->vendor_id,
                 'order_id' => $order->id,
                 'amount' => $order->total_amount,
-                'currency' => config('services.momo.currency', 'EUR'),
+                'currency' => config('services.momo.currency', 'RWF'),
                 'status' => Payment::STATUS_PENDING,
                 'payment_method' => Payment::METHOD_MOBILE_MONEY,
                 'description' => "Order {$order->order_number} via MTN MoMo",
@@ -53,7 +55,7 @@ class MomoPaymentService
             $transaction = $payment->transactions()->create([
                 'transaction_type' => PaymentTransaction::TYPE_CREDIT,
                 'amount' => $order->total_amount,
-                'currency' => config('services.momo.currency', 'EUR'),
+                'currency' => config('services.momo.currency', 'RWF'),
                 'status' => PaymentTransaction::STATUS_PENDING,
                 'description' => 'Request To Pay initiated',
                 'transaction_data' => [
@@ -68,7 +70,7 @@ class MomoPaymentService
 
             $payload = [
                 'amount' => number_format($order->total_amount, 2, '.', ''),
-                'currency' => config('services.momo.currency', 'EUR'),
+                'currency' => config('services.momo.currency', 'RWF'),
                 'externalId' => 'ORDER-' . $order->id,
                 'payer' => [
                     'partyIdType' => 'MSISDN',
@@ -168,20 +170,6 @@ class MomoPaymentService
             }
 
             $commissionRate = $this->resolveCommissionRate($order);
-            if ($commissionRate <= 0) {
-                $productRate = (float) ($order->orderItems
-                    ->map(fn ($item) => $item->product?->commission_rate)
-                    ->filter(fn ($rate) => $rate !== null && (float) $rate > 0)
-                    ->first() ?? 0);
-
-                if ($productRate > 0) {
-                    $commissionRate = (float) $productRate;
-                } elseif ($order->vendor && (float) $order->vendor->commission_rate > 0) {
-                    $commissionRate = (float) $order->vendor->commission_rate;
-                } else {
-                    $commissionRate = (float) Setting::get('default_commission_rate', 10);
-                }
-            }
             $grossCommission = round(($commissionRate / 100) * (float) $payment->amount, 2);
             $vendorShare = round((float) $payment->amount - $grossCommission, 2);
             if ($vendorShare < 0) {
@@ -249,6 +237,7 @@ class MomoPaymentService
                 $milesEarned = 0;
             }
 
+            $statusBefore = $payment->status;
             $payment->markAsCompleted();
             $transaction = $payment->transactions()
                 ->where('external_transaction_id', $payment->external_reference)
@@ -268,6 +257,13 @@ class MomoPaymentService
                     ),
                 ]);
             }
+
+            $this->recordPaymentAudit($payment->fresh(), 'payment_completed', $statusBefore, $payment->status, [
+                'vendor_share' => $vendorShare,
+                'commission_amount' => $grossCommission,
+                'cashback_total' => $cashbackTotal,
+                'miles_earned' => $milesEarned,
+            ]);
 
             $rewardType = 'none';
             if ($milesEarned > 0) {
@@ -434,6 +430,18 @@ class MomoPaymentService
                     ]);
                 }
             }
+
+            $orderId = $order->id;
+            DB::afterCommit(function () use ($orderId) {
+                try {
+                    app(InvoiceService::class)->ensureGeneratedForOrderId($orderId);
+                } catch (\Throwable $e) {
+                    Log::error('invoice.after_payment_failed', [
+                        'order_id' => $orderId,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+            });
         });
     }
 
@@ -536,6 +544,7 @@ class MomoPaymentService
 
     protected function failOrderPayment(Payment $payment, string $reason): void
     {
+        $statusBefore = $payment->status;
         $payment->markAsFailed($reason);
         $payment->transactions()
             ->where('external_transaction_id', $payment->external_reference)
@@ -544,6 +553,9 @@ class MomoPaymentService
                 'failure_reason' => $reason,
                 'processed_at' => now(),
             ]);
+        $this->recordPaymentAudit($payment->fresh(), 'payment_failed', $statusBefore, $payment->status, [
+            'reason' => $reason,
+        ]);
     }
 
     protected function shouldSimulateSuccess(): bool
@@ -599,6 +611,17 @@ class MomoPaymentService
             return (float) $order->commission_rate;
         }
 
+        // Prefer product-level commission if any item has it set
+        $productRate = (float) ($order->orderItems
+            ->map(fn ($item) => $item->product?->commission_rate)
+            ->filter(fn ($rate) => $rate !== null && (float) $rate > 0)
+            ->first() ?? 0);
+
+        if ($productRate > 0) {
+            return $productRate;
+        }
+
+        // Fallback to vendor rate if present
         if ($order->vendor && $order->vendor->commission_rate !== null) {
             return (float) $order->vendor->commission_rate;
         }
@@ -629,5 +652,26 @@ class MomoPaymentService
         }
 
         return (int) floor($amount / $rate);
+    }
+
+    protected function recordPaymentAudit(Payment $payment, string $action, ?string $statusBefore, ?string $statusAfter, array $metadata = []): void
+    {
+        try {
+            PaymentAuditLog::create([
+                'payment_id' => $payment->id,
+                'order_id' => $payment->order_id,
+                'action' => $action,
+                'status_before' => $statusBefore,
+                'status_after' => $statusAfter,
+                'amount' => $payment->amount,
+                'metadata' => $metadata,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('payment.audit_failed', [
+                'payment_id' => $payment->id,
+                'action' => $action,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

@@ -11,7 +11,7 @@ class SalesReelProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ReelProduct::with(['reel', 'vendor', 'product'])->orderByDesc('created_at');
+        $query = ReelProduct::with(['reel', 'reel.vendorProfile', 'vendor', 'product', 'ticket'])->orderByDesc('created_at');
 
         if ($request->filled('reel_id')) {
             $query->where('reel_id', $request->input('reel_id'));
@@ -27,14 +27,14 @@ class SalesReelProductController extends Controller
 
     public function show(ReelProduct $reelProduct)
     {
-        $reelProduct->load(['reel', 'vendor', 'product']);
+        $reelProduct->load(['reel', 'reel.vendorProfile', 'vendor', 'product', 'ticket']);
         return response()->json(['data' => $reelProduct]);
     }
 
     public function byReel($reelId)
     {
         $reel = Reel::findOrFail($reelId);
-        $product = $reel->offer()->with(['vendor', 'product'])->first();
+        $product = $reel->offer()->with(['reel', 'reel.vendorProfile', 'vendor', 'product', 'ticket'])->first();
 
         return response()->json(['data' => $product]);
     }
@@ -43,7 +43,7 @@ class SalesReelProductController extends Controller
     {
         $payload = $this->validateData($request);
         $product = ReelProduct::create($payload);
-        $product->load(['reel', 'vendor', 'product']);
+        $product->load(['reel', 'reel.vendorProfile', 'vendor', 'product']);
 
         return response()->json(['data' => $product], 201);
     }
@@ -53,7 +53,7 @@ class SalesReelProductController extends Controller
         $payload = $this->validateData($request, $reelProduct->id);
         $reelProduct->fill($payload);
         $reelProduct->save();
-        $reelProduct->load(['reel', 'vendor', 'product']);
+        $reelProduct->load(['reel', 'reel.vendorProfile', 'vendor', 'product']);
 
         return response()->json(['data' => $reelProduct]);
     }
@@ -70,6 +70,7 @@ class SalesReelProductController extends Controller
             'reel_id' => 'required|exists:reels,id',
             'vendor_id' => 'nullable|exists:users,id',
             'product_id' => 'nullable|exists:products,id',
+            'ticket_id' => 'nullable|exists:tickets,id',
             'product_type' => 'required|string|max:50',
             'title' => 'required|string|max:255',
             'subtitle' => 'nullable|string|max:255',
@@ -87,6 +88,19 @@ class SalesReelProductController extends Controller
         $payload['cta_label'] = $payload['cta_label'] ?? 'Buy Now';
         $payload['status'] = 'draft';
         $payload['is_active'] = false;
+
+        $type = $payload['product_type'] ?? 'product';
+        if ($type === 'product') {
+            $payload['ticket_id'] = null;
+        } elseif ($type === 'ticket') {
+            $payload['product_id'] = null;
+        }
+
+        if ($type === 'ticket' && empty($payload['ticket_id'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'ticket_id' => ['Ticket is required for ticket-type offers.'],
+            ]);
+        }
 
         if (isset($payload['metadata']) && is_array($payload['metadata'])) {
             $payload['metadata'] = array_filter($payload['metadata'], fn ($value) => $value !== null && $value !== '');

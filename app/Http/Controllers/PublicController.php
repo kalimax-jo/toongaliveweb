@@ -3,8 +3,15 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use App\Models\Category;
+use App\Models\CategoryAttribute;
 use App\Models\CategoryFeaturedProduct;
+use App\Models\Product;
+use App\Models\Subcategory;
+use App\Models\Vendor;
 
 class PublicController extends Controller
 {
@@ -15,7 +22,27 @@ class PublicController extends Controller
             ->orderBy('sort_order')
             ->get();
 
+        // Auto-detect mobile devices and serve appropriate version
+        $userAgent = request()->header('User-Agent');
+        $isMobile = preg_match('/(android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini)/i', $userAgent);
+        
+        // Serve mobile version for actual mobile devices (not just small screens)
+        if ($isMobile && !request()->has('force_desktop')) {
+            return view('welcome-mobile', compact('categories'));
+        }
+
+        // Serve responsive desktop version (works on all screen sizes)
         return view('welcome-new', compact('categories'));
+    }
+
+    public function welcomeMobile()
+    {
+        // Get active categories
+        $categories = Category::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
+        return view('welcome-mobile', compact('categories'));
     }
 
     // API endpoint for top level categories (used by SPA clients)
@@ -35,8 +62,16 @@ class PublicController extends Controller
     
     public function categoryLanding($slug)
     {
+        $cacheMinutes = 5;
+        $slugNormalized = Str::of($slug)->replace(['-','_'], '')->value();
+        if ($slugNormalized === 'nightlife') {
+            return redirect('/reels');
+        }
+
         // Find the category by slug
-        $category = Category::where('slug', $slug)->first();
+        $category = Cache::remember("category_{$slug}", now()->addMinutes($cacheMinutes), function () use ($slug) {
+            return Category::where('slug', $slug)->first();
+        });
         
         if (!$category) {
             abort(404, 'Category not found');
@@ -47,26 +82,31 @@ class PublicController extends Controller
         }
 
         // Load featured products configured by admin for this category
-        $featured = CategoryFeaturedProduct::with(['product'])
-            ->where('category_id', $category->id)
-            ->where('is_active', true)
-            ->where(function ($q) {
-                $now = now();
-                $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
-            })
-            ->where(function ($q) {
-                $now = now();
-                $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
-            })
-            ->orderBy('order_index')
-            ->get();
+        $featured = Cache::remember("category_{$category->id}_featured", now()->addMinutes($cacheMinutes), function () use ($category) {
+            return CategoryFeaturedProduct::with(['product'])
+                ->where('category_id', $category->id)
+                ->where('is_active', true)
+                ->where(function ($q) {
+                    $now = now();
+                    $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now);
+                })
+                ->where(function ($q) {
+                    $now = now();
+                    $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now);
+                })
+                ->orderBy('order_index')
+                ->get();
+        });
 
         // Prefer a category-specific Blade view if it exists
         $slug = strtolower($category->slug);
-        $specificViewCandidates = [
+        $slugNormalized = Str::of($slug)->replace(['-','_'], '')->value();
+        $specificViewCandidates = array_values(array_unique([
             "categories.$slug.landing",
             "categories.$slug.index",
-        ];
+            "categories.$slugNormalized.landing",
+            "categories.$slugNormalized.index",
+        ]));
 
         foreach ($specificViewCandidates as $viewName) {
             if (view()->exists($viewName)) {
@@ -97,19 +137,48 @@ class PublicController extends Controller
             abort(403, 'This category is currently not available');
         }
 
+        $cacheMinutes = 5;
+
         // For AJAX requests, we'll return JSON with HTML partial
         $isAjax = $request->ajax() || $request->input('ajax') === '1';
         
         // Include products directly under this category OR under its subcategories,
         // and require approved + active storefront where those columns exist.
-        $subIds = \App\Models\Subcategory::where('category_id', $category->id)->pluck('id');
-        $query = \App\Models\Product::with(['vendor', 'images', 'attributeValues.attribute'])
+        $subcategories = Cache::remember("category_{$category->id}_subcategories", now()->addMinutes($cacheMinutes), function () use ($category) {
+            return Subcategory::where('category_id', $category->id)->get();
+        });
+        $subIds = $subcategories->pluck('id');
+        $query = Product::with([
+                'vendor:id,business_name',
+                'currency:id,code',
+                'images',
+                'attributeValues.attribute',
+                'attributeValues.option',
+                'category:id,name,slug',
+                'subcategory:id,name,slug',
+            ])
             ->where(function($q) use ($category, $subIds) {
                 $q->where('category_id', $category->id);
                 if ($subIds && $subIds->count() > 0) {
                     $q->orWhereIn('subcategory_id', $subIds->all());
                 }
             });
+
+        // Reviews aggregates (avoid hard-crashing if migrations haven't been run yet)
+        if (\Illuminate\Support\Facades\Schema::hasTable('product_reviews')) {
+            $query
+                ->withAvg(['reviews as reviews_avg_rating' => function ($reviewQuery) {
+                    $reviewQuery->where('status', 'approved');
+                }], 'rating')
+                ->withCount(['reviews as approved_reviews_count' => function ($reviewQuery) {
+                    $reviewQuery->where('status', 'approved');
+                }]);
+        } else {
+            $query->addSelect([
+                'reviews_avg_rating' => \Illuminate\Support\Facades\DB::raw('NULL'),
+                'approved_reviews_count' => \Illuminate\Support\Facades\DB::raw('0'),
+            ]);
+        }
 
         // Enforce approval status = approved
         if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'status')) {
@@ -231,36 +300,39 @@ class PublicController extends Controller
         });
 
         // Sidebar data
-        $subcategories = \App\Models\Subcategory::where('category_id', $category->id)->get();
-        $vendors = \App\Models\Vendor::whereHas('products', function ($q) use ($category, $subIds) {
-                $q->where(function($qq) use ($category, $subIds) {
-                    $qq->where('category_id', $category->id);
-                    if ($subIds && $subIds->count() > 0) {
-                        $qq->orWhereIn('subcategory_id', $subIds->all());
+        $vendors = Cache::remember("category_{$category->id}_vendors", now()->addMinutes($cacheMinutes), function () use ($category, $subIds) {
+            return Vendor::whereHas('products', function ($q) use ($category, $subIds) {
+                    $q->where(function($qq) use ($category, $subIds) {
+                        $qq->where('category_id', $category->id);
+                        if ($subIds && $subIds->count() > 0) {
+                            $qq->orWhereIn('subcategory_id', $subIds->all());
+                        }
+                    });
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'status')) {
+                        $q->where('status', 'approved');
+                    } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'approval_status')) {
+                        $q->where('approval_status', 'approved');
                     }
-                });
-                if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'status')) {
-                    $q->where('status', 'approved');
-                } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'approval_status')) {
-                    $q->where('approval_status', 'approved');
-                }
-                if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'product_status')) {
-                    $q->where('product_status', 'active');
-                } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'is_active')) {
-                    $q->where('is_active', true);
-                }
-            })
-            ->orderBy('business_name')
-            ->get(['id', 'business_name']);
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'product_status')) {
+                        $q->where('product_status', 'active');
+                    } elseif (\Illuminate\Support\Facades\Schema::hasColumn('products', 'is_active')) {
+                        $q->where('is_active', true);
+                    }
+                })
+                ->orderBy('business_name')
+                ->get(['id', 'business_name']);
+        });
 
-        $categoryAttributes = \App\Models\CategoryAttribute::query()
-            ->where('category_id', $category->id)
-            ->where('is_active', true)
-            ->where('is_filterable', true)
-            ->orderByRaw('CASE WHEN subcategory_id IS NULL THEN 0 ELSE 1 END')
-            ->orderBy('subcategory_id')
-            ->orderBy('name')
-            ->get();
+        $categoryAttributes = Cache::remember("category_{$category->id}_attributes", now()->addMinutes($cacheMinutes), function () use ($category) {
+            return CategoryAttribute::query()
+                ->where('category_id', $category->id)
+                ->where('is_active', true)
+                ->where('is_filterable', true)
+                ->orderByRaw('CASE WHEN subcategory_id IS NULL THEN 0 ELSE 1 END')
+                ->orderBy('subcategory_id')
+                ->orderBy('name')
+                ->get();
+        });
 
         $attributeGroups = $categoryAttributes->map(function ($attribute) {
             $options = collect($attribute->options ?? [])->map(function ($option) {
@@ -322,15 +394,193 @@ class PublicController extends Controller
             ],
         ];
 
+        if ($this->wantsCategoryProductsJson($request)) {
+            return $this->categoryProductsJsonResponse(
+                $category,
+                $products,
+                $subcategories,
+                $vendors,
+                $attributeGroups
+            );
+        }
+
         // Prefer a category-specific "products" view if it exists
         $slugLower = strtolower($category->slug);
         $specificProductsView = "categories.$slugLower.products";
+        $mobileSpecificView = "categories.$slugLower.products-mobile";
+        $genericMobileView = 'categories.products-mobile';
+
+        if ($this->shouldUseMobileCategoryView($request)) {
+            if (view()->exists($mobileSpecificView)) {
+                return view($mobileSpecificView, $viewData);
+            }
+
+            if (view()->exists($genericMobileView)) {
+                return view($genericMobileView, $viewData);
+            }
+        }
+
         if (view()->exists($specificProductsView)) {
             return view($specificProductsView, $viewData);
         }
 
         // Fallback to generic products view
         return view('categories.products', $viewData);
+    }
+
+    protected function wantsCategoryProductsJson(Request $request): bool
+    {
+        return $request->ajax()
+            || $request->input('ajax') === '1'
+            || $request->wantsJson()
+            || $request->expectsJson();
+    }
+
+    protected function categoryProductsJsonResponse(
+        Category $category,
+        $products,
+        Collection $subcategories,
+        Collection $vendors,
+        Collection $attributeGroups
+    ) {
+        $data = $products->getCollection()
+            ->map(function (Product $product) {
+                return $this->mapCategoryProductForJson($product);
+            })
+            ->values();
+
+        $attributeFilters = $attributeGroups->map(function (Collection $group) {
+            return $group->values()->all();
+        })->toArray();
+
+        $filters = [
+            'subcategories' => $subcategories->map(function ($subcategory) {
+                return [
+                    'id' => $subcategory->id,
+                    'name' => $subcategory->name,
+                    'slug' => $subcategory->slug,
+                ];
+            })->values()->all(),
+            'brands' => $vendors->map(function ($vendor) {
+                return [
+                    'id' => $vendor->id,
+                    'business_name' => $vendor->business_name,
+                ];
+            })->values()->all(),
+            'attributes' => $attributeFilters,
+        ];
+
+        return response()->json([
+            'data' => $data,
+            'links' => [
+                'first' => $products->url(1),
+                'prev' => $products->previousPageUrl(),
+                'next' => $products->nextPageUrl(),
+                'last' => $products->url($products->lastPage()),
+            ],
+            'meta' => [
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'per_page' => $products->perPage(),
+                'total' => $products->total(),
+                'category' => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                ],
+            ],
+            'filters' => $filters,
+        ]);
+    }
+
+    protected function mapCategoryProductForJson(Product $product): array
+    {
+        $attributeValues = $product->attributeValues->map(function ($value) {
+            $entry = [
+                'attribute_id' => $value->attribute_id,
+                'attribute_slug' => $value->attribute->slug ?? null,
+                'attribute_name' => $value->attribute->name ?? null,
+                'option_id' => $value->attribute_option_id,
+                'option_label' => $value->option?->label,
+                'option_value' => $value->option?->value,
+            ];
+
+            if ($value->value !== null) {
+                $entry['value'] = $value->value;
+            } elseif ($value->value_json !== null) {
+                $entry['value'] = $value->value_json;
+            }
+
+            return $entry;
+        })->values()->all();
+
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'slug' => $product->slug,
+            'description' => $product->description,
+            'price' => $product->price !== null ? (float) $product->price : null,
+            'sale_price' => $product->sale_price !== null ? (float) $product->sale_price : null,
+            'currency_code' => $product->currency?->code ?? 'RWF',
+            'featured_image_url' => $product->featured_image_url,
+            'image' => $product->featured_image_url,
+            'vendor_name' => $product->vendor?->business_name,
+            'vendor_id' => $product->vendor_id,
+            'category_id' => $product->category_id,
+            'category_name' => $product->category_name,
+            'subcategory_id' => $product->subcategory_id,
+            'status' => $product->status,
+            'product_status' => $product->product_status,
+            'approval_status' => $product->approval_status,
+            'is_active' => $product->is_active ?? null,
+            'stock_quantity' => $product->stock_quantity ?? $product->quantity,
+            'can_have_miles' => (bool) $product->can_have_miles,
+            'miles_reward' => $product->miles_reward !== null ? (float) $product->miles_reward : null,
+            'can_have_cashback' => (bool) $product->can_have_cashback,
+            'cashback_percentage' => $product->cashback_percentage !== null ? (float) $product->cashback_percentage : null,
+            'attribute_values' => $attributeValues,
+        ];
+    }
+
+    /**
+     * JSON-first variant for mobile/API clients.
+     */
+    public function categoryProductsJson(Request $request, $slug)
+    {
+        $jsonRequest = (clone $request)->merge(['ajax' => '1']);
+        return $this->categoryProducts($jsonRequest, $slug);
+    }
+
+    protected function shouldUseMobileCategoryView(Request $request): bool
+    {
+        if ($request->query('force_desktop') === '1') {
+            return false;
+        }
+
+        if ($request->query('force_mobile') === '1') {
+            return true;
+        }
+
+        $secChMobile = $request->header('sec-ch-ua-mobile');
+        if ($secChMobile && stripos($secChMobile, '?1') !== false) {
+            return true;
+        }
+
+        $clientHints = $request->header('sec-ch-ua-platform');
+        if ($clientHints && Str::contains(strtolower($clientHints), ['android', 'ios'])) {
+            return true;
+        }
+
+        if (Str::contains(strtolower((string) $request->header('x-device', '')), 'mobile')) {
+            return true;
+        }
+
+        $userAgent = $request->userAgent();
+        if (!$userAgent) {
+            return false;
+        }
+
+        return (bool) preg_match('/Android|BlackBerry|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile|webOS|Windows Phone/i', $userAgent);
     }
 
     public function subcategory($slug)
@@ -369,6 +619,42 @@ class PublicController extends Controller
             abort(403, 'Reels feature is currently unavailable. The Night Life category is not active.');
         }
 
+        // Detect if the user is on mobile device
+        $isMobile = $this->isMobileDevice();
+        
+        // Get all categories for the drawer menu
+        $categories = \App\Models\Category::where('is_active', true)
+            ->orderBy('sort_order', 'asc')
+            ->get();
+
+        // Return mobile-specific template for mobile devices
+        if ($isMobile) {
+            return view('reels-mobile', compact('categories'));
+        }
+
+        // Return desktop template for larger screens
         return view('reels');
+    }
+
+    /**
+     * Detect if the user is on a mobile device
+     */
+    private function isMobileDevice()
+    {
+        $userAgent = request()->header('User-Agent', '');
+        
+        // Check for common mobile device patterns
+        $mobileKeywords = [
+            'Mobile', 'Android', 'iPhone', 'iPad', 'iPod', 
+            'BlackBerry', 'IEMobile', 'Opera Mini', 'webOS'
+        ];
+        
+        foreach ($mobileKeywords as $keyword) {
+            if (stripos($userAgent, $keyword) !== false) {
+                return true;
+            }
+        }
+        
+        return false;
     }
 }

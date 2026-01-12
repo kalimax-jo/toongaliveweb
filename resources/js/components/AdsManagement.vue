@@ -9,10 +9,10 @@
     <!-- Header Actions -->
     <template #headerActions>
       <button @click="openCreateModal" class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 mr-2 transition-colors duration-200">
-        <i class="fas fa-plus mr-2"></i>Add Ad
+        <i class="fa-solid fa-plus mr-2"></i>Add Ad
       </button>
       <button @click="refreshData" class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200">
-        <i class="fas fa-sync-alt mr-2"></i>Refresh
+        <i class="fa-solid fa-arrows-rotate mr-2"></i>Refresh
       </button>
     </template>
 
@@ -50,7 +50,7 @@
       </div>
 
       <!-- Ads Table -->
-      <div class="bg-white rounded-lg shadow mb-8 overflow-x-auto">
+      <div class="bg-white rounded-lg shadow mb-4 overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
           <thead class="bg-gray-50">
             <tr>
@@ -202,10 +202,8 @@ export default {
           const data = await res.json()
           ads.value = data.data || data.ads || data || []
           recalcStatistics()
-          recentActivity.value = [
-            { id: 1, title: 'Ad scheduled for Vendor X', icon: 'fas fa-calendar-alt', time: '5 minutes ago' },
-            { id: 2, title: 'Ad spend threshold reached', icon: 'fas fa-exclamation-circle', time: '1 hour ago' }
-          ]
+          // No dummy activity items; keep empty unless backend provides.
+          recentActivity.value = []
         } else {
           const body = await res.json().catch(() => null)
           errorMessage.value = body?.message || 'Failed to load ads.'
@@ -238,7 +236,7 @@ export default {
       } catch (e) { alert('Error: ' + (e.message || e)); console.error(e) } finally { isSaving.value = false }
     }
 
-    const deleteAd = async (ad) => { if (!confirm('Delete this ad?')) return; const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content'); const res = await fetch(`/api/admin/ads/${ad.id}`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': token } }); if (res.ok) await fetchAds() }
+    const deleteAd = async (ad) => { const ok = await window.AppConfirm?.('Delete this ad?'); if (!ok) return; const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content'); const res = await fetch(`/api/admin/ads/${ad.id}`, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': token } }); if (res.ok) await fetchAds() }
 
     const recalcStatistics = () => {
       const list = ads.value || []

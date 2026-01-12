@@ -13,6 +13,7 @@ use App\Mail\PasswordResetMail;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use App\Models\ProductReview;
 
 class User extends Authenticatable
 {
@@ -26,11 +27,14 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'first_name',
+        'last_name',
         'email',
         'password',
         'role',
         'is_active',
         'last_login_at',
+        'date_of_birth',
         'google_id',
         'avatar',
         'phone',
@@ -60,6 +64,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'last_login_at' => 'datetime',
+            'date_of_birth' => 'date',
             'is_active' => 'boolean',
         ];
     }
@@ -110,6 +115,11 @@ class User extends Authenticatable
     public function milesTransactions()
     {
         return $this->hasMany(MilesTransaction::class);
+    }
+
+    public function productReviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
     }
 
     public function vendorFollows(): HasMany

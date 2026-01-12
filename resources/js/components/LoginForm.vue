@@ -112,31 +112,6 @@
           </div>
         </form>
 
-        <!-- Demo Credentials -->
-        <div class="mt-6">
-          <div class="relative">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-gray-300" />
-            </div>
-            <div class="relative flex justify-center text-sm">
-              <span class="px-2 bg-white text-gray-500">Demo Credentials</span>
-            </div>
-          </div>
-
-          <div class="mt-4 p-4 bg-gray-50 rounded-md">
-            <p class="text-sm text-gray-600 mb-2">For testing purposes:</p>
-            <div class="text-xs text-gray-500 space-y-1">
-              <p><strong>Email:</strong> test@example.com</p>
-              <p><strong>Password:</strong> password</p>
-            </div>
-            <button
-              @click="fillDemoCredentials"
-              class="mt-2 text-xs text-blue-600 hover:text-blue-500 font-medium"
-            >
-              Fill demo credentials
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -224,18 +199,12 @@ export default {
       }
     }
 
-    const fillDemoCredentials = () => {
-      form.email = 'test@example.com'
-      form.password = 'password'
-    }
-
     return {
       form,
       isLoading,
       showPassword,
       errors,
-      handleLogin,
-      fillDemoCredentials
+      handleLogin
     }
   }
 }

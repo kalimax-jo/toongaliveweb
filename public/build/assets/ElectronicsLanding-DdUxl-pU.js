@@ -1,0 +1,1 @@
+import{c as n,o,a as s}from"./vue.esm-bundler-e2X-Lepv.js";import{_ as t}from"./_plugin-vue_export-helper-DlAUqK2U.js";const c={name:"ElectronicsLanding"},a={class:"electronics-landing"};function r(i,e,d,l,_,p){return o(),n("div",a,[...e[0]||(e[0]=[s("h1",null,"Electronics",-1)])])}const u=t(c,[["render",r],["__scopeId","data-v-0f805a53"]]);export{u as default};

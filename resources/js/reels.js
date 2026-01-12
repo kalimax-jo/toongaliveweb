@@ -7,6 +7,143 @@
         const defaultMobileNavType = 'home';
         let scroller = null;
         const isAuthenticated = root?.dataset.auth === 'true';
+
+        function getLoginUrlWithReturn() {
+            return `/login?redirect=${encodeURIComponent(window.location.href)}`;
+        }
+
+        function redirectToLoginWithReturn() {
+            window.location.href = getLoginUrlWithReturn();
+        }
+
+        function notify(type, message) {
+            const toast = window.Toast;
+            if (toast && typeof toast[type] === 'function') {
+                toast[type](message);
+                return;
+            }
+            showToast(message);
+        }
+        const confirmAction = (() => {
+            let overlay = null;
+            let messageEl = null;
+            let resolveConfirm = null;
+            const close = (result) => {
+                if (!overlay) return;
+                overlay.setAttribute('aria-hidden', 'true');
+                overlay.style.opacity = '0';
+                setTimeout(() => {
+                    if (overlay) overlay.style.display = 'none';
+                }, 120);
+                if (resolveConfirm) {
+                    resolveConfirm(result);
+                    resolveConfirm = null;
+                }
+            };
+            const build = () => {
+                overlay = document.createElement('div');
+                overlay.setAttribute('role', 'dialog');
+                overlay.setAttribute('aria-modal', 'true');
+                overlay.setAttribute('aria-hidden', 'true');
+                overlay.style.cssText = [
+                    'position:fixed',
+                    'inset:0',
+                    'display:none',
+                    'align-items:center',
+                    'justify-content:center',
+                    'background:rgba(0,0,0,0.6)',
+                    'z-index:9999',
+                    'transition:opacity 0.12s ease'
+                ].join(';');
+
+                const card = document.createElement('div');
+                card.style.cssText = [
+                    'background:#111',
+                    'color:#f5f5f5',
+                    'border:1px solid #2b2b2b',
+                    'border-radius:12px',
+                    'padding:20px',
+                    'width:min(92vw, 360px)',
+                    'box-shadow:0 20px 45px rgba(0,0,0,0.45)'
+                ].join(';');
+
+                const title = document.createElement('div');
+                title.textContent = 'Confirm action';
+                title.style.cssText = 'font-weight:700;font-size:16px;margin-bottom:8px;';
+
+                messageEl = document.createElement('div');
+                messageEl.style.cssText = 'font-size:14px;line-height:1.4;color:#d6d6d6;margin-bottom:16px;';
+
+                const actions = document.createElement('div');
+                actions.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;';
+
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.textContent = 'Cancel';
+                cancelBtn.style.cssText = [
+                    'background:#1f1f1f',
+                    'border:1px solid #2b2b2b',
+                    'color:#f5f5f5',
+                    'border-radius:999px',
+                    'padding:8px 14px',
+                    'cursor:pointer'
+                ].join(';');
+                cancelBtn.addEventListener('click', () => close(false));
+
+                const confirmBtn = document.createElement('button');
+                confirmBtn.type = 'button';
+                confirmBtn.textContent = 'Confirm';
+                confirmBtn.style.cssText = [
+                    'background:#fdc700',
+                    'border:1px solid #fdc700',
+                    'color:#111',
+                    'border-radius:999px',
+                    'padding:8px 14px',
+                    'cursor:pointer',
+                    'font-weight:600'
+                ].join(';');
+                confirmBtn.addEventListener('click', () => close(true));
+
+                actions.appendChild(cancelBtn);
+                actions.appendChild(confirmBtn);
+                card.appendChild(title);
+                card.appendChild(messageEl);
+                card.appendChild(actions);
+                overlay.appendChild(card);
+
+                overlay.addEventListener('click', (event) => {
+                    if (event.target === overlay) {
+                        close(false);
+                    }
+                });
+
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && overlay && overlay.style.display === 'flex') {
+                        close(false);
+                    }
+                });
+
+                document.body.appendChild(overlay);
+            };
+
+            const confirmFn = (message) => {
+                if (!overlay) build();
+                messageEl.textContent = message || 'Are you sure?';
+                overlay.style.display = 'flex';
+                overlay.style.opacity = '1';
+                overlay.setAttribute('aria-hidden', 'false');
+                return new Promise((resolve) => {
+                    resolveConfirm = resolve;
+                });
+            };
+
+            return confirmFn;
+        })();
+
+        if (!window.ReelsConfirm) {
+            window.ReelsConfirm = confirmAction;
+        }
+        const requestConfirm = (message) => window.ReelsConfirm(message);
         let currentUser = null;
         try {
             currentUser = root?.dataset.user ? JSON.parse(root.dataset.user) : null;
@@ -14,6 +151,25 @@
             currentUser = null;
         }
         const mobileQuery = window.matchMedia('(max-width: 768px)');
+
+        const getInitialReelIdFromUrl = () => {
+            try {
+                const url = new URL(window.location.href);
+                const queryId = url.searchParams.get('reel') || url.searchParams.get('reel_id') || url.searchParams.get('id');
+                let candidate = queryId;
+
+                if (!candidate && url.hash) {
+                    const raw = url.hash.replace(/^#/, '').trim();
+                    if (raw.startsWith('reel-')) candidate = raw.slice(5);
+                    else candidate = raw;
+                }
+
+                const parsed = candidate ? parseInt(String(candidate), 10) : NaN;
+                return Number.isFinite(parsed) ? parsed : null;
+            } catch (e) {
+                return null;
+            }
+        };
 
         const updateScrollerHeight = () => {
             if (scroller) {
@@ -40,27 +196,26 @@
         window.addEventListener('resize', setViewportUnit);
         window.addEventListener('orientationchange', setViewportUnit);
         
-        // Bottom Navigation Handler
+        // Bottom Navigation Handler (legacy) - safely no-op if elements not present
         function initBottomNav() {
             bottomNavItems = Array.from(document.querySelectorAll('.bottom-nav-item'));
-            
+            if (!bottomNavItems.length) return; // nothing to initialize
             bottomNavItems.forEach(item => {
                 item.addEventListener('click', (e) => {
                     e.preventDefault();
-                    handleNavigation(item.dataset.nav, item);
+                    handleNavigation(item.dataset.nav, item).catch(() => {});
                 });
             });
-
             setActiveNavByType(defaultMobileNavType);
         }
 
         function setActiveNavByType(navType) {
-            if (!bottomNavItems.length) return;
+            if (!bottomNavItems || !bottomNavItems.length) return;
             bottomNavItems.forEach(nav => nav.classList.toggle('active', nav.dataset.nav === navType));
         }
 
         
-        function handleNavigation(navType, sourceItem = null) {
+        async function handleNavigation(navType, sourceItem = null) {
             if (navType !== 'comments') {
                 const openComments = getOpenCommentsSection();
                 if (openComments) {
@@ -100,8 +255,10 @@
                         window.location.href = '/account';
                     } else {
                         // Redirect to login if not authenticated
-                        if (confirm('You need to login to access your profile. Go to login page?')) {
-                            window.location.href = '/login';
+                        const confirmed = await requestConfirm('You need to login to access your profile. Go to login page?');
+                        if (confirmed) {
+                            notify('info', 'Please login to continue.');
+                            redirectToLoginWithReturn();
                         }
                     }
                     break;
@@ -281,8 +438,8 @@
             }
         }
         
-        // Initialize bottom nav on mobile
-        if (window.innerWidth <= 768) {
+        // Initialize bottom nav on mobile only if present
+        if (window.innerWidth <= 768 && document.querySelector('.bottom-nav-item')) {
             initBottomNav();
         }
         const loader = document.getElementById('loader');
@@ -365,8 +522,10 @@
             if (!reel || !reel.vendor_id) return;
 
             if (!isAuthenticated) {
-                if (confirm('You need to login to follow stores. Go to login page?')) {
-                    window.location.href = '/login';
+                const confirmed = await requestConfirm('You need to login to follow stores. Go to login page?');
+                if (confirmed) {
+                    notify('info', 'Please login to follow stores.');
+                    redirectToLoginWithReturn();
                 }
                 return;
             }
@@ -397,10 +556,10 @@
 
                 if (!res.ok) {
                     if (res.status === 401) {
-                        alert('Please login to manage follows.');
-                        window.location.href = '/login';
+                        notify('info', 'Please login to manage follows.');
+                        redirectToLoginWithReturn();
                     } else {
-                        alert('Unable to update follow status. Please try again.');
+                        notify('error', 'Unable to update follow status. Please try again.');
                     }
                     syncFollowButtons(reelId, !!reel.is_following_vendor);
                     return;
@@ -410,9 +569,10 @@
                 const finalState = !!data.is_following;
                 reel.is_following_vendor = finalState;
                 syncFollowButtons(reelId, finalState);
+                notify('success', finalState ? 'Following store' : 'Unfollowed store');
             } catch (err) {
                 console.error('Follow toggle failed', err);
-                alert('Network error while updating follow status.');
+                notify('error', 'Network error while updating follow status.');
                 syncFollowButtons(reelId, !!reel.is_following_vendor);
             } finally {
                 followRequestState.delete(reelId);
@@ -433,6 +593,45 @@
             registerFollowButton(reel.id, button);
             updateFollowButtonVisual(button, !!reel.is_following_vendor);
             button.addEventListener('click', (event) => handleFollowToggle(event, reel));
+            return button;
+        }
+
+        function getOfferTarget(reel) {
+            const offer = reel?.offer;
+            if (!offer) return null;
+
+            const ticketId = offer.ticket?.id || offer.ticket_id;
+            if (ticketId) {
+                return `/tickets/${ticketId}`;
+            }
+
+            const productId = offer.product?.id || offer.product_id || reel?.product?.id;
+            if (productId) {
+                return `/product/${productId}`;
+            }
+
+            return null;
+        }
+
+        function getOfferCtaLabel(reel) {
+            return (reel?.offer?.cta_label || 'View offer').trim();
+        }
+
+        function buildOfferCtaButton(reel, variant = 'default') {
+            const target = getOfferTarget(reel);
+            if (!target) return null;
+
+            const button = h('button', {
+                type: 'button',
+                class: `offer-cta offer-cta--${variant}`,
+                text: getOfferCtaLabel(reel),
+            });
+
+            button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                window.location.href = target;
+            });
+
             return button;
         }
 
@@ -604,7 +803,6 @@
             
             // Prevent body scroll
             document.body.classList.add('comments-locked');
-            setActiveNavByType('comments');
         }
 
         function hideMobileComments() {
@@ -614,7 +812,6 @@
                 syncMobileCommentsButton(commentsSection, false);
                 // Restore body scroll
                 document.body.classList.remove('comments-locked');
-                setActiveNavByType(defaultMobileNavType);
             }
         }
 
@@ -716,20 +913,50 @@
             likeAction.appendChild(h('span', { class: 'label', text: 'Like' }));
             likeAction.addEventListener('click', async (e) => {
                 e.stopPropagation();
-                if (!isAuthenticated) { if (confirm('You need to login to like reels. Go to login page?')) { window.location.href = '/login'; } return; }
-                const wasLiked = likeAction.classList.toggle('liked');
-                if (!wasLiked) { likeAction.style.animation = 'heartBeat 0.6s ease-in-out'; setTimeout(() => { likeAction.style.animation = ''; }, 600); }
+                if (!isAuthenticated) {
+                    const confirmed = await requestConfirm('You need to login to like reels. Go to login page?');
+                    if (confirmed) {
+                        notify('info', 'Please login to like reels.');
+                        redirectToLoginWithReturn();
+                    }
+                    return;
+                }
+                const isLikedNow = likeAction.classList.toggle('liked');
+                if (isLikedNow) {
+                    likeAction.style.animation = 'heartBeat 0.6s ease-in-out';
+                    setTimeout(() => { likeAction.style.animation = ''; }, 600);
+                }
                 let countEl = likeAction.querySelector('.count');
                 const currentCount = parseInt(countEl?.textContent?.replace(/[KMB]/g, '') || '0') || reel.likes_count || 0;
-                const newCount = wasLiked ? Math.max(0, currentCount - 1) : currentCount + 1;
+                const newCount = isLikedNow ? (currentCount + 1) : Math.max(0, currentCount - 1);
                 if (!countEl && newCount > 0) { countEl = h('span', { class: 'count' }); likeAction.appendChild(countEl); }
                 if (countEl) { countEl.textContent = formatCount(newCount); }
                 try {
                     const res = await fetch(`/api/public/reels/${reel.id}/like`, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, credentials: 'same-origin' });
-                    if (!res.ok) { likeAction.classList.toggle('liked'); if (countEl) countEl.textContent = formatCount(currentCount); if (res.status === 401) { alert('Please login to like reels'); window.location.href = '/login'; } return; }
+                    if (!res.ok) {
+                        likeAction.classList.toggle('liked');
+                        if (countEl) countEl.textContent = formatCount(currentCount);
+                        if (res.status === 401) {
+                            notify('info', 'Please login to like reels.');
+                            redirectToLoginWithReturn();
+                        } else {
+                            notify('error', 'Unable to like reel. Please try again.');
+                        }
+                        return;
+                    }
                     const data = await res.json();
-                    if (data && typeof data.likes_count !== 'undefined') { if (countEl) countEl.textContent = formatCount(data.likes_count); reel.likes_count = data.likes_count; reel.is_liked_by_user = data.is_liked; }
-                } catch (e) { likeAction.classList.toggle('liked'); if (countEl) countEl.textContent = formatCount(currentCount); console.warn('like failed', e); }
+                    if (data && typeof data.likes_count !== 'undefined') {
+                        if (countEl) countEl.textContent = formatCount(data.likes_count);
+                        reel.likes_count = data.likes_count;
+                        reel.is_liked_by_user = data.is_liked;
+                    }
+                    notify('success', (data?.is_liked ?? isLikedNow) ? 'Reel liked' : 'Like removed');
+                } catch (e) {
+                    likeAction.classList.toggle('liked');
+                    if (countEl) countEl.textContent = formatCount(currentCount);
+                    console.warn('like failed', e);
+                    notify('error', 'Network error while liking reel.');
+                }
             });
             actions.appendChild(likeAction);
 
@@ -744,8 +971,17 @@
                         text: reel.description || reel.caption || '', 
                         url: `${window.location.origin}/reels#reel-${reel.id}` 
                     };
-                    if (navigator.share) { await navigator.share(shareData); } else { await navigator.clipboard.writeText(shareData.url); showToast('Link copied to clipboard!'); }
-                } catch(e) { console.warn('share failed', e); }
+                    if (navigator.share) {
+                        await navigator.share(shareData);
+                        notify('success', 'Thanks for sharing!');
+                    } else {
+                        await navigator.clipboard.writeText(shareData.url);
+                        notify('success', 'Link copied to clipboard!');
+                    }
+                } catch(e) {
+                    console.warn('share failed', e);
+                    notify('error', 'Share failed.');
+                }
             });
             actions.appendChild(shareAction);
 
@@ -846,6 +1082,11 @@
                     `;
                     vendorHeader.appendChild(vendorNameEl);
 
+                    const mobileCtaBtn = buildOfferCtaButton(reel, 'mobile');
+                    if (mobileCtaBtn) {
+                        vendorHeader.appendChild(mobileCtaBtn);
+                    }
+
                     const followBtn = buildFollowButton(reel, 'mobile');
                     if (followBtn) {
                         vendorHeader.appendChild(followBtn);
@@ -890,8 +1131,10 @@
                 e.stopPropagation();
                 // Same like logic as desktop version
                 if (!isAuthenticated) { 
-                    if (confirm('You need to login to like reels. Go to login page?')) { 
-                        window.location.href = '/login'; 
+                    const confirmed = await requestConfirm('You need to login to like reels. Go to login page?');
+                    if (confirmed) { 
+                        notify('info', 'Please login to like reels.');
+                        redirectToLoginWithReturn();
                     } 
                     return; 
                 }
@@ -917,7 +1160,12 @@
                         if (wasLiked) { svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', '#fff'); } 
                         else { svg.setAttribute('fill', '#ff3040'); svg.setAttribute('stroke', '#ff3040'); }
                         countEl.textContent = formatCount(currentCount);
-                        if (res.status === 401) { alert('Please login to like reels'); window.location.href = '/login'; } 
+                        if (res.status === 401) {
+                            notify('info', 'Please login to like reels.');
+                            redirectToLoginWithReturn();
+                        } else {
+                            notify('error', 'Unable to like reel. Please try again.');
+                        }
                         return; 
                     }
                     const data = await res.json();
@@ -926,10 +1174,12 @@
                         reel.likes_count = data.likes_count; 
                         reel.is_liked_by_user = data.is_liked; 
                     }
+                    notify('success', (data?.is_liked ?? wasLiked) ? 'Reel liked' : 'Like removed');
                 } catch (e) { 
                     iconEl.classList.toggle('liked'); 
                     countEl.textContent = formatCount(currentCount);
                     console.warn('like failed', e); 
+                    notify('error', 'Network error while liking reel.');
                 }
             });
             mobileActions.appendChild(mobileLikeBtn);
@@ -953,8 +1203,17 @@
                         text: reel.description || reel.caption || '', 
                         url: `${window.location.origin}/reels#reel-${reel.id}` 
                     };
-                    if (navigator.share) { await navigator.share(shareData); } else { await navigator.clipboard.writeText(shareData.url); showToast('Link copied to clipboard!'); }
-                } catch(e) { console.warn('share failed', e); }
+                    if (navigator.share) {
+                        await navigator.share(shareData);
+                        notify('success', 'Thanks for sharing!');
+                    } else {
+                        await navigator.clipboard.writeText(shareData.url);
+                        notify('success', 'Link copied to clipboard!');
+                    }
+                } catch(e) {
+                    console.warn('share failed', e);
+                    notify('error', 'Share failed.');
+                }
             });
             mobileActions.appendChild(mobileShareBtn);
 
@@ -1007,8 +1266,10 @@
             mobileSaveBtn.addEventListener('click', async (e) => {
                 e.stopPropagation();
                 if (!isAuthenticated) { 
-                    if (confirm('You need to login to save reels. Go to login page?')) { 
-                        window.location.href = '/login'; 
+                    const confirmed = await requestConfirm('You need to login to save reels. Go to login page?');
+                    if (confirmed) { 
+                        notify('info', 'Please login to save reels.');
+                        redirectToLoginWithReturn();
                     } 
                     return; 
                 }
@@ -1032,7 +1293,12 @@
                         if (wasSaved) { svg.setAttribute('fill', 'none'); } 
                         else { svg.setAttribute('fill', '#fdc700'); }
                         countEl.textContent = formatCount(currentCount);
-                        if (res.status === 401) { alert('Please login to save reels'); window.location.href = '/login'; } 
+                        if (res.status === 401) {
+                            notify('info', 'Please login to save reels.');
+                            redirectToLoginWithReturn();
+                        } else {
+                            notify('error', 'Unable to save reel. Please try again.');
+                        }
                         return; 
                     }
                     const data = await res.json();
@@ -1041,10 +1307,12 @@
                         reel.saves_count = data.saves_count; 
                         reel.is_saved_by_user = data.is_saved; 
                     }
+                    notify('success', (data?.is_saved ?? wasSaved) ? 'Reel saved' : 'Reel unsaved');
                 } catch (e) { 
                     iconEl.classList.toggle('saved'); 
                     countEl.textContent = formatCount(currentCount);
                     console.warn('save failed', e); 
+                    notify('error', 'Network error while saving reel.');
                 }
             });
             mobileActions.appendChild(mobileSaveBtn);
@@ -1140,9 +1408,17 @@
                     </div>
                 `;
                 const panelContent = vendorPanel.querySelector('.panel-content');
+                const panelActions = h('div', { class: 'vendor-panel-actions' });
+                const panelCta = buildOfferCtaButton(reel, 'panel');
+                if (panelCta) {
+                    panelActions.appendChild(panelCta);
+                }
                 const followBtn = buildFollowButton(reel, 'panel');
-                if (panelContent && followBtn) {
-                    panelContent.appendChild(h('div', { class: 'vendor-panel-actions' }, [followBtn]));
+                if (followBtn) {
+                    panelActions.appendChild(followBtn);
+                }
+                if (panelContent && panelActions.children.length > 0) {
+                    panelContent.appendChild(panelActions);
                 }
                 reelDetailsSection.appendChild(vendorPanel);
                 console.log('Vendor details logged:', { name: vendorName, business_name: vendorSource.business_name });
@@ -1182,18 +1458,29 @@
             // Comments Panel (separate from vendor/product info)
             const panel = h('div', { class: 'panel', role: 'region', 'aria-labelledby': 'cHead' });
             const panelHead = h('div', { class: 'head', id: 'cHead' });
-            const commentCountSpan = h('span', { text: `${formatCount(reel.comments_count || 0)} Comments` });
+            const commentCountSpan = h('span', { class: 'title', text: `${formatCount(reel.comments_count || 0)} Comments` });
             panelHead.appendChild(commentCountSpan);
             
             // Add close button for mobile in header
             if (isMobileView()) {
-                const mobileCloseBtn = h('button', { class: 'mobile-comments-close', type: 'button', 'aria-label': 'Close comments' });
+                const mobileCloseBtn = h('button', { class: 'comments-close', type: 'button', 'aria-label': 'Close comments' });
                 mobileCloseBtn.innerHTML = `
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                     </svg>
                 `;
-                mobileCloseBtn.addEventListener('click', hideMobileComments);
+                const closeHandler = (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    hideMobileComments();
+                };
+                mobileCloseBtn.addEventListener('click', closeHandler);
+                mobileCloseBtn.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        closeHandler(event);
+                    }
+                });
                 panelHead.appendChild(mobileCloseBtn);
             } else {
                 panelHead.appendChild(h('span', { 'aria-hidden': 'true', text: '⋯' }));
@@ -1224,7 +1511,10 @@
                     if (!res.ok) { throw new Error('Failed to load'); }
                     const comments = await res.json();
                     commentsList.innerHTML = '';
-                    if (!comments || comments.length === 0) { commentsList.innerHTML = '<div style="color: #aaa; text-align: center; padding: 20px; font-size: 14px;">No comments yet. Be the first!</div>'; return; }
+                    if (!comments || comments.length === 0) {
+                        commentsList.innerHTML = '<div class="comments-empty" style="color: #aaa; text-align: center; padding: 20px; font-size: 14px;">No comments yet. Be the first!</div>';
+                        return;
+                    }
                     comments.forEach(comment => {
                         const commentEl = h('div', { class: 'comment', role: 'listitem' }, [
                             h('div', { class: 'name', text: comment.user?.name || 'Guest' }),
@@ -1239,15 +1529,27 @@
             const postComment = async () => {
                 const text = commentInput.value.trim();
                 if (!text) return;
-                if (!isAuthenticated) { alert('Please login to comment'); window.location.href = '/login'; return; }
+                if (!isAuthenticated) {
+                    notify('info', 'Please login to comment.');
+                    redirectToLoginWithReturn();
+                    return;
+                }
                 try {
                     const res = await fetch(`/api/public/reels/${reel.id}/comments`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ comment: text }) });
-                    if (!res.ok) { if (res.status === 401) { alert('Please login to comment'); window.location.href = '/login'; } return; }
+                    if (!res.ok) {
+                        if (res.status === 401) {
+                            notify('info', 'Please login to comment.');
+                            redirectToLoginWithReturn();
+                        } else {
+                            notify('error', 'Failed to post comment.');
+                        }
+                        return;
+                    }
                     const newComment = await res.json();
                     const commentData = newComment.data || newComment;
                     if (!commentData.comment) { console.error('Invalid comment data received', newComment); showToast('Failed to post comment'); return; }
                     commentInput.value = '';
-                    if (commentsList.querySelector('div[style*="No comments"]')) { commentsList.innerHTML = ''; }
+                    if (commentsList.querySelector('.comments-empty')) { commentsList.innerHTML = ''; }
                     const commentEl = h('div', { class: 'comment', role: 'listitem' }, [
                         h('div', { class: 'name', text: commentData.user?.name || currentUser?.name || 'You' }),
                         h('div', { class: 'text', text: commentData.comment }),
@@ -1259,7 +1561,11 @@
                     if (mobileCommentsCountEl) {
                         mobileCommentsCountEl.textContent = formatCount(reel.comments_count);
                     }
-                } catch (e) { console.error('Post comment failed', e); }
+                    notify('success', 'Comment posted');
+                } catch (e) {
+                    console.error('Post comment failed', e);
+                    notify('error', 'Network error while posting comment.');
+                }
             };
             postBtn.addEventListener('click', postComment);
             commentInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') postComment(); });
@@ -1306,12 +1612,27 @@
             if (newIndex !== currentIndex && newIndex < reels.length) setActive(newIndex);
         }
 
-        function showOptionsMenu(reel) {
-            if (!isAuthenticated) { if (confirm('You need to login to save reels. Go to login page?')) { window.location.href = '/login'; } return; }
+        async function showOptionsMenu(reel) {
+            if (!isAuthenticated) {
+                const confirmed = await requestConfirm('You need to login to save reels. Go to login page?');
+                if (confirmed) {
+                    notify('info', 'Please login to save reels.');
+                    redirectToLoginWithReturn();
+                }
+                return;
+            }
             (async () => {
                 try {
-                    const res = await fetch(`/api/reels/${reel.id}/save`, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, credentials: 'same-origin' });
-                    if (!res.ok) { if (res.status === 401) { alert('Please login to save reels'); window.location.href = '/login'; } else { throw new Error('Failed to save'); } return; }
+                    const res = await fetch(`/api/public/reels/${reel.id}/save`, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, credentials: 'same-origin' });
+                    if (!res.ok) {
+                        if (res.status === 401) {
+                            notify('info', 'Please login to save reels.');
+                            redirectToLoginWithReturn();
+                        } else {
+                            throw new Error('Failed to save');
+                        }
+                        return;
+                    }
                     const data = await res.json();
                     if (data.saved !== undefined) {
                         reel.is_saved_by_user = data.saved;
@@ -1327,9 +1648,12 @@
                             }
                         }
                         
-                        showToast(data.saved ? '✅ Reel saved!' : '🔖 Reel unsaved');
+                        notify('success', data.saved ? 'Reel saved' : 'Reel unsaved');
                     }
-                } catch (e) { console.error('Save failed:', e); alert('Failed to save reel. Please try again.'); }
+                } catch (e) {
+                    console.error('Save failed:', e);
+                    notify('error', 'Failed to save reel. Please try again.');
+                }
             })();
         }
 
@@ -1357,21 +1681,35 @@
             scroller.className = 'reels-scroller snap-y snap-mandatory scrollbar-hide';
             scroller.addEventListener('scroll', onScroll, { passive: true });
 
+            const requestedReelId = getInitialReelIdFromUrl();
+            let initialIndex = 0;
+            if (requestedReelId !== null) {
+                const foundIndex = reels.findIndex(r => Number(r?.id) === requestedReelId);
+                if (foundIndex >= 0) initialIndex = foundIndex;
+            }
+
             reels.forEach((reel, i) => {
                 const stage = buildReelItem(reel, i);
-                const itemWrapper = h('div', { class: `snap-start reel-item-wrapper${i === 0 ? ' is-active' : ''}` }, [stage]);
+                const itemWrapper = h('div', { class: 'snap-start reel-item-wrapper' }, [stage]);
                 scroller.appendChild(itemWrapper);
             });
 
             root.appendChild(scroller);
             updateScrollerHeight();
-            setActive(0);
+
+            // Scroll first, then activate to ensure the correct reel is playing.
+            requestAnimationFrame(() => {
+                if (!scroller) return;
+                const pageHeight = scroller.clientHeight || window.innerHeight || 0;
+                scroller.scrollTop = initialIndex * pageHeight;
+                setActive(initialIndex);
+            });
         }
 
         async function load() {
             try {
                 console.log('Fetching reels from:', apiUrl);
-                const res = await fetch(apiUrl, { headers: { 'Accept': 'application/json' } });
+                const res = await fetch(apiUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' });
                 console.log('Response status:', res.status);
                 
                 if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
@@ -1428,4 +1766,3 @@
 
         load();
     })();
-

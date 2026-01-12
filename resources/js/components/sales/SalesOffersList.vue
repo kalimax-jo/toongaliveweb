@@ -1,25 +1,31 @@
 <template>
   <SalesLayout pageTitle="Partner Offers" pageDescription="Read-only access to current partner offers">
-    <div class="bg-white border border-gray-200 rounded-xl shadow-sm">
-      <div class="p-5 border-b border-gray-100 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
-        <div class="flex gap-3">
+    <div class="admin-card">
+      <div class="admin-card-header flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+        <div class="flex flex-wrap gap-3">
           <select v-model="filters.status" class="border border-gray-300 rounded-lg px-3 py-2 text-sm" @change="fetchOffers">
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="pending">Pending</option>
             <option value="inactive">Inactive</option>
           </select>
-          <input v-model="filters.search" @keyup.enter="fetchOffers" placeholder="Search title or partner" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
-          <button @click="fetchOffers" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium">Filter</button>
+          <input
+            v-model="filters.search"
+            @keyup.enter="fetchOffers"
+            placeholder="Search title or partner"
+            class="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+          />
         </div>
         <div class="text-sm text-gray-500">Page {{ pagination.page }} of {{ pagination.lastPage }}</div>
       </div>
+
       <div v-if="loading" class="p-10 text-center text-gray-500">Loading offers…</div>
-      <div v-else class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
+
+      <div v-else class="admin-table-wrap">
+        <table class="admin-table">
           <thead class="bg-gray-50">
             <tr>
-              <th class="px-4 py-3 text-left font-medium text-gray-500 uppercase text-xs">Title</th>
+              <th class="px-4 py-3 text-left font-medium text-gray-500 uppercase text-xs">Offer</th>
               <th class="px-4 py-3 text-left font-medium text-gray-500 uppercase text-xs">Partner</th>
               <th class="px-4 py-3 text-left font-medium text-gray-500 uppercase text-xs">Miles</th>
               <th class="px-4 py-3 text-left font-medium text-gray-500 uppercase text-xs">Value</th>
@@ -42,11 +48,20 @@
           </tbody>
         </table>
       </div>
-      <div class="p-4 border-t border-gray-100 flex gap-2 justify-end">
-        <button @click="changePage(pagination.page - 1)" :disabled="pagination.page === 1" class="px-3 py-1.5 rounded border text-sm"
-          :class="pagination.page === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-gray-300 text-gray-700'">Prev</button>
-        <button @click="changePage(pagination.page + 1)" :disabled="pagination.page === pagination.lastPage" class="px-3 py-1.5 rounded border text-sm"
-          :class="pagination.page === pagination.lastPage ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-gray-300 text-gray-700'">Next</button>
+
+      <div class="admin-card-footer flex gap-2 justify-end">
+        <button
+          @click="changePage(pagination.page - 1)"
+          :disabled="pagination.page === 1"
+          class="px-3 py-1.5 rounded border text-sm"
+          :class="pagination.page === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-gray-300 text-gray-700'"
+        >Prev</button>
+        <button
+          @click="changePage(pagination.page + 1)"
+          :disabled="pagination.page === pagination.lastPage"
+          class="px-3 py-1.5 rounded border text-sm"
+          :class="pagination.page === pagination.lastPage ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-gray-300 text-gray-700'"
+        >Next</button>
       </div>
     </div>
   </SalesLayout>

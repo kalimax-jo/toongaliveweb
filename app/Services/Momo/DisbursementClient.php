@@ -5,8 +5,8 @@ namespace App\Services\Momo;
 use App\Services\MomoTokenService;
 use Exception;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use App\Services\Momo\MomoHttpClient;
 
 class DisbursementClient
 {
@@ -25,13 +25,13 @@ class DisbursementClient
         $reference = $referenceId ?? (string) Str::uuid();
         $token = $this->tokenService->getToken(MomoTokenService::DISBURSEMENT);
 
-        $response = Http::withHeaders([
+        $response = MomoHttpClient::request()->withHeaders([
             'Authorization' => "Bearer {$token}",
             'X-Reference-Id' => $reference,
-            'X-Target-Environment' => config('services.momo.target_environment', 'sandbox'),
+            'X-Target-Environment' => config('services.momo.environment', 'sandbox'),
             'Ocp-Apim-Subscription-Key' => $config['primary_key'],
             'Content-Type' => 'application/json',
-        ])->post($config['base_url'] . '/v1_0/transfer', $payload);
+        ])->post($config['base_url'] . '/disbursement/v1_0/transfer', $payload);
 
         if ($response->failed()) {
             throw new Exception("MoMo transfer failed: {$response->body()}");
@@ -51,16 +51,22 @@ class DisbursementClient
         $config = $this->config();
         $token = $this->tokenService->getToken(MomoTokenService::DISBURSEMENT);
 
-        return Http::withHeaders([
+        return MomoHttpClient::request()->withHeaders([
             'Authorization' => "Bearer {$token}",
-            'X-Target-Environment' => config('services.momo.target_environment', 'sandbox'),
+            'X-Target-Environment' => config('services.momo.environment', 'sandbox'),
             'Ocp-Apim-Subscription-Key' => $config['primary_key'],
-        ])->get($config['base_url'] . '/v1_0/transfer/' . $referenceId);
+        ])->get($config['base_url'] . '/disbursement/v1_0/transfer/' . $referenceId);
     }
 
     protected function config(): array
     {
-        $config = config('services.momo.disbursement');
+        $config = [
+            'primary_key' => config('services.momo.disbursement.primary_key'),
+            'user_id' => config('services.momo.disbursement.user_id'),
+            'api_key' => config('services.momo.disbursement.api_key'),
+            'auth' => config('services.momo.disbursement.auth'),
+            'base_url' => rtrim((string) config('services.momo.disbursement.base_url'), '/'),
+        ];
 
         if (!$config || empty($config['base_url'])) {
             throw new Exception('MoMo disbursement configuration is incomplete.');

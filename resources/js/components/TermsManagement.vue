@@ -10,15 +10,15 @@
       <button 
         @click="saveTerms"
         :disabled="isSaving"
-        class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 mr-2 transition-colors duration-200"
+        class="px-4 py-2.5 bg-gradient-to-r from-admin-green to-admin-forest text-white text-sm font-semibold rounded-lg hover:shadow-lg hover:scale-105 disabled:opacity-50 mr-2 transition-all duration-200"
       >
-        <i class="fas fa-save mr-2"></i>{{ isSaving ? 'Saving...' : 'Save Terms' }}
+        <i class="fa-solid fa-floppy-disk mr-2"></i>{{ isSaving ? 'Saving...' : 'Save Terms' }}
       </button>
       <button 
         @click="resetTerms"
         class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200"
       >
-        <i class="fas fa-undo mr-2"></i>Reset
+        <i class="fa-solid fa-rotate-left mr-2"></i>Reset
       </button>
     </template>
 
@@ -259,8 +259,9 @@ export default {
     }
 
     // Reset terms
-    const resetTerms = () => {
-      if (confirm('Are you sure you want to reset all changes?')) {
+    const resetTerms = async () => {
+      const ok = await window.AppConfirm?.('Reset all changes?')
+      if (ok) {
         termsForm.value = { ...originalTerms.value }
       }
     }

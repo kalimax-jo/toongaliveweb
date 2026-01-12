@@ -3,9 +3,9 @@
     title="Partner Management"
     description="Create and manage partner companies"
   >
-    <div class="bg-white rounded-lg shadow p-6">
-      <h2 class="text-lg font-semibold mb-2">Partners</h2>
-      <p class="text-sm text-gray-600">This is a placeholder list. Replace with real implementation.</p>
+    <div class="bg-white rounded-lg border border-gray-200 p-6">
+      <h2 class="text-base font-semibold text-gray-900">Partners</h2>
+      <p class="mt-1 text-sm text-gray-600">No partner data to display yet.</p>
     </div>
   </AdminLayout>
 </template>

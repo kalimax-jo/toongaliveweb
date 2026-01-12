@@ -16,6 +16,7 @@ use App\Models\Category;
 use App\Models\CategoryAttribute;
 use App\Models\ProductAttributeValue;
 use App\Models\AttributeOption;
+use App\Models\ProductReview;
 use Illuminate\Support\Facades\DB;
 use App\Models\Partner;
 use App\Models\PartnerOffer;
@@ -231,6 +232,38 @@ class SalesPortalController extends Controller
         $this->syncProductAttributes($product, $request->input('attribute_values'));
 
         return response()->json(['message' => 'Product created (pending approval)', 'product' => $product], 201);
+    }
+
+    public function storeProductReview(Request $request)
+    {
+        $validated = $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'rating' => 'required|numeric|min:1|max:5',
+            'title' => 'nullable|string|max:255',
+            'comment' => 'nullable|string|max:2048',
+        ]);
+
+        $product = Product::findOrFail($validated['product_id']);
+
+        $review = ProductReview::create([
+            'product_id' => $product->id,
+            'user_id' => auth()->id(),
+            'rating' => $validated['rating'],
+            'title' => $validated['title'] ?? null,
+            'comment' => $validated['comment'] ?? null,
+            'status' => 'approved',
+        ]);
+
+        $this->refreshProductReviewStats($product);
+
+        return response()->json([
+            'message' => 'Review saved.',
+            'review' => $review,
+            'product' => [
+                'rating' => $product->rating,
+                'reviews_count' => $product->reviews_count,
+            ],
+        ], 201);
     }
 
     public function showProduct(Product $product)
@@ -773,7 +806,7 @@ class SalesPortalController extends Controller
 
     public function payments(Request $request)
     {
-        $query = Payment::orderByDesc('created_at');
+        $query = Payment::with('order:id,order_number')->orderByDesc('created_at');
         $status = strtolower((string) $request->get('status', ''));
         if ($status && $status !== 'all') {
             $query->where('status', $status);
@@ -797,6 +830,13 @@ class SalesPortalController extends Controller
 
         $perPage = (int) $request->get('per_page', 20);
         $payments = $query->paginate($perPage);
+        $payments->getCollection()->transform(function ($payment) {
+            $payment->invoice_url = $payment->order_id
+                ? url('/sales/orders/' . $payment->order_id . '/invoice')
+                : null;
+            $payment->order_number = $payment->order?->order_number ?? null;
+            return $payment;
+        });
 
         $typeTotalsRaw = Payment::select('payment_type', DB::raw('SUM(amount) as total'), DB::raw('COUNT(*) as count'))
             ->groupBy('payment_type')
@@ -1052,7 +1092,7 @@ class SalesPortalController extends Controller
             'vendor_id' => 'required|exists:vendors,id',
             'product_id' => 'nullable|exists:products,id',
             'video_url' => 'nullable|string|max:1000',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo|max:51200',
+            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,video/ogg,video/mpeg,video/x-m4v|max:204800',
             'duration' => 'nullable|string|max:50',
         ]);
 
@@ -1208,6 +1248,11 @@ class SalesPortalController extends Controller
             return $result;
         }
 
+        if ($this->isDirectVideoFile($url)) {
+            $result['type'] = 'local';
+            return $result;
+        }
+
         if (preg_match('/^https?:\/\//', $url)) {
             $result['type'] = 'link';
             $result['embed'] = $url;
@@ -1216,11 +1261,20 @@ class SalesPortalController extends Controller
         return $result;
     }
 
+    protected function isDirectVideoFile(?string $url): bool
+    {
+        if (!$url) {
+            return false;
+        }
+
+        return (bool) preg_match('/\.(?:mp4|m4v|mov|webm|ogg|ogv|mkv)(?:[\\?#].*)?$/i', $url);
+    }
+
     public function previewReel(Request $request)
     {
         $request->validate([
             'video_url' => 'nullable|string|max:1000',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo|max:51200',
+            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,video/ogg,video/mpeg,video/x-m4v|max:204800',
         ]);
 
         if ($request->hasFile('video_file')) {
@@ -1251,7 +1305,7 @@ class SalesPortalController extends Controller
             'vendor_id' => 'nullable|exists:vendors,id',
             'product_id' => 'nullable|exists:products,id',
             'video_url' => 'nullable|string|max:1000',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo|max:51200',
+            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,video/ogg,video/mpeg,video/x-m4v|max:204800',
             'duration' => 'nullable|string|max:50',
         ]);
 
@@ -1323,6 +1377,10 @@ class SalesPortalController extends Controller
 
         if (str_contains($lower, 'tiktok.com')) {
             return 'tiktok';
+        }
+
+        if ($this->isDirectVideoFile($url)) {
+            return 'local';
         }
 
         return 'link';
@@ -1644,6 +1702,21 @@ class SalesPortalController extends Controller
             if ($product->isDirty()) {
                 $product->save();
             }
+        }
+    }
+
+    protected function refreshProductReviewStats(Product $product): void
+    {
+        $stats = ProductReview::where('product_id', $product->id)
+            ->where('status', 'approved')
+            ->selectRaw('COUNT(*) as count, AVG(rating) as avg')
+            ->first();
+
+        $avg = $stats->avg ?? 0;
+        $product->rating = round($avg, 2);
+        $product->reviews_count = (int) ($stats->count ?? 0);
+        if ($product->isDirty(['rating', 'reviews_count'])) {
+            $product->save();
         }
     }
 

@@ -49,7 +49,7 @@
               </button>
             </div>
           </header>
-          <table class="mt-4 w-full text-sm">
+          <table class="admin-table mt-3">
             <thead>
               <tr class="text-left text-xs uppercase text-slate-500">
                 <th class="py-2">Vendor</th>

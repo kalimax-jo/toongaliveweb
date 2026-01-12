@@ -1,1 +1,0 @@
-import{c as a,o,a as s}from"./vue.esm-bundler-CBo8rRMP.js";import{_ as t}from"./_plugin-vue_export-helper-DlAUqK2U.js";const r={name:"BuyPage"},n={class:"buy-page"};function c(p,e,_,d,u,f){return o(),a("div",n,[...e[0]||(e[0]=[s("h1",null,"Car Buy",-1)])])}const m=t(r,[["render",c],["__scopeId","data-v-f7d63ee9"]]);export{m as default};

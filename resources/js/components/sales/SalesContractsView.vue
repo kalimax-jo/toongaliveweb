@@ -175,8 +175,8 @@
 
         <div v-if="partnerLoading" class="p-8 text-center text-gray-500">Loading partner agreements…</div>
 
-        <div v-else class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200">
+         <div v-else class="admin-table-wrap">
+           <table class="admin-table">
             <thead class="bg-gray-50">
               <tr>
                 <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600">Company</th>
@@ -377,7 +377,7 @@ export default {
       const params = {
         page: this.partnerPage,
         per_page: this.partnerPerPage,
-        status: this.partnerStatusFilter
+        status: this.partnerStatusFilter,
       }
 
       try {

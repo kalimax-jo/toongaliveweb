@@ -1,0 +1,1 @@
+import{c as o,o as s,a as t}from"./vue.esm-bundler-e2X-Lepv.js";import{_ as a}from"./_plugin-vue_export-helper-DlAUqK2U.js";const r={name:"HotelsPage"},c={class:"hotels-page"};function n(l,e,p,_,d,f){return s(),o("div",c,[...e[0]||(e[0]=[t("h1",null,"Hotels",-1)])])}const u=a(r,[["render",n],["__scopeId","data-v-0ab237ce"]]);export{u as default};

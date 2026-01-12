@@ -4,9 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Toonga — Marketplace (Single Page)</title>
-
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <title>Toonga Marketplace</title>
+  <link rel="icon" type="image/png" href="{{ asset('image/logo.png') }}">
+  <link rel="shortcut icon" type="image/png" href="{{ asset('image/logo.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('image/logo.png') }}">
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
@@ -24,35 +25,73 @@
       --accent-glow: rgba(243,185,58,0.3);
       --muted: #8b93a0;
       --muted-2: #aeb6bd;
+      --muted-soft: #aeb6bd;
       --focus-color: rgba(243,185,58,0.14);
 
       /* shadows */
       --shadow-soft: 0 8px 26px rgba(0,0,0,0.6);
       --shadow-strong: 0 18px 50px rgba(0,0,0,0.7);
 
-      --header-h: 44px;        /* reduced header height */
-      --header-h-lg: 52px;
+      --header-h: 54px;
+      --header-h-lg: 54px;
       --radius: 10px;
       --ease: cubic-bezier(.2,.9,.25,1);
       --container-w: 1100px;
       --bottom-nav-h: 64px;
       --trans: 160ms var(--ease);
+      --trans-fast: 150ms var(--ease);
       --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
       --font-body: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
 
-    *{box-sizing:border-box;font-family:var(--font-body);}
-    html,body{height:100%;margin:0;background:
-      radial-gradient(1200px 600px at 10% 10%, rgba(255,255,255,0.01), transparent 6%),
-      radial-gradient(1000px 500px at 90% 80%, rgba(255,255,255,0.01), transparent 6%),
-      linear-gradient(180deg,var(--bg), var(--bg-deep) 40%, #020204 100%);
-      color:#e8eef1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
-      -webkit-text-size-adjust:100%;}
-    body{padding-top:var(--header-h);transition:background .2s var(--ease);-webkit-font-smoothing:antialiased}
+    *{
+      box-sizing:border-box;
+      font-family:var(--font-body);
+      scrollbar-width: thin;
+      scrollbar-color: #444 #0a0a0a;
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      background:
+        radial-gradient(1200px 600px at 10% 10%, rgba(255,255,255,0.01), transparent 6%),
+        radial-gradient(1000px 500px at 90% 80%, rgba(255,255,255,0.01), transparent 6%),
+        linear-gradient(180deg,var(--bg), var(--bg-deep) 40%, #020204 100%);
+      color:#e8eef1;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      -webkit-text-size-adjust:100%;
+      overflow-x:hidden;
+    }
+
+    body{
+      padding-top:var(--header-h);
+      padding-bottom:var(--bottom-nav-h);
+      transition:background .3s var(--ease), color .3s var(--ease);
+    }
+
+    .app-main{
+      min-height:calc(100vh - var(--header-h) - var(--bottom-nav-h));
+      padding-bottom:calc(var(--bottom-nav-h) + 18px);
+    }
+
+    @supports(padding:max(0px)){
+      body{ padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); }
+    }
+    @supports not (padding:max(0px)){
+      body{ padding-bottom: var(--bottom-nav-h); }
+    }
 
     a{color:inherit;text-decoration:none}
     a:hover{text-decoration:none}
-    .container{max-width:var(--container-w);margin:0 auto;padding:0 12px} /* tighter container padding */
+
+    .container{
+      max-width:var(--container-w);
+      margin:0 auto;
+      padding:0 12px;
+      width:100%;
+    }
 
     /* breakpoints */
     .md-hidden{display:block}
@@ -62,7 +101,7 @@
     @media(min-width:1024px){ .lg-flex{display:flex} }
     @media(min-width:640px){ :root{ --header-h:var(--header-h-lg) } }
 
-    /* mobile nav defaults */
+    /* mobile nav defaults (structure kept, styles overridden by Toonga mobile nav below) */
     .mobile-topbar{display:none}
     .mtb-inner{display:flex;align-items:center;gap:10px;height:56px}
     .mtb-btn,
@@ -83,28 +122,55 @@
       font-size:13px;font-weight:900;
     }
 
+    /* === TOONGA MOBILE BOTTOM NAV === */
     .app-bottom-nav{
-      display:none;
-      position:fixed;left:0;right:0;bottom:0;
+      position:fixed;
+      bottom:0;left:0;right:0;
       height:var(--bottom-nav-h);
-      background:rgba(10,10,10,0.96);
-      border-top:1px solid rgba(243,185,58,0.18);
-      backdrop-filter:blur(10px);
-      -webkit-backdrop-filter:blur(10px);
-      z-index:60;
-      padding-bottom:env(safe-area-inset-bottom, 0px);
+      background:#000000;
+      border-top:1px solid rgba(243,185,58,0.2);
+      z-index:150;
+      padding:env(safe-area-inset-bottom) 0 0;
+      display:flex;
+      align-items:center;
+      justify-content:space-around;
     }
-    .app-bottom-nav .bn-item{
-      flex:1;
-      display:flex;flex-direction:column;
-      align-items:center;justify-content:center;
-      color:#e8eef1;text-decoration:none;
-      font-size:11px;gap:4px;
+
+    .bn-item{
       position:relative;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding:8px;
+      border-radius:8px;
+      color:#8b93a0;
+      font-size:10px;
+      font-weight:500;
+      text-decoration:none;
+      transition:all .3s var(--ease);
+      min-width:48px;
+      gap:4px;
     }
-    .app-bottom-nav .bn-item .ico{width:22px;height:22px;display:block}
-    .app-bottom-nav .bn-item.active,
-    .app-bottom-nav .bn-item:focus{color:#fbbf24}
+
+    .ico{
+      width:20px;
+      height:20px;
+      fill:currentColor;
+    }
+
+    .bn-label{
+      font-size:10px;
+      font-weight:500;
+      color:inherit;
+    }
+
+    .bn-item:hover,
+    .bn-item.active{
+      color:var(--accent);
+      background:rgba(243,185,58,0.08);
+    }
+
     .bn-count{
       position:absolute;
       top:6px;
@@ -147,7 +213,7 @@
       transform:translateY(0);
     }
 
-    /* Header - compact */
+    /* DESKTOP HEADER (site-header) – existing */
     .site-header{
       position:fixed;top:0;left:0;right:0;z-index:60;width:100%;
       transition:background .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease), transform .15s var(--ease);
@@ -214,8 +280,287 @@
     .dropdown-head{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03); color:#eef4f6}
     .dropdown-muted{color:var(--muted);font-size:12px;margin-top:4px}
 
-    /* Hero - compact */
-    .hero{position:relative;min-height:calc(100vh - var(--header-h));overflow:hidden;padding:28px 0 36px}
+    /* HEADER */
+    .header{
+      position:fixed;
+      top:0;left:0;right:0;
+      height:var(--header-h);
+      background:#000000;
+      border-bottom:1px solid rgba(15,23,42,0.9);
+      backdrop-filter:blur(18px);
+      z-index:200;
+      box-shadow:0 12px 40px rgba(0,0,0,0.9);
+    }
+
+    .header .header-inner{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      height:100%;
+      padding:0 10px;
+    }
+
+    .header .logo{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      font-weight:800;
+      font-size:18px;
+      color:var(--accent);
+      letter-spacing:.02em;
+      margin-left:10px;
+    }
+
+    .header .logo img{
+      width:26px;
+      height:26px;
+      border-radius:9px;
+    }
+
+    .header .logo-text{
+      display:flex;
+      flex-direction:column;
+      line-height:1.1;
+    }
+
+    .header .logo-main{
+      font-size:15px;
+    }
+
+    .header .logo-sub{
+      font-size:10px;
+      font-weight:500;
+      color:var(--muted-soft);
+      opacity:.9;
+    }
+
+    .header .header-actions{
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+
+    .header-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:10px;
+      font-weight:600;
+      background:radial-gradient(circle at 0 0, rgba(243,185,58,0.4), transparent 55%), #020617;
+      border:1px solid rgba(243,185,58,0.45);
+      color:#fefce8;
+      box-shadow:0 12px 30px rgba(0,0,0,0.85), 0 0 25px rgba(243,185,58,0.35);
+      white-space:nowrap;
+    }
+    .header-pill i{ font-size:9px; }
+
+    @media (max-width:360px){
+      .header-pill{ display:none; }
+    }
+
+    .header .nav-toggle{
+      width:32px;
+      height:32px;
+      background:#000000;
+      border:1px solid rgba(55,65,81,0.9);
+      border-radius:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#e5e7eb;
+      cursor:pointer;
+      transition:all var(--trans);
+      box-shadow:0 10px 26px rgba(0,0,0,0.9);
+      margin-right:10px;
+    }
+    .header .nav-toggle:hover{
+      background:#020617;
+      border-color:rgba(243,185,58,0.75);
+      color:var(--accent);
+      transform:translateY(-1px);
+    }
+
+    /* DRAWER */
+    .app-drawer{
+      position:fixed;
+      top:var(--header-h);
+      right:0;
+      bottom:var(--bottom-nav-h);
+      width:82%;
+      max-width:380px;
+      background:#000000;
+      border-left:0px solid rgba(30,64,175,0.75);
+      box-shadow:-30px 0 60px rgba(0,0,0,0.98);
+      transform:translateX(100%);
+      transition:transform var(--trans);
+      z-index:300;
+      display:flex;
+      flex-direction:column;
+    }
+    .app-drawer.open{ transform:translateX(0); }
+
+    .drawer-scroller{
+      flex:1;
+      overflow-y:auto;
+      padding:14px 14px 18px;
+    }
+
+    .drawer-header{
+      padding-bottom:12px;
+      margin-bottom:12px;
+      border-bottom:1px solid rgba(30,64,175,0.7);
+    }
+
+    .drawer-title-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:6px;
+    }
+
+    .drawer-title{
+      font-size:15px;
+      font-weight:800;
+      color:#f9fafb;
+    }
+
+    .drawer-chip{
+      font-size:9px;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      padding:5px 9px;
+      border-radius:999px;
+      background:#020617;
+      border:1px solid rgba(148,163,184,0.55);
+      color:#e5e7eb;
+      white-space:nowrap;
+    }
+
+    .drawer-subtitle{
+      margin-top:6px;
+      font-size:11px;
+      line-height:1.4;
+      color:#9ca3af;
+    }
+
+    .drawer-links{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .drawer-section-heading{
+      margin:16px 2px 4px;
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.16em;
+      color:#6b7280;
+    }
+
+    .drawer-link{
+      position:relative;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:11px 11px 11px 12px;
+      border-radius:14px;
+      color:#e8eef1;
+      border:1px solid rgba(31,41,55,0.9);
+      font-size:13px;
+      background:#020617;
+      box-shadow:0 16px 40px rgba(0,0,0,0.95);
+      transition:all var(--trans-fast);
+    }
+
+    .drawer-link--accent{
+      border-color:rgba(243,185,58,0.8);
+      background:radial-gradient(circle at 0 0, rgba(243,185,58,0.16), transparent 65%), #020617;
+    }
+
+    .drawer-icon-wrap{
+      width:26px;
+      height:26px;
+      border-radius:999px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:#000000;
+      border:1px solid rgba(148,163,184,0.65);
+      flex-shrink:0;
+    }
+
+    .drawer-icon-wrap i{
+      font-size:13px;
+      color:var(--accent);
+    }
+
+    .drawer-text-block{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+    }
+
+    .drawer-link-title{
+      font-size:13px;
+      font-weight:600;
+      color:#f9fafb;
+    }
+
+    .drawer-link-caption{
+      font-size:11px;
+      color:#9ca3af;
+    }
+
+    .drawer-tag{
+      position:absolute;
+      right:10px;
+      top:10px;
+      font-size:9px;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      padding:3px 7px;
+      border-radius:999px;
+      background:rgba(22,163,74,0.14);
+      color:#4ade80;
+      border:1px solid rgba(22,163,74,0.7);
+    }
+
+    .drawer-link:hover{
+      background:#000000;
+      border-color:rgba(243,185,58,0.85);
+      transform:translateY(-1px);
+      box-shadow:0 20px 48px rgba(0,0,0,1), 0 0 18px rgba(243,185,58,0.35);
+    }
+
+    .drawer-link:active{
+      transform:translateY(0);
+      box-shadow:0 10px 30px rgba(0,0,0,1);
+    }
+
+    .drawer-mask{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.65);
+      backdrop-filter:blur(6px);
+      z-index:250;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity var(--trans);
+    }
+    .drawer-mask.open{
+      opacity:1;
+      pointer-events:auto;
+    }
+
+    /* Hero */
+    .hero{
+      position:relative;
+      min-height:calc(100vh - var(--header-h));
+      overflow:hidden;
+      padding:28px 0 36px;
+    }
     .hero::before{
       content:"";position:absolute;inset:0;
       background:
@@ -233,16 +578,46 @@
     .cta:hover{ transform: translateY(-2px); }
 
     /* bottle decorative row */
-    .bottles{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:18px 0 22px}
-    .bottle-hero{display:block;width:auto;height:120px;object-fit:contain;filter:drop-shadow(0 14px 22px rgba(0,0,0,0.7))}
+    .bottles{
+      display:flex;
+      justify-content:center;
+      align-items:flex-end;
+      gap:12px;
+      margin:18px 0 22px;
+      flex-wrap:wrap;
+    }
+    .bottle-hero{
+      display:block;
+      width:auto;
+      height:120px;
+      max-width:100%;
+      object-fit:contain;
+      filter:drop-shadow(0 14px 22px rgba(0,0,0,0.7))
+    }
     @media(min-width:640px){ .bottle-hero{height:140px} }
     @media(min-width:768px){ .bottle-hero{height:180px} }
     @media(min-width:1024px){ .bottle-hero{height:240px} }
 
-    /* products - compact paddings/gaps */
-    .products{background: linear-gradient(180deg, transparent, rgba(6,6,6,0.45) 30%, rgba(3,3,3,0.85)); padding:28px 0 56px; position:relative; z-index:2}
-    .products-grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:center}
-    @media(min-width:1024px){ .products-grid{grid-template-columns:1fr 1fr;gap:20px} }
+    /* products */
+    .products{
+      background: linear-gradient(180deg, transparent, rgba(6,6,6,0.45) 30%, rgba(3,3,3,0.85));
+      padding:28px 0 56px;
+      position:relative;
+      z-index:2;
+    }
+    .products-grid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:14px;
+      align-items:center;
+      width:100%;
+    }
+    @media(min-width:1024px){
+      .products-grid{
+        grid-template-columns:1fr 1fr;
+        gap:20px;
+      }
+    }
 
     .card{
       background: linear-gradient(180deg, rgba(255,255,255,0.014), rgba(255,255,255,0.008));
@@ -271,7 +646,11 @@
       line-height:1.6;
     }
 
-    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
     .btn-primary{
       background: linear-gradient(180deg, var(--accent), var(--accent-strong));
       color:#050505;
@@ -303,9 +682,28 @@
     }
     .btn-ghost:hover{ transform: translateY(-2px); background: rgba(255,255,255,0.02); color:#eef4f6; }
 
-    /* carousel - smaller ring */
-    .carousel{position:relative;display:flex;align-items:center;justify-content:center;gap:10px}
-    .nav-btn{width:40px;height:40px;border-radius:999px;background:linear-gradient(180deg,var(--accent),#e7a83a);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow: 0 10px 28px rgba(0,0,0,0.6);transition:transform .14s var(--ease)}
+    /* carousel */
+    .carousel{
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+      max-width:100%;
+    }
+    .nav-btn{
+      width:40px;
+      height:40px;
+      border-radius:999px;
+      background:linear-gradient(180deg,var(--accent),#e7a83a);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+      transition:transform .14s var(--ease)
+    }
     .nav-btn:hover{ transform: translateY(-3px) scale(1.02) }
 
     .gold-ring{
@@ -314,24 +712,77 @@
                   linear-gradient(135deg, rgba(243,185,58,0.95), rgba(191,127,22,0.9));
       display:flex;align-items:center;justify-content:center;box-shadow: inset 0 -6px 22px rgba(0,0,0,0.25), 0 20px 44px rgba(0,0,0,0.6);
       transition: transform .18s var(--ease);
+      max-width:100%;
     }
-    .gold-inner{width:220px;height:220px;border-radius:50%;background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));display:flex;align-items:center;justify-content:center}
-    @media(min-width:1024px){ .gold-ring{width:300px;height:300px} .gold-inner{width:260px;height:260px} }
+    .gold-inner{
+      width:220px;
+      height:220px;
+      border-radius:50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      display:flex;align-items:center;justify-content:center;
+      max-width:100%;
+    }
+    @media(min-width:1024px){
+      .gold-ring{width:300px;height:300px}
+      .gold-inner{width:260px;height:260px}
+    }
 
-    .product-visual img, .product-visual svg{max-width:100%;height:auto;width:auto;filter: drop-shadow(0 16px 30px rgba(0,0,0,0.6)); border-radius:6px}
+    .product-visual img, .product-visual svg{
+      max-width:100%;
+      height:auto;
+      width:auto;
+      filter: drop-shadow(0 16px 30px rgba(0,0,0,0.6));
+      border-radius:6px;
+      display:block;
+    }
     .product-visual img{height:140px}
     @media(min-width:640px){ .product-visual img{height:160px} }
     @media(min-width:1024px){ .product-visual img{height:230px} }
 
-    .detail-bubble{position:absolute;top:-10px;left:-44px;text-align:center;transform:translateY(-2px);background:rgba(255,255,255,0.02);padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.02);box-shadow:0 6px 14px rgba(0,0,0,0.55);font-size:12px}
+    .detail-bubble{
+      position:absolute;top:-10px;left:-44px;text-align:center;transform:translateY(-2px);
+      background:rgba(255,255,255,0.02);padding:6px;border-radius:8px;
+      border:1px solid rgba(255,255,255,0.02);box-shadow:0 6px 14px rgba(0,0,0,0.55);font-size:12px
+    }
     .detail-bubble.right{left:auto;right:-44px}
 
-    .dots{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
-    .dot{width:9px;height:9px;border-radius:50%;background:#394152;cursor:pointer;border:none;transition: transform .14s var(--ease), box-shadow .14s}
-    .dot.active{width:11px;height:11px;background:var(--accent);box-shadow: 0 6px 18px rgba(243,185,58,0.12)}
+    .dots{
+      position:absolute;
+      bottom:-22px;
+      left:50%;
+      transform:translateX(-50%);
+      display:flex;
+      gap:6px;
+      width:auto;
+    }
+    .dot{
+      width:9px;
+      height:9px;
+      border-radius:50%;
+      background:#394152;
+      cursor:pointer;
+      border:none;
+      transition: transform .14s var(--ease), box-shadow .14s
+    }
+    .dot.active{
+      width:11px;
+      height:11px;
+      background:var(--accent);
+      box-shadow: 0 6px 18px rgba(243,185,58,0.12)
+    }
 
     /* autoplay toggle small */
-    .autoplay-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.01);border:1px solid rgba(255,255,255,0.03);cursor:pointer;font-size:13px}
+    .autoplay-toggle{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 8px;
+      border-radius:8px;
+      background:rgba(255,255,255,0.01);
+      border:1px solid rgba(255,255,255,0.03);
+      cursor:pointer;
+      font-size:13px;
+    }
     .autoplay-toggle:hover{ transform: translateY(-2px) }
     .muted{color:var(--muted)}
     .muted-2{color:var(--muted-2)}
@@ -368,43 +819,156 @@
     }
 
     @media(max-width:640px){
-      :root{ --container-w:100%; --header-h:56px; --bottom-nav-h:calc(64px + env(safe-area-inset-bottom, 0px)); }
+      :root{
+        --container-w:100%;
+      }
+      header.site-header{display:none;}
       .container{padding:0 14px}
-      header.site-header{display:none}
-      .mobile-topbar{
-        display:block;
-        position:sticky;
-        top:0;
-        z-index:65;
-        height:56px;
-        background: linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(20,15,10,0.95) 50%, rgba(15,10,5,0.92) 100%);
-        border-bottom:1px solid rgba(243,185,58,0.18);
-        backdrop-filter:blur(10px);
-        -webkit-backdrop-filter:blur(10px);
+
+      .card{
+        border-radius:18px;
+        padding:14px 13px;
       }
-      body{
-        padding-top:0;
-        padding-bottom:calc(var(--bottom-nav-h) + 12px);
+
+      .products{
+        padding-top:16px;
       }
-      .header-inner{gap:8px}
-      .header-actions .hbtn{padding:6px 8px;gap:6px}
-      .header-actions .hbtn span{display:none}
-      #toongaOpenNav{display:none !important}
-      .app-bottom-nav{display:flex;align-items:center}
+
+      .products-grid{
+        gap:14px;
+      }
+
+      .carousel{
+        flex-direction:row;
+        flex-wrap:nowrap;
+        align-items:center;
+        justify-content:center;
+        gap:10px;
+      }
+
+      .nav-btn{
+        width:34px;
+        height:34px;
+      }
+
+      .gold-ring{
+        width:210px;
+        height:210px;
+        border-radius:999px;
+      }
+
+      .gold-inner{
+        width:176px;
+        height:176px;
+        border-radius:999px;
+      }
+
+      .product-visual img{
+        height:130px;
+        border-radius:10px;
+      }
+
+      .autoplay-toggle{
+        display:none !important;
+      }
+
+      .hero-inner{
+        padding-top:4px;
+      }
+
+      .eyebrow{
+        font-size:9px;
+        letter-spacing:0.16em;
+      }
+
+      h1{
+        font-size:22px;
+      }
+    }
+
+    @media(min-width:641px){
+      .header,
+      .app-drawer,
+      .drawer-mask,
+      .app-bottom-nav{display:none;}
+      body{padding-bottom:0;}
+      .app-main{min-height:calc(100vh - var(--header-h));}
     }
 
     @media(max-width:480px){
-      .header-inner{padding:4px 6px}
-      .logo-text{display:none}
+      .header .header-inner{padding:4px 8px}
       .hbtn span:not(.badge){display:none}
-      .products-grid{gap:10px}
-      .avatar-item{width:84px}
-      .ring{width:84px;height:84px}
-      .inner{width:68px;height:68px}
+      .products-grid{gap:12px}
       .dots{bottom:-18px}
+      .nav-btn{
+        width:32px;
+        height:32px;
+      }
+
+      .actions{
+        gap:6px;
+      }
+      .btn-primary{
+        border-radius:999px;
+      }
     }
+
+    /* Extra small tweaks */
+    @media(max-width:400px){
+      .products-grid{
+        gap:12px;
+      }
+
+      /* Extra shrink so arrows + circle fit perfectly on smallest phones */
+      .gold-ring{
+        width:185px;
+        height:185px;
+      }
+      .gold-inner{
+        width:152px;
+        height:152px;
+      }
+
+      .nav-btn{
+        width:30px;
+        height:30px;
+      }
+      .actions{
+        flex-direction:column;
+        align-items:stretch;
+      }
+      .actions .btn-primary{
+        flex:1;
+        justify-content:center;
+        display:flex;
+      }
+
+      .autoplay-toggle span{
+        font-size:11px;
+      }
+    }
+
+    /* ==== Dark Scrollbar ==== */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0a0a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #2a2a2a, #444);
+      border-radius: 8px;
+      border: 2px solid #0a0a0a;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #3a3a3a, #555);
+    }
+
   </style>
+
   @vite(['resources/js/public/category-featured.js'])
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 @php
     $cartCount = $cartCount
@@ -435,313 +999,522 @@
 @endphp
 <body data-cart-count="{{ $cartCount }}">
   <div id="cart-toast" class="cart-toast" role="status" aria-live="polite"></div>
-  <!-- Compact mobile top bar -->
-  <div class="mobile-topbar" role="banner">
-    <div class="container mtb-inner">
-      <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
-        <div class="logo-badge">
-          <img src="/image/logo.png" alt="Toonga logo" width="20" height="20">
-          <span class="logo-dot" aria-hidden="true"></span>
-        </div>
-        <div class="logo-text">
-          <div class="logo-title">Toonga</div>
-          <div class="logo-sub">Save While Spending</div>
-        </div>
-      </a>
-      <div class="spacer"></div>
-      @guest
-        <a href="/login" class="mtb-btn" aria-label="Account">
-          <i class="fas fa-user"></i>
-        </a>
-      @else
-        <a href="/profile" class="mtb-avatar" aria-label="Account">
-          <span class="mtb-initial">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
-        </a>
-      @endguest
-    </div>
-  </div>
 
-  <header id="site-header" class="site-header" role="banner">
-    <div class="container header-inner">
-      <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
-        <div class="logo-badge">
-          <img src="/image/logo.png" alt="Toonga logo" width="20" height="20">
-          <span class="logo-dot" aria-hidden="true"></span>
-        </div>
-        <div class="logo-text">
-          <div class="logo-title">Toonga</div>
-          <div class="logo-sub">Save While Spending</div>
-        </div>
-      </a>
+  @include('partials.site-header')
 
-      <div class="spacer"></div>
+  <!-- Artistic header overrides (desktop only, mobile hides site-header) -->
+  <style>
+    header.site-header{
+      position:fixed;
+      top:0;
+      left:0;
+      right:0;
+      z-index:70;
+      width:100%;
+      height:var(--header-h);
+      transition:all .35s var(--ease);
+      background: linear-gradient(135deg, rgba(10,10,10,0.85) 0%, rgba(20,15,10,0.9) 50%, rgba(15,10,5,0.85) 100%);
+      border-bottom:2px solid transparent;
+      backdrop-filter: blur(20px) saturate(120%);
+      -webkit-backdrop-filter: blur(20px) saturate(120%);
+      overflow:visible;
+    }
 
-      <nav class="header-actions">
-        <!-- Category dropdown -->
-        <div id="cat-dropdown" class="dropdown" data-dropdown>
-          <button id="cat-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false">
-            <span id="cat-label" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ isset($category) ? ($category->name ?? 'Browse') : 'Browse' }}</span>
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="dropdown-panel">
-            <div class="dropdown-head">
-              <div class="dropdown-head-title">Categories</div>
-              <div class="dropdown-muted">Choose a category</div>
-            </div>
-            <div id="cat-items" class="dropdown-list"></div>
-          </div>
-        </div>
+    header.site-header::before {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: -100%;
+      width: 300%;
+      height: 2px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        var(--accent) 25%,
+        var(--accent-strong) 50%,
+        var(--accent) 75%,
+        transparent 100%);
+      animation: borderFlow 8s linear infinite;
+      opacity: 0.6;
+      z-index: 1;
+    }
 
-        <!-- Offers -->
-        <div id="rewards-dropdown" class="dropdown" data-dropdown>
-          <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
-            <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
-            <span id="rewards-badge" class="badge" style="display:none">0</span>
-            <span>Offers</span>
-          </button>
-          <div id="rewards-panel" class="dropdown-panel" style="min-width:260px">
-            <div class="dropdown-head">
-              <div class="dropdown-head-title">Special Offers</div>
-              <div class="dropdown-muted">Redeem using your miles</div>
-            </div>
-            <div id="rewards-list" style="padding:6px">
-              <div class="dropdown-item" style="cursor:default;opacity:0.6">No offers available right now.</div>
-            </div>
-            <div style="padding:8px 10px;text-align:right">
-              <button id="rewards-close" class="hbtn" style="background:transparent;border:0;padding:8px 10px">Close</button>
-            </div>
-          </div>
-        </div>
+    @keyframes borderFlow {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
 
-        <!-- Cart -->
-        <a class="hbtn cart-link" href="{{ route('cart.index') }}" title="Cart" aria-label="Cart">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <circle cx="9" cy="21" r="1"/>
-            <circle cx="20" cy="21" r="1"/>
-            <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>Cart</span>
-          @if($cartCount > 0)
-            <span class="badge-count" aria-live="polite">{{ min($cartCount, 99) }}</span>
-          @endif
-        </a>
+    header.site-header::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 20%;
+      width: 150px;
+      height: 150px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      border-radius: 50%;
+      animation: orbFloat 15s ease-in-out infinite;
+      pointer-events: none;
+      filter: blur(40px);
+      opacity: 0.3;
+      transform: translateY(-50%);
+      z-index: 0;
+    }
 
-        <!-- Contact + Stores -->
-        <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
-          <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
-          <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
-          <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
-          <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
-        </div>
+    @keyframes orbFloat {
+      0%, 100% { transform: translate(0, -50%) scale(1); }
+      33% { transform: translate(30px, calc(-50% + 10px)) scale(1.1); }
+      66% { transform: translate(-20px, calc(-50% - 5px)) scale(0.9); }
+    }
 
-        <!-- Auth -->
-        @guest
-          <a href="/login" class="hbtn" title="Sign In"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg><span>Sign In</span></a>
-        @else
-          <div id="user-dropdown" class="dropdown" data-dropdown>
-            <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
-              <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
-              <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-            <div class="dropdown-panel" style="min-width:220px">
-              <div class="dropdown-head">
-                <div class="dropdown-head-title">Signed in</div>
-                <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
-              </div>
-              <div style="padding:6px">
-                <a class="dropdown-item" href="/account">My Account</a>
-                <form id="logout-form" method="POST" action="/logout">@csrf
-                  <button type="submit" class="dropdown-item">Logout</button>
-                </form>
-              </div>
-            </div>
-          </div>
-        @endguest
-      </nav>
-    </div>
+    header.site-header.scrolled{
+      background: linear-gradient(135deg, rgba(5,5,5,0.98) 0%, rgba(15,10,8,0.98) 50%, rgba(10,8,5,0.98) 100%);
+      box-shadow: 0 10px 40px rgba(243,185,58,0.1), 0 20px 60px rgba(0,0,0,0.9);
+      border-bottom-color: rgba(243,185,58,0.2);
+    }
 
-    <style>
-      /* Artistic Header CSS (mirrors homepage) */
-      header.site-header{
-        position:fixed;top:0;left:0;right:0;z-index:70;width:100%;height:var(--header-h);
-        transition:all .35s var(--ease);
-        background: linear-gradient(135deg, rgba(10,10,10,0.85) 0%, rgba(20,15,10,0.9) 50%, rgba(15,10,5,0.85) 100%);
-        border-bottom:2px solid transparent;
-        backdrop-filter: blur(20px) saturate(120%);
-        -webkit-backdrop-filter: blur(20px) saturate(120%);
-        overflow:visible;
-      }
-      header.site-header::before{
-        content:'';position:absolute;bottom:-2px;left:-100%;width:300%;height:2px;
-        background:linear-gradient(90deg,transparent 0%,var(--accent) 25%,var(--accent-strong) 50%,var(--accent) 75%,transparent 100%);
-        animation:borderFlow 8s linear infinite;opacity:.6;z-index:1;
-      }
-      @keyframes borderFlow{0%{left:-100%}100%{left:100%}}
-      header.site-header::after{
-        content:'';position:absolute;top:50%;left:20%;width:150px;height:150px;
-        background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
-        border-radius:50%;animation:orbFloat 15s ease-in-out infinite;pointer-events:none;
-        filter:blur(40px);opacity:.3;transform:translateY(-50%);z-index:0;
-      }
-      @keyframes orbFloat{0%,100%{transform:translate(0,-50%) scale(1)}33%{transform:translate(30px,calc(-50% + 10px)) scale(1.1)}66%{transform:translate(-20px,calc(-50% - 5px)) scale(.9)}}
-      header.site-header.scrolled{
-        background: linear-gradient(135deg, rgba(5,5,5,0.98) 0%, rgba(15,10,8,0.98) 50%, rgba(10,8,5,0.98) 100%);
-        box-shadow: 0 10px 40px rgba(243,185,58,0.1), 0 20px 60px rgba(0,0,0,0.9);
-        border-bottom-color: rgba(243,185,58,0.2);
-      }
-      .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;height:100%;position:relative;z-index:2}
-      .logo-wrap{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;transition:transform .35s var(--ease), filter .35s var(--ease);position:relative;z-index:2}
-      .logo-wrap::before{content:'';position:absolute;inset:-4px;background:radial-gradient(circle at center,var(--accent-glow),transparent);border-radius:14px;opacity:0;transition:opacity .35s var(--ease);z-index:-1;filter:blur(12px)}
-      .logo-wrap:hover{transform:translateY(-2px)}
-      .logo-wrap:hover::before{opacity:1}
-      .logo-badge{position:relative;padding:8px;border-radius:12px;background:linear-gradient(135deg, rgba(243,185,58,0.1), rgba(251,191,36,0.05));border:1px solid rgba(243,185,58,0.3);box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1);display:flex;align-items:center;justify-content:center;width:36px;height:36px;animation:logoGlow 3s ease-in-out infinite}
-      @keyframes logoGlow{0%,100%{box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1)}50%{box-shadow:0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 30px rgba(243,185,58,0.3)}}
-      .logo-badge img{display:block;width:20px;height:20px;border-radius:6px;object-fit:cover;filter:brightness(1.1) drop-shadow(0 2px 4px rgba(0,0,0,0.5))}
-      .logo-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#10b981;border-radius:999px;box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);animation:dotPulse 2000ms infinite;z-index:10}
-      @keyframes dotPulse{0%{transform:scale(1);box-shadow:0 0 0 2px rgba(0,0,0,0.8),0 0 10px rgba(16,185,129,0.5)}50%{transform:scale(1.2);box-shadow:0 0 0 3px rgba(0,0,0,0.8),0 0 20px rgba(16,185,129,0.8)}100%{transform:scale(1);box-shadow:0 0 0 2px rgba(0,0,0,0.8),0 0 10px rgba(16,185,129,0.5)}}
-      .logo-text{display:none}
-      @media(min-width:480px){.logo-text{display:block}}
-      .logo-title{font-size:15px;font-weight:800;line-height:1.2;background:linear-gradient(135deg,#fef3c7,var(--accent-strong),#fde68a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:.5px;filter:drop-shadow(0 0 10px var(--accent-glow))}
-      .logo-sub{font-size:11px;opacity:.7;line-height:1.3;color:var(--muted-2);font-weight:500;letter-spacing:.3px}
-      .spacer{flex:1;min-width:8px}
-      .header-actions{display:flex;align-items:center;gap:8px;position:relative;z-index:2}
-      .hbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;height:36px;padding:0 14px;border-radius:11px;border:1px solid rgba(243,185,58,0.15);background:linear-gradient(135deg, rgba(30,30,30,0.6), rgba(20,20,20,0.8));color:#e6eef0;cursor:pointer;transition:all .25s var(--ease);box-shadow:0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);-webkit-tap-highlight-color:transparent;font-weight:500;font-size:13px;position:relative;overflow:hidden}
-      .hbtn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent-glow),transparent);opacity:0;transition:opacity .25s var(--ease);border-radius:11px;z-index:0}
-      .hbtn>*{position:relative;z-index:1}
-      .hbtn:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.6), 0 0 30px rgba(243,185,58,0.2), inset 0 1px 0 rgba(255,255,255,0.1);background:linear-gradient(135deg, rgba(40,35,30,0.8), rgba(30,25,20,0.9));border-color:rgba(243,185,58,0.4)}
-      .hbtn:hover::before{opacity:.3}
-      .hbtn:active{transform:translateY(-1px)}
-      .hbtn .icon{width:18px;height:18px;display:inline-block;flex:0 0 auto;opacity:.95;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.3))}
-    .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#000;font-size:11px;font-weight:700;line-height:1}
-    .hbtn.cart-link{position:relative;overflow:visible}
-    .hbtn.cart-link .badge-count{
-      position:absolute;
-      top:-6px;
-      right:-6px;
-      min-width:18px;
-      height:18px;
-      padding:0 6px;
-      background:var(--accent-strong);
-      color:#111;
-      border-radius:999px;
-      font-size:11px;
-      font-weight:700;
-      line-height:1;
-      box-shadow:0 6px 16px rgba(0,0,0,0.45);
+    .header-inner{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding:8px 0;
+      height:100%;
+      position:relative;
+      z-index:2;
+    }
+
+    .logo-wrap{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:6px;
+      border-radius:12px;
+      transition:transform .35s var(--ease), filter .35s var(--ease);
+      position:relative;
+      z-index:2;
+    }
+
+    .logo-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      background: radial-gradient(circle at center, var(--accent-glow), transparent);
+      border-radius: 14px;
+      opacity: 0;
+      transition: opacity .35s var(--ease);
+      z-index: -1;
+      filter: blur(12px);
+    }
+
+    .logo-wrap:hover { transform:translateY(-2px); }
+    .logo-wrap:hover::before { opacity: 1; }
+
+    .logo-badge{
+      position:relative;
+      padding:8px;
+      border-radius:12px;
+      background: linear-gradient(135deg, rgba(243,185,58,0.1), rgba(251,191,36,0.05));
+      border: 1px solid rgba(243,185,58,0.3);
+      box-shadow:
+        0 4px 14px rgba(0,0,0,0.6),
+        inset 0 1px 0 rgba(255,255,255,0.1),
+        0 0 20px rgba(243,185,58,0.1);
       display:flex;
       align-items:center;
       justify-content:center;
+      width:36px;
+      height:36px;
+      animation: logoGlow 3s ease-in-out infinite;
     }
-      .divider{width:1px;height:14px;background:rgba(243,185,58,0.2);margin:0 6px}
-      .dropdown{position:relative}
-      .dropdown-panel{position:absolute;top:calc(100% + 10px);right:0;min-width:240px;border-radius:16px;overflow:hidden;border:1px solid rgba(243,185,58,0.2);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);background:linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));box-shadow:0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(243,185,58,0.1), inset 0 1px 0 rgba(255,255,255,0.05);display:none;transform-origin:top right;transition:opacity .2s var(--ease), transform .2s var(--ease);opacity:0;transform:translateY(-6px) scale(.98);z-index:100}
-      .dropdown.open .dropdown-panel{display:block;opacity:1;transform:translateY(0) scale(1)}
-      .dropdown-list{max-height:400px;overflow-y:auto}
-      .dropdown-item{width:100%;display:block;text-align:left;padding:12px 16px;color:#e9eef0;background:transparent;border:none;cursor:pointer;font-size:14px;transition:all .2s var(--ease);position:relative}
-      .dropdown-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--accent),var(--accent-strong));opacity:0;transition:opacity .2s var(--ease)}
-      .dropdown-item:hover{background:rgba(243,185,58,0.08);transform:translateX(4px);color:var(--accent-strong)}
-      .dropdown-item:hover::before{opacity:1}
-      .dropdown-head{padding:14px 16px;border-bottom:1px solid rgba(243,185,58,0.15);color:#eef4f6;background:linear-gradient(180deg, rgba(243,185,58,0.05), transparent)}
-      .dropdown-head-title{font-weight:600;font-size:15px}
-      .dropdown-muted{color:var(--muted);font-size:13px;margin-top:4px}
 
-      /* small icon buttons for contact links */
-      .hbtn.small{ padding:6px 8px; border-radius:10px; min-height:32px }
-      .header-cta .hbtn i{ font-size:14px }
-      /* Hide header Pay button if present */
-      #toongaOpenNav{ display:none !important }
-      /* Hide Search button if present */
-      .header-actions .hbtn[title="Search"], .header-actions .hbtn[aria-label="Search"]{ display:none !important }
-    </style>
+    @keyframes logoGlow {
+      0%, 100% { box-shadow: 0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 20px rgba(243,185,58,0.1); }
+      50% { box-shadow: 0 4px 14px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1), 0 0 30px rgba(243,185,58,0.3); }
+    }
 
-    <script>
-      let cartCount = Number(document.body.dataset.cartCount || 0);
-      const cartToast = document.getElementById('cart-toast');
-      let cartToastTimer;
-      function updateCartBadges(nextCount){
-        cartCount = Math.max(0, Number(nextCount) || 0);
-        document.body.dataset.cartCount = String(cartCount);
-        window.__cartCount = cartCount;
-        const display = Math.min(cartCount, 99);
+    .logo-badge img{
+      display:block;
+      width:20px;
+      height:20px;
+      border-radius:6px;
+      object-fit:cover;
+      filter:brightness(1.1) drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+    }
 
-        const desktopBtn = document.querySelector('.hbtn.cart-link');
-        if (desktopBtn) {
-          let badge = desktopBtn.querySelector('.badge-count');
-          if (cartCount > 0) {
-            if (!badge) {
-              badge = document.createElement('span');
-              badge.className = 'badge-count';
-              badge.setAttribute('aria-live', 'polite');
-              desktopBtn.appendChild(badge);
-            }
-            badge.textContent = display;
-          } else if (badge) {
-            badge.remove();
-          }
-        }
+    .logo-dot{
+      position:absolute;
+      top:-3px;
+      right:-3px;
+      width:10px;
+      height:10px;
+      background:#10b981;
+      border-radius:999px;
+      box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);
+      animation:dotPulse 2000ms infinite;
+      z-index: 10;
+    }
 
-        const mobileBtn = document.querySelector('.app-bottom-nav .bn-item[data-nav="cart"]');
-        if (mobileBtn) {
-          let badge = mobileBtn.querySelector('.bn-count');
-          if (cartCount > 0) {
-            if (!badge) {
-              badge = document.createElement('span');
-              badge.className = 'bn-count';
-              badge.setAttribute('aria-hidden', 'true');
-              mobileBtn.appendChild(badge);
-            }
-            badge.textContent = display;
-          } else if (badge) {
-            badge.remove();
-          }
-        }
-      }
-      function showCartToast(message){
-        if (!cartToast) return;
-        cartToast.textContent = message;
-        cartToast.classList.add('show');
-        clearTimeout(cartToastTimer);
-        cartToastTimer = setTimeout(()=>cartToast.classList.remove('show'), 2400);
-      }
-      updateCartBadges(cartCount);
+    .logo-text{display:none}
+    @media(min-width:480px){.logo-text{display:block}}
+    .logo-title{
+      font-size:15px;
+      font-weight:800;
+      line-height:1.2;
+      background: linear-gradient(135deg,#fef3c7,var(--accent-strong),#fde68a);
+      -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;
+      background-clip:text;
+      letter-spacing:.5px;
+      filter:drop-shadow(0 0 10px var(--accent-glow));
+    }
+    .logo-sub{
+      font-size:11px;
+      opacity:.7;
+      line-height:1.3;
+      color:var(--muted-2);
+      font-weight:500;
+      letter-spacing:.3px;
+    }
 
-      (function(){
-        const dropdowns = document.querySelectorAll('[data-dropdown]');
-        function openDropdown(el, open){ if(!el) return; el.classList.toggle('open', open); const btn=el.querySelector('button[aria-haspopup]'); const panel=el.querySelector('.dropdown-panel'); if(btn) btn.setAttribute('aria-expanded', String(open)); if(panel) panel.setAttribute('aria-hidden', String(!open)); }
-        document.addEventListener('click', (e)=>{ const t=e.target; if(!(t instanceof Element)) return; const wrap=t.closest('[data-dropdown]'); dropdowns.forEach(d=>{ if(d!==wrap) d.classList.remove('open'); }); });
-        document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ dropdowns.forEach(d=>d.classList.remove('open')); }});
+    .spacer{flex:1;min-width:8px}
 
-        // Populate categories
-        const elCatItems=document.getElementById('cat-items'); const elCatLabel=document.getElementById('cat-label'); const elCatDropdown=document.getElementById('cat-dropdown');
-        async function loadCats(){ try{ const res=await fetch('/api/categories',{headers:{Accept:'application/json'}}); const data=await res.json(); const cats=Array.isArray(data)?data:(data.data||[]); if(!elCatItems) return; elCatItems.innerHTML=''; cats.filter(c=>c&&c.is_active).forEach(c=>{ const slug=(c.slug||(c.name||'').toLowerCase().replace(/\s+/g,'-')); const a=document.createElement('a'); a.className='dropdown-item'; a.href=(slug==='nightlife')?'/reels':('/categories/'+slug); a.setAttribute('data-cat',slug); a.textContent=c.name||slug; elCatItems.appendChild(a); }); elCatItems.querySelectorAll('[data-cat]').forEach(a=>a.addEventListener('click',(ev)=>{ const s=ev.currentTarget.getAttribute('data-cat'); if(s&&elCatLabel){ elCatLabel.textContent=s.charAt(0).toUpperCase()+s.slice(1); openDropdown(elCatDropdown,false);} })); }catch(e){} }
-        loadCats();
-        document.getElementById('cat-toggle')?.addEventListener('click',(e)=>{ e.stopPropagation(); const dd=document.getElementById('cat-dropdown'); const willOpen=!dd.classList.contains('open'); openDropdown(dd,willOpen); });
-        document.getElementById('rewards-toggle')?.addEventListener('click',(e)=>{ e.stopPropagation(); const dd=document.getElementById('rewards-dropdown'); const willOpen=!dd.classList.contains('open'); openDropdown(dd,willOpen); });
-        document.getElementById('rewards-close')?.addEventListener('click',()=>{ openDropdown(document.getElementById('rewards-dropdown'),false); });
+    .header-actions{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      position:relative;
+      z-index:2;
+    }
 
-        // header scrolled state
-        const elHeader = document.getElementById('site-header');
-        const THRESH = 10; let scrolled=false; function onScroll(){ const next = window.scrollY > THRESH; if(next!==scrolled){ scrolled = next; elHeader?.classList.toggle('scrolled', scrolled); } }
-        window.addEventListener('scroll', onScroll, { passive:true });
-        onScroll();
-      })();
-    </script>
+    .hbtn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+      min-height:36px;
+      height:36px;
+      padding:0 14px;
+      border-radius:11px;
+      border:1px solid rgba(243,185,58,0.15);
+      background: linear-gradient(135deg, rgba(30,30,30,0.6), rgba(20,20,20,0.8));
+      color:#e6eef0;
+      cursor:pointer;
+      transition:all .25s var(--ease);
+      box-shadow:
+        0 4px 12px rgba(0,0,0,0.5),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      -webkit-tap-highlight-color: transparent;
+      font-weight:500;
+      font-size:13px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .hbtn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg,var(--accent-glow),transparent);
+      opacity: 0;
+      transition: opacity .25s var(--ease);
+      border-radius: 11px;
+      z-index: 0;
+    }
+
+    .hbtn > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hbtn:hover {
+      transform: translateY(-3px);
+      box-shadow:
+        0 8px 24px rgba(0,0,0,0.6),
+        0 0 30px rgba(243,185,58,0.2),
+        inset 0 1px 0 rgba(255,255,255,0.1);
+      background: linear-gradient(135deg, rgba(40,35,30,0.8), rgba(30,25,20,0.9));
+      border-color: rgba(243,185,58,0.4);
+    }
+
+    .hbtn:hover::before { opacity: 0.3; }
+    .hbtn:active { transform: translateY(-1px); }
+
+    .hbtn .icon{
+      width:18px;
+      height:18px;
+      display:inline-block;
+      flex:0 0 auto;
+      opacity:.95;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #000;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .divider{width:1px;height:14px;background:rgba(243,185,58,0.2);margin:0 6px}
+
+    .dropdown{position:relative}
+    .dropdown-panel{
+      position:absolute;
+      top:calc(100% + 10px);
+      right:0;
+      min-width:240px;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid rgba(243,185,58,0.2);
+      backdrop-filter: blur(16px) saturate(120%);
+      -webkit-backdrop-filter: blur(16px) saturate(120%);
+      background: linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));
+      box-shadow:
+        0 20px 60px rgba(0,0,0,0.8),
+        0 0 40px rgba(243,185,58,0.1),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+      display:none;
+      transform-origin: top right;
+      transition: opacity .2s var(--ease), transform .2s var(--ease);
+      opacity:0;
+      transform: translateY(-6px) scale(.98);
+      z-index: 100;
+    }
+    .dropdown.open .dropdown-panel{ display:block; opacity:1; transform: translateY(0) scale(1); }
+
+    .dropdown-list {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .dropdown-item{
+      width:100%;
+      display:block;
+      text-align:left;
+      padding:12px 16px;
+      color:#e9eef0;
+      background:transparent;
+      border:none;
+      cursor:pointer;
+      font-size:14px;
+      transition:all .2s var(--ease);
+      position:relative;
+    }
+    .dropdown-item::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg,var(--accent),var(--accent-strong));
+      opacity: 0;
+      transition: opacity .2s var(--ease);
+    }
+    .dropdown-item:hover {
+      background: rgba(243,185,58,0.08);
+      transform: translateX(4px);
+      color: var(--accent-strong);
+    }
+    .dropdown-item:hover::before {
+      opacity: 1;
+    }
+    .dropdown-head{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(243,185,58,0.15);
+      color:#eef4f6;
+      background: linear-gradient(180deg, rgba(243,185,58,0.05), transparent);
+    }
+    .dropdown-head-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .dropdown-muted{color:var(--muted);font-size:13px;margin-top:4px}
+
+    @media(max-width:640px){
+      header.site-header{display:none;} /* desktop header hidden on mobile */
+    }
+  </style>
+
+  <!-- MOBILE HEADER + DRAWER (from sample, only used on mobile) -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <img src="{{ asset('image/logo.png') }}" alt="Toonga">
+        <div class="logo-text">
+          <span class="logo-main">Toonga</span>
+          <div class="logo-sub">Marketplace</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="nav-toggle" aria-label="Menu">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+    </div>
   </header>
+
+  <div class="drawer-mask" id="drawerMask"></div>
+
+  <aside class="app-drawer" id="appDrawer" aria-hidden="true">
+    <div class="drawer-scroller">
+      <header class="drawer-header">
+        <div class="drawer-title-row">
+          <div class="drawer-title">Toonga menu</div>
+          <span class="drawer-chip">picks</span>
+        </div>
+      </header>
+
+      <nav class="drawer-links" aria-label="Quick Links">
+        <!-- QUICK LINKS -->
+        <a class="drawer-link" href="/">
+          <div class="drawer-icon-wrap">
+            <i class="fas fa-home"></i>
+          </div>
+          <div class="drawer-text-block">
+            <div class="drawer-link-title">Home</div>
+            <div class="drawer-link-caption">Browse all categories & deals</div>
+          </div>
+        </a>
+
+        <a class="drawer-link drawer-link--accent" href="/reels">
+          <div class="drawer-icon-wrap">
+            <i class="fas fa-martini-glass"></i>
+          </div>
+          <div class="drawer-text-block">
+            <div class="drawer-link-title">Nightlife Reels</div>
+            <div class="drawer-link-caption">Tickets for concerts, parties & Kigali nights</div>
+          </div>
+          <span class="drawer-tag">Live</span>
+        </a>
+
+        <a class="drawer-link" href="{{ route('cart.index') }}">
+          <div class="drawer-icon-wrap">
+            <i class="fas fa-shopping-cart"></i>
+          </div>
+          <div class="drawer-text-block">
+            <div class="drawer-link-title">Cart</div>
+            <div class="drawer-link-caption">Review your cart & saved picks</div>
+          </div>
+        </a>
+
+        @guest
+          <a class="drawer-link" href="/login">
+            <div class="drawer-icon-wrap">
+              <i class="fas fa-user"></i>
+            </div>
+            <div class="drawer-text-block">
+              <div class="drawer-link-title">Sign in</div>
+              <div class="drawer-link-caption">Track orders, cashback & rewards</div>
+            </div>
+          </a>
+        @else
+          <a class="drawer-link" href="/account">
+            <div class="drawer-icon-wrap">
+              <i class="fas fa-user"></i>
+            </div>
+            <div class="drawer-text-block">
+              <div class="drawer-link-title">Account</div>
+              <div class="drawer-link-caption">Profile, orders & savings</div>
+            </div>
+          </a>
+
+          <form method="POST" action="{{ route('logout') }}" style="margin:0;">
+            @csrf
+            <button type="submit" class="drawer-link" style="width:100%;border:0;cursor:pointer;text-align:left;background:#020617;">
+              <div class="drawer-icon-wrap">
+                <i class="fas fa-sign-out-alt"></i>
+              </div>
+              <div class="drawer-text-block">
+                <div class="drawer-link-title">Logout</div>
+                <div class="drawer-link-caption">Sign out of your account</div>
+              </div>
+            </button>
+          </form>
+        @endguest
+
+        <!-- CATEGORIES FROM ACTIVE PRODUCTS -->
+        @if(!empty($categories) && count($categories))
+          <div class="drawer-section-heading">Shop by category</div>
+
+          @foreach($categories as $cat)
+            @php
+              $slug = strtolower($cat->slug);
+              if ($slug === 'night-life') $slug = 'nightlife';
+
+              $icon = 'fa-tag';
+              $caption = 'Shop ' . strtolower($cat->name) . ' with cashback';
+
+              switch ($slug) {
+                case 'nightlife':
+                  $icon = 'fa-martini-glass';
+                  $caption = 'Concerts, parties & nightlife tickets';
+                  break;
+                case 'travel':
+                  $icon = 'fa-plane-departure';
+                  $caption = 'Trips, stays & getaways';
+                  break;
+                case 'electronics':
+                  $icon = 'fa-bolt';
+                  $caption = 'Phones, TVs & smart devices';
+                  break;
+                case 'cars':
+                  $icon = 'fa-car-side';
+                  $caption = 'Cars, rides & mobility deals';
+                  break;
+                case 'housing':
+                  $icon = 'fa-building';
+                  $caption = 'Apartments, homes & stays';
+                  break;
+                case 'beverage':
+                  $icon = 'fa-wine-glass';
+                  $caption = 'Wine & spirits, curated for you';
+                  break;
+              }
+
+              $href = $slug === 'nightlife'
+                ? '/reels'
+                : '/categories/' . $slug;
+            @endphp
+
+            <a class="drawer-link" href="{{ $href }}">
+              <div class="drawer-icon-wrap">
+                <i class="fas {{ $icon }}"></i>
+              </div>
+              <div class="drawer-text-block">
+                <div class="drawer-link-title">{{ $cat->name }}</div>
+                <div class="drawer-link-caption">{{ $caption }}</div>
+              </div>
+            </a>
+          @endforeach
+        @endif
+      </nav>
+    </div>
+  </aside>
 
   <main class="hero">
     <div class="hero-inner container">
       <div style="text-align:center;max-width:820px;margin:0 auto">
         <div class="eyebrow">THE EXPERIENCE OF GENERATION</div>
         <h1><span>IN EACH </span><span class="accent">BOTTLE</span></h1>
-        <!-- Removed descriptive paragraph and CTA per your request -->
       </div>
 
       <!-- products -->
       <section id="products" class="products" aria-labelledby="products-heading" style="margin-top:18px">
         <div class="container" style="padding:0">
           <div style="text-align:center;margin-bottom:8px">
-            <h2 id="products-heading" style="margin:0;font-weight:300;font-size:22px"><span style="color:var(--accent);font-weight:700">PREMIUM </span><span style="color:#eef4f6">Products</span></h2>
+            <h2 id="products-heading" style="margin:0;font-weight:300;font-size:22px">
+              <span style="color:var(--accent);font-weight:700">PREMIUM </span>
+              <span style="color:#eef4f6">Products</span>
+            </h2>
           </div>
 
           <div class="products-grid" style="margin-top:12px">
@@ -764,7 +1537,9 @@
 
                   <div style="margin-left:8px;display:flex;align-items:center;gap:6px">
                     <button id="autoplay-toggle" class="autoplay-toggle focus-ring" aria-pressed="true" title="Toggle autoplay">
-                      <svg id="autoplay-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3v18l15-9L5 3z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      <svg id="autoplay-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M5 3v18l15-9L5 3z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
                       <span class="muted-2" style="font-size:12px">Autoplay</span>
                     </button>
                   </div>
@@ -776,10 +1551,12 @@
             <div>
               <div class="carousel" id="carousel" tabindex="0" aria-roledescription="carousel" aria-label="Product carousel">
                 <button id="bev-prev" class="nav-btn focus-ring" aria-label="Previous product" title="Previous product">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                  </svg>
                 </button>
 
-                <div style="position:relative;display:flex;align-items:center;justify-content:center;margin:0 10px;flex-direction:column">
+                <div style="position:relative;display:flex;align-items:center;justify-content:center;margin:0 10px;flex-direction:column;max-width:100%">
                   <div class="gold-ring" aria-hidden="true">
                     <div class="gold-inner">
                       <div id="product-visual-container" class="product-visual" role="img" aria-label="Product image">
@@ -792,12 +1569,12 @@
                   <div id="bev-price" class="bev-price" aria-live="polite" style="margin-top:10px;color:var(--accent);font-weight:700;text-align:center;min-height:20px"></div>
                   <!-- Vendor info under price -->
                   <div id="bev-vendor" class="bev-vendor" style="margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px"></div>
-
-
                 </div>
 
                 <button id="bev-next" class="nav-btn focus-ring" aria-label="Next product" title="Next product">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                  </svg>
                 </button>
 
                 <div class="dots" id="bev-dots" role="tablist" aria-label="Products"></div>
@@ -805,40 +1582,52 @@
             </div>
           </div>
         </div>
-  </section>
+      </section>
     </div>
   </main>
 
+  <!-- MOBILE BOTTOM NAV (from sample) -->
   <nav class="app-bottom-nav" role="navigation" aria-label="App Navigation">
-    <a href="/" class="bn-item" data-nav="home" aria-label="Home">
-      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
-      <span>Home</span>
+    <a href="/" class="bn-item active" data-nav="home" aria-label="Home">
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/>
+      </svg>
+      <span class="bn-label">Home</span>
     </a>
+
     <a href="#" id="toongaOpenNavBottom" class="bn-item" data-nav="pay" aria-label="Pay with Toonga">
       <img src="/image/logo.png" alt="Toonga" class="ico" style="border-radius:6px"/>
-      <span>Pay</span>
+      <span class="bn-label">Pay</span>
     </a>
+
     <a href="{{ route('cart.index') }}" class="bn-item" data-nav="cart" aria-label="Cart">
-      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14h9.66c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0018.89 5H6.21l-.94-2H2v2h2l3.6 7.59-1.35 2.44A2 2 0 006 17h12v-2H7.42a.25.25 0 01-.25-.25c0-.04.01-.08.03-.11L7.17 14z"/></svg>
-      <span>Cart</span>
-      @if($cartCount > 0)
+      <svg class="ico" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14h9.66c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0018.89 5H6.21l-.94-2H2v2h2l3.6 7.59-1.35 2.44A2 2 0 006 17h12v-2H7.42a.25.25 0 01-.25-.25c0-.04.01-.08.03-.11L7.17 14z"/>
+      </svg>
+      @if(($cartCount ?? 0) > 0)
         <span class="bn-count" aria-hidden="true">{{ min($cartCount, 99) }}</span>
       @endif
+      <span class="bn-label">Cart</span>
     </a>
+
     @guest
       <a href="/login" class="bn-item" data-nav="account" aria-label="Account">
-        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5S14.76 2 12 2 7 4.24 7 7s2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
-        <span>Account</span>
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 12c2.76 0 5-2.24 5-5S14.76 2 12 2 7 4.24 7 7s2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/>
+        </svg>
+        <span class="bn-label">Account</span>
       </a>
     @else
-      <a href="/profile" class="bn-item" data-nav="account" aria-label="Account">
-        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5S14.76 2 12 2 7 4.24 7 7s2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
-        <span>Account</span>
+      <a href="/account" class="bn-item" data-nav="account" aria-label="Account">
+        <svg class="ico" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 12c2.76 0 5-2.24 5-5S14.76 2 12 2 7 4.24 7 7s2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/>
+        </svg>
+        <span class="bn-label">Account</span>
       </a>
     @endguest
   </nav>
 
-  <!-- templates for product visuals (SVGS) - unchanged -->
+  <!-- templates for product visuals (SVGS) -->
   <template id="t-product-1">
     <svg viewBox="0 0 200 450" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hatteras Red bottle image" width="160" height="240">
       <rect x="0" y="0" width="100%" height="100%" fill="transparent"/>
@@ -907,151 +1696,10 @@
 
   <script>
     (function(){
-      // Header state and behavior (kept unchanged, only visuals updated)
-      /* header logic moved to partial; disable local header handlers */
-      if(false){
-      const PHONE_NUMBER = '1111';
-      const SCROLL_THRESHOLD = 10;
-      let showCategoryDropdown = false;
-      let showRewards = false;
-      let scrolled = false;
-      let selectedCategory = 'beverage';
-
-      const elHeader = document.getElementById('site-header');
-      const elCatDropdown = document.getElementById('cat-dropdown');
-      const elCatToggle = document.getElementById('cat-toggle');
-      const elCatLabel = document.getElementById('cat-label');
-      const elRewardsDropdown = document.getElementById('rewards-dropdown');
-      const elRewardsToggle = document.getElementById('rewards-toggle');
-      const elRewardsBadge = document.getElementById('rewards-badge');
-      const elRewardsClose = document.getElementById('rewards-close');
-      const elCatItems = document.getElementById('cat-items');
-
-      function isNight(cat){
-        if(!cat) return false;
-        return cat === 'nightlife' || cat === 'night-life' || (typeof cat === 'string' && cat.toLowerCase().includes('night'));
-      }
-
-      function setHeaderBackground(){
-        let bg;
-        if(isNight(selectedCategory)){
-          bg = 'linear-gradient(90deg, #3b003f, #030306 55%, #5a003f)';
-        } else if(selectedCategory === 'beverage'){
-          bg = 'rgba(3,3,3,0.95)';
-        } else {
-          bg = scrolled ? 'rgba(2,2,2,0.98)' : 'rgba(6,6,6,0.6)';
-        }
-        elHeader.style.background = bg;
-        elHeader.classList.toggle('scrolled', scrolled && !isNight(selectedCategory));
-      }
-
-      function toggleDropdown(dropEl, state){
-        const open = (typeof state === 'boolean') ? state : !dropEl.classList.contains('open');
-        dropEl.classList.toggle('open', open);
-        const btn = dropEl.querySelector('button[aria-haspopup]');
-        if(btn) btn.setAttribute('aria-expanded', String(open));
-      }
-
-      document.addEventListener('click', (e)=>{
-        const t = e.target;
-        if(!(t instanceof Element)) return;
-        const inDrop = t.closest('[data-dropdown]');
-        if(!inDrop){
-          toggleDropdown(elCatDropdown, false);
-          toggleDropdown(elRewardsDropdown, false);
-          showCategoryDropdown = false;
-          showRewards = false;
-        }
-      });
-
-      elCatToggle?.addEventListener('click', (e)=>{
-        e.stopPropagation();
-        showCategoryDropdown = !showCategoryDropdown;
-        toggleDropdown(elCatDropdown, showCategoryDropdown);
-      });
-      elRewardsToggle?.addEventListener('click', (e)=>{
-        e.stopPropagation();
-        showRewards = !showRewards;
-        toggleDropdown(elRewardsDropdown, showRewards);
-      });
-      elRewardsClose?.addEventListener('click', ()=>{
-        showRewards = false; toggleDropdown(elRewardsDropdown, false);
-      });
-
-      async function loadCategories(){
-        try{
-          const res = await fetch('/api/categories', { headers: { 'Accept':'application/json' }});
-          const data = await res.json();
-          if(!Array.isArray(data)) return;
-          const cats = data
-            .filter(c => c && (typeof c.is_active === 'undefined' || c.is_active))
-            .sort((a,b)=>{
-              if(typeof a.sort_order === 'number' && typeof b.sort_order === 'number') return a.sort_order - b.sort_order;
-              return String(a.name||'').localeCompare(String(b.name||''));
-            });
-          if(elCatItems){
-            elCatItems.innerHTML = '';
-            cats.forEach(c => {
-              const slug = (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'));
-              const a = document.createElement('a');
-              a.className = 'dropdown-item';
-              a.href = '/categories/' + slug;
-              a.setAttribute('data-cat', slug);
-              a.textContent = c.name || slug;
-              elCatItems.appendChild(a);
-            });
-            elCatItems.querySelectorAll('[data-cat]').forEach(el=>{
-              el.addEventListener('click', (ev)=>{
-                const slug = ev.currentTarget.getAttribute('data-cat');
-                if(slug){ selectedCategory = slug; setHeaderBackground(); }
-              });
-            });
-          }
-          // default selection logic similar to before
-          const first = cats[0];
-          const hasBev = cats.find(c => (c.slug||'') === 'beverage');
-          if(hasBev) { selectedCategory = 'beverage'; } else if(first && first.slug) { selectedCategory = first.slug; }
-          setHeaderBackground();
-          const logos = document.querySelectorAll('a.logo-wrap');
-          if(logos.length && first && first.slug){
-            const target = '/categories/' + (hasBev ? 'beverage' : first.slug);
-            logos.forEach(link => link.setAttribute('href', target));
-          }
-        } catch(e){
-          console.warn('Failed to load categories', e);
-        }
-      }
-
-      // scroll handling
-      let scrollTimer;
-      function onScroll(){
-        clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(()=>{
-          const next = window.scrollY > SCROLL_THRESHOLD;
-          if(next !== scrolled){ scrolled = next; setHeaderBackground(); }
-        }, 10);
-      }
-      window.addEventListener('scroll', onScroll, { passive:true });
-
-      // rewards badge demo
-      function setRewardsCount(n){
-        if(!elRewardsBadge) return;
-        if(n > 0){
-          elRewardsBadge.style.display = 'flex';
-          elRewardsBadge.textContent = String(Math.min(9, n));
-        } else {
-          elRewardsBadge.style.display = 'none';
-        }
-      }
-      setRewardsCount(0);
-
-      } // end disabled local header logic
-
       // product data (prefer DB-configured featured items; fallback to defaults)
       @php
         $mapped = collect($featured ?? [])->values()->map(function($item, $i) use ($category) {
             $p = $item->product ?? null;
-            // Resolve image: featured item image -> product featured image -> first gallery image
             $image = $item->image_url ?? ($p->featured_image_url ?? ($p->featured_image ?? (optional(optional($p)->images)->first()->path ?? null)));
             if ($image && !preg_match('/^https?:\/\//i', $image)) {
                 $path = ltrim($image, '/');
@@ -1101,8 +1749,6 @@
       const btnPrev = document.getElementById('bev-prev');
       const btnNext = document.getElementById('bev-next');
       const dotsContainer = document.getElementById('bev-dots');
-      const detailLeft = document.getElementById('bev-detail-left');
-      const detailRight = document.getElementById('bev-detail-right');
       const carousel = document.getElementById('carousel');
       const autoplayToggle = document.getElementById('autoplay-toggle');
       const autoplayIcon = document.getElementById('autoplay-icon');
@@ -1128,7 +1774,6 @@
 
       function renderVisual(product){
         if(!elVisual) return;
-        elVisual.classList.add('enter');
         elVisual.innerHTML = '';
         if(product.image){
           const img = new Image();
@@ -1136,28 +1781,16 @@
           img.onload = () => {
             elVisual.innerHTML = '';
             elVisual.appendChild(img);
-            requestAnimationFrame(()=>{
-              elVisual.classList.add('enter-active');
-              elVisual.classList.remove('enter');
-            });
           };
           img.onerror = () => {
             const tpl = document.getElementById(product.templateId);
             if(tpl){ elVisual.appendChild(tpl.content.cloneNode(true)); }
-            requestAnimationFrame(()=>{
-              elVisual.classList.add('enter-active');
-              elVisual.classList.remove('enter');
-            });
           };
           img.src = product.image;
           return;
         }
         const tpl = document.getElementById(product.templateId);
         if(tpl){ elVisual.appendChild(tpl.content.cloneNode(true)); }
-        requestAnimationFrame(()=>{
-          elVisual.classList.add('enter-active');
-          elVisual.classList.remove('enter');
-        });
       }
 
       function updateUI(index){
@@ -1173,7 +1806,6 @@
           priceEl.textContent = txt || '';
         }
         if (vendorEl) {
-          // Build small avatar + vendor name
           const name = p.vendor_name || p.type || '';
           const logo = p.vendor_logo || '';
           if (!name && !logo) { vendorEl.innerHTML = ''; }
@@ -1184,9 +1816,6 @@
           }
         }
         renderVisual(p);
-        const showHints = index === 0;
-        if(detailLeft) detailLeft.style.display = showHints ? '' : 'none';
-        if(detailRight) detailRight.style.display = showHints ? '' : 'none';
         if(dotsContainer) Array.from(dotsContainer.children).forEach((dot,i)=>{
           dot.classList.toggle('active', i===index);
           dot.setAttribute('aria-selected', i===index ? 'true' : 'false');
@@ -1249,7 +1878,7 @@
         if(reduceMotion) autoplay = false;
       }catch(e){}
 
-      // Direct add-to-cart from Buy button (query form at click-time to avoid order-of-DOM issues)
+      // Direct add-to-cart from Buy button
       (function(){
         const buyBtn = document.getElementById('Explore-product');
         if (buyBtn) {
@@ -1267,7 +1896,7 @@
               pidInput.value = String(pid);
               if (qtyInput) qtyInput.value = String(qty);
 
-              const csrf = document.querySelector('meta[name=\"csrf-token\"]')?.getAttribute('content');
+              const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
               if (!csrf || !window.fetch) {
                 addForm.submit();
                 return;
@@ -1311,7 +1940,7 @@
         }
       })();
 
-      // Explore more products -> navigate to /categories/{slug}/products
+      // Explore more products
       (function(){
         const exploreBtn = document.getElementById('explore-products');
         if (exploreBtn) {
@@ -1348,9 +1977,7 @@
       updateUI(currentIndex);
       if(autoplay) startAutoplay();
       initHeroBottles();
-      // categories loading handled by header partial script
 
-      // Expose helpers for other scripts (e.g., category-featured.js)
       window.products = products;
       window.buildDots = buildDots;
       window.updateUI = updateUI;
@@ -1358,8 +1985,142 @@
       window.__toonga = { setIndex, startAutoplay, stopAutoplay, products };
     })();
   </script>
-  
-  <!-- Hidden form to add item to cart (placed inside body so JS can find it) -->
+
+  <!-- auth dropdown for guest -->
+  <script>
+    (function(){
+      function makeAuthDropdown(){
+        const header = document.querySelector('header.site-header');
+        if(!header) return;
+        const guestLink = header.querySelector('a.hbtn[href="/login"]');
+        if(!guestLink) return;
+
+        const dd = document.createElement('div');
+        dd.id = 'auth-dropdown';
+        dd.className = 'dropdown';
+        dd.setAttribute('data-dropdown', '');
+
+        const btn = document.createElement('button');
+        btn.id = 'auth-toggle';
+        btn.className = 'hbtn';
+        btn.setAttribute('aria-haspopup', 'menu');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.title = 'Sign In';
+        btn.innerHTML = guestLink.innerHTML + ' <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+        const panel = document.createElement('div');
+        panel.className = 'dropdown-panel';
+        panel.style.minWidth = '200px';
+        panel.innerHTML = `
+          <div class="dropdown-head">
+            <div class="dropdown-head-title">Account</div>
+            <div class="dropdown-muted">Sign in or create account</div>
+          </div>
+          <div style="padding:6px">
+            <a class="dropdown-item" href="/login">Sign In</a>
+            <a class="dropdown-item" href="/register">Create Account</a>
+          </div>`;
+
+        dd.appendChild(btn);
+        dd.appendChild(panel);
+        guestLink.replaceWith(dd);
+
+        btn.addEventListener('click', function(e){
+          e.stopPropagation();
+          const open = dd.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+        });
+
+        document.addEventListener('click', function(e){
+          if(!dd.contains(e.target)){
+            if(dd.classList.contains('open')){
+              dd.classList.remove('open');
+              btn.setAttribute('aria-expanded', 'false');
+            }
+          }
+        });
+        document.addEventListener('keydown', function(e){
+          if(e.key === 'Escape'){
+            dd.classList.remove('open');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', makeAuthDropdown);
+      else makeAuthDropdown();
+    })();
+  </script>
+
+  <!-- user dropdown handler -->
+  <script>
+    (function(){
+      function addUserDropdownHandler(){
+        const userToggle = document.getElementById('user-toggle');
+        const userDropdown = document.getElementById('user-dropdown');
+        if(!userToggle || !userDropdown) return;
+
+        userToggle.addEventListener('click', function(e){
+          e.stopPropagation();
+          const willOpen = !userDropdown.classList.contains('open');
+          userDropdown.classList.toggle('open', willOpen);
+          userToggle.setAttribute('aria-expanded', String(willOpen));
+          const panel = userDropdown.querySelector('.dropdown-panel');
+          if(panel) panel.setAttribute('aria-hidden', String(!willOpen));
+        });
+      }
+
+      if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addUserDropdownHandler);
+      else addUserDropdownHandler();
+    })();
+  </script>
+
+  <!-- MOBILE HEADER / DRAWER / PAY BTN JS from sample (trimmed to only those features) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const drawer = document.getElementById('appDrawer');
+      const drawerMask = document.getElementById('drawerMask');
+      const headerToggle = document.querySelector('.nav-toggle');
+      const payBtn = document.getElementById('toongaOpenNavBottom');
+
+      function openDrawer() {
+        if (!drawer || !drawerMask) return;
+        drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        drawerMask.classList.add('open');
+      }
+
+      function closeDrawer() {
+        if (!drawer || !drawerMask) return;
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+        drawerMask.classList.remove('open');
+      }
+
+      if (headerToggle) {
+        headerToggle.addEventListener('click', function () {
+          if (drawer && drawer.classList.contains('open')) closeDrawer();
+          else openDrawer();
+        });
+      }
+
+      if (drawerMask) {
+        drawerMask.addEventListener('click', closeDrawer);
+      }
+
+      if (payBtn) {
+        payBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          const fab = document.getElementById('toongaFab');
+          const headerBtn = document.getElementById('toongaOpenNav');
+          if (fab) { fab.click(); return; }
+          if (headerBtn) { headerBtn.click(); return; }
+          window.location.href = '/pay/toonga/form';
+        });
+      }
+    });
+  </script>
+
   <form id="cart-add-form" method="POST" action="/cart/add" style="display:none">
     @csrf
     <input type="hidden" name="product_id" id="cart-product-id" />
@@ -1369,6 +2130,3 @@
 
 </body>
 </html>
-
-
-

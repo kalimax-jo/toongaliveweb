@@ -1,3 +1,9 @@
+@once
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+@endonce
+
+@include('partials.favicon')
+
 @php($manifestPath = public_path("build/manifest.json"))
 @if (file_exists($manifestPath))
     @php($manifest = json_decode(file_get_contents($manifestPath), true))

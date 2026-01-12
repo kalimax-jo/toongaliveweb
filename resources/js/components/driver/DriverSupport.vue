@@ -6,7 +6,7 @@
         <select
           v-model="statusFilter"
           @change="loadTickets"
-          class="ml-2 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+          class="ml-2 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
         >
           <option value="all">All</option>
           <option value="open">Open</option>
@@ -16,7 +16,7 @@
         </select>
       </label>
       <button
-        class="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600"
+        class="inline-flex items-center gap-2 rounded-xl bg-admin-green px-4 py-2 text-sm font-semibold text-white hover:bg-admin-forest"
         @click="showCreateModal = true"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -47,7 +47,7 @@
             v-for="ticket in tickets"
             :key="ticket.id"
             class="px-6 py-4 cursor-pointer transition hover:bg-slate-50"
-            :class="{ 'bg-amber-50': selectedTicket?.id === ticket.id }"
+            :class="{ 'bg-admin-forest/10': selectedTicket?.id === ticket.id }"
             @click="selectTicket(ticket)"
           >
             <p class="text-sm font-semibold text-slate-900">{{ ticket.subject }}</p>
@@ -96,7 +96,7 @@
             <textarea
               v-model.trim="replyBody"
               rows="3"
-              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+              class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
               placeholder="Type your reply..."
             ></textarea>
             <div class="mt-3 flex justify-end gap-2">
@@ -104,7 +104,7 @@
                 Clear
               </button>
               <button
-                class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                class="rounded-xl bg-admin-black px-4 py-2 text-sm font-semibold text-white hover:bg-admin-forest disabled:opacity-50"
                 :disabled="!replyBody || replying"
                 @click="sendReply"
               >
@@ -155,7 +155,7 @@
             </button>
             <button
               type="submit"
-              class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
+              class="rounded-xl bg-admin-green px-4 py-2 text-sm font-semibold text-white hover:bg-admin-forest disabled:opacity-50"
               :disabled="submitting"
             >
               <span v-if="submitting" class="mr-2 h-4 w-4 rounded-full border-2 border-white/50 border-t-transparent inline-block animate-spin"></span>
@@ -266,7 +266,7 @@ export default {
     statusPill(status) {
       switch (status) {
         case 'open':
-          return 'bg-amber-100 text-amber-700'
+          return 'bg-admin-forest/10 text-admin-forest'
         case 'pending':
           return 'bg-blue-100 text-blue-700'
         case 'resolved':

@@ -23,7 +23,7 @@ class PartnerController extends Controller
     public function getPartners(Request $request)
     {
         try {
-            $query = Partner::with(['offers']);
+            $query = Partner::with(['offers', 'approvedBy']);
 
             // Search functionality
             if ($request->has('search') && $request->search) {
@@ -54,6 +54,7 @@ class PartnerController extends Controller
                 // TODO: Add redemption statistics when miles_transactions table is ready
                 $partner->total_redemptions = 0;
                 $partner->status_badge = $this->getStatusBadge($partner->status);
+                $partner->approved_by_name = $partner->approvedBy?->name;
                 return $partner;
             });
 

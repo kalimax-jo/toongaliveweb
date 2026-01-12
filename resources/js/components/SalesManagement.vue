@@ -9,7 +9,7 @@
     <template #headerActions>
       <button 
         @click="showCreateModal = true"
-        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2"
+        class="group bg-gradient-to-r from-admin-green to-admin-forest hover:shadow-lg hover:scale-105 text-white px-4 py-2.5 rounded-lg font-semibold transition-all duration-200 flex items-center gap-2"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
@@ -24,7 +24,7 @@
 
     <!-- Sales Users Table -->
     <div class="bg-white shadow overflow-hidden sm:rounded-md">
-      <div class="px-4 py-5 sm:p-6">
+      <div class="px-4 py-4 sm:p-4">
         <div class="mb-4">
           <h3 class="text-lg leading-6 font-medium text-gray-900">Sales Team</h3>
           <p class="mt-1 text-sm text-gray-500">Manage sales users who can add vendors and products</p>
@@ -112,7 +112,7 @@
 
         <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
           <form @submit.prevent="submitForm">
-            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+            <div class="bg-white px-4 pt-4 pb-4 sm:p-4 sm:pb-4">
               <div class="sm:flex sm:items-start">
                 <div class="w-full">
                   <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">
@@ -286,9 +286,10 @@ export default {
     },
 
     async toggleUserStatus(user) {
-      if (!confirm(`Are you sure you want to ${user.is_active ? 'deactivate' : 'activate'} ${user.name}?`)) {
-        return;
-      }
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm(`Are you sure you want to ${user.is_active ? 'deactivate' : 'activate'} ${user.name}?`)
+        : Promise.resolve(false));
+      if (!confirmed) return;
 
       try {
         const response = await axios.put(`/api/admin/users/${user.id}/toggle-status`);
@@ -300,9 +301,10 @@ export default {
     },
 
     async deleteUser(user) {
-      if (!confirm(`Are you sure you want to delete ${user.name}? This action cannot be undone.`)) {
-        return;
-      }
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm(`Are you sure you want to delete ${user.name}? This action cannot be undone.`)
+        : Promise.resolve(false));
+      if (!confirmed) return;
 
       try {
         const response = await axios.delete(`/api/admin/users/${user.id}`);

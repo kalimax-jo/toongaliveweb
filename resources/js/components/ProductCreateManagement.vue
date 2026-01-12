@@ -13,7 +13,7 @@
           :disabled="isSaving || !canCreate"
           class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2 disabled:opacity-60"
         >
-          <i v-if="!isSaving" class="fas fa-save mr-2"></i>
+          <i v-if="!isSaving" class="fa-solid fa-floppy-disk mr-2"></i>
           <svg v-else class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
@@ -236,7 +236,7 @@
                           <span class="font-medium">{{ getOptionLabel(opt) }}</span>
                           <i
                             v-if="attributeValues[attr.id] === getOptionValue(opt)"
-                            class="fas fa-check text-xs text-blue-600"
+                            class="fa-solid fa-check text-xs text-blue-600"
                           ></i>
                         </label>
                       </div>
@@ -263,7 +263,7 @@
                           <span class="font-medium">{{ getOptionLabel(opt) }}</span>
                           <i
                             v-if="isOptionSelected(attr.id, getOptionValue(opt))"
-                            class="fas fa-check text-xs text-blue-600"
+                            class="fa-solid fa-check text-xs text-blue-600"
                           ></i>
                         </label>
                       </div>
@@ -449,7 +449,7 @@
                     class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                     title="Remove image"
                   >
-                    <i class="fas fa-times text-xs"></i>
+                    <i class="fa-solid fa-xmark text-xs"></i>
                   </button>
                 </div>
               </div>
@@ -493,7 +493,7 @@
                     class="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                     title="Remove file"
                   >
-                    <i class="fas fa-times text-xs"></i>
+                    <i class="fa-solid fa-xmark text-xs"></i>
                   </button>
                 </div>
               </div>

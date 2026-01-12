@@ -1,30 +1,35 @@
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-900 relative">
+  <div class="min-h-screen bg-gray-50 text-slate-900 relative">
     <transition name="fade">
       <div
         v-if="isSidebarOpen"
-        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 lg:hidden"
+        class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 lg:hidden"
         @click="closeSidebar"
       ></div>
     </transition>
 
     <aside
-      class="fixed inset-y-0 left-0 w-72 bg-slate-900 text-white z-50 shadow-xl border-r border-slate-800 transition-transform duration-300"
+      class="fixed inset-y-0 left-0 w-72 bg-admin-black text-gray-100 z-50 shadow-xl border-r border-admin-forest transition-transform duration-300"
       :class="{ '-translate-x-full lg:translate-x-0': !isSidebarOpen }"
     >
-      <div class="px-6 py-5 border-b border-white/10">
-        <p class="text-[11px] uppercase tracking-[0.4em] text-amber-300">Toonga Driver</p>
-        <h2 class="text-xl font-semibold mt-2">Delivery Console</h2>
+      <div class="px-6 py-5 border-b border-admin-forest">
+        <a href="/driver/dashboard" class="flex items-center gap-3">
+          <img src="/image/logo.png" alt="Toonga" class="h-8 w-auto object-contain" />
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-gray-100 truncate">Toonga Driver</p>
+            <p class="text-[10px] text-gray-300 truncate">Delivery Console</p>
+          </div>
+        </a>
       </div>
 
-      <div class="px-6 py-4 border-b border-white/10">
+      <div class="px-6 py-4 border-b border-admin-forest/70">
         <div class="flex items-center gap-3">
-          <div class="h-12 w-12 rounded-2xl bg-white/10 text-white font-semibold text-lg flex items-center justify-center">
+          <div class="h-12 w-12 rounded-2xl bg-admin-forest text-gray-100 font-semibold text-lg flex items-center justify-center">
             {{ driverInitials }}
           </div>
           <div>
             <p class="text-sm font-semibold">{{ driver?.name || 'Driver' }}</p>
-            <p class="text-xs text-white/70">{{ driver?.email || 'Loading profile...' }}</p>
+            <p class="text-xs text-gray-300">{{ driver?.email || 'Loading profile...' }}</p>
           </div>
         </div>
       </div>
@@ -36,7 +41,7 @@
           :href="item.href"
           :class="navClasses(item)"
         >
-          <span class="mr-3 inline-flex items-center justify-center h-9 w-9 rounded-xl bg-white/10 text-white">
+          <span class="mr-3 inline-flex items-center justify-center h-9 w-9 rounded-xl bg-admin-forest/70 text-gray-100">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path :d="item.icon" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" />
             </svg>
@@ -47,7 +52,7 @@
           </div>
           <span
             v-if="item.badge"
-            class="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-white/80"
+            class="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-admin-forest/60 text-gray-100"
           >
             {{ item.badge }}
           </span>
@@ -56,10 +61,10 @@
     </aside>
 
     <div class="min-h-screen lg:pl-72 relative z-10">
-      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 lg:px-10 py-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <header class="admin-topbar sticky top-0 z-30 border-b border-admin-forest bg-gradient-to-r from-admin-black via-admin-forest to-admin-black px-4 sm:px-6 lg:px-10 py-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
         <div class="flex items-center gap-4">
           <button
-            class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-2xl border border-slate-200 text-slate-600 hover:text-slate-900"
+            class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-2xl border border-admin-forest text-gray-200 hover:text-white"
             @click="toggleSidebar"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -67,19 +72,19 @@
             </svg>
           </button>
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.35em] text-amber-600">Driver Network</p>
-            <h1 class="text-2xl font-semibold text-slate-900">{{ pageTitle }}</h1>
-            <p v-if="pageDescription" class="text-sm text-slate-500">{{ pageDescription }}</p>
+            <p class="text-xs font-semibold uppercase tracking-[0.35em] text-gray-200">Driver Network</p>
+            <h1 class="text-2xl font-semibold text-white">{{ pageTitle }}</h1>
+            <p v-if="pageDescription" class="text-sm text-gray-200">{{ pageDescription }}</p>
           </div>
         </div>
         <div class="flex items-center gap-3">
           <div class="text-right hidden sm:block">
-            <p class="text-sm font-semibold text-slate-900">{{ driver?.name || 'Driver' }}</p>
-            <p class="text-xs text-slate-500">{{ driver?.email || '...' }}</p>
+            <p class="text-sm font-semibold text-white">{{ driver?.name || 'Driver' }}</p>
+            <p class="text-xs text-gray-200">{{ driver?.email || '...' }}</p>
           </div>
           <button
             @click="logout"
-            class="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            class="inline-flex items-center gap-2 rounded-lg border border-admin-forest px-3 py-2 text-sm font-semibold text-white hover:bg-admin-forest/60"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
@@ -153,8 +158,8 @@ export default {
       return [
         'group flex items-start gap-3 px-3 py-3 rounded-2xl transition-all border border-transparent',
         this.isActive(item.href)
-          ? 'bg-white/10 border-white/20 text-white shadow-[0_15px_35px_rgba(15,23,42,0.35)]'
-          : 'text-white/70 hover:text-white hover:bg-white/5'
+          ? 'bg-admin-forest/70 border-admin-forest text-white shadow-[0_15px_35px_rgba(15,23,42,0.35)]'
+          : 'text-gray-200 hover:text-white hover:bg-admin-forest/40'
       ]
     },
     async fetchDriver() {

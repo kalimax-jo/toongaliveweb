@@ -6,6 +6,429 @@
 @source '../**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    
+    --color-toonga-primary: #fdc700;
+    --color-toonga-dark: #000000;
+    --color-toonga-card: rgba(17, 19, 21, 0.95);
+    --color-toonga-border: rgba(253, 199, 0, 0.2);
+
+    /* Admin portal brand colors */
+    --color-admin-black: #000000;
+    --color-admin-green: #048107;
+    --color-admin-forest: #001c01;
+}
+
+/*
+    Admin portal palette enforcement
+    - Scope: only inside the admin layout shell
+    - Purpose: migrate legacy "blue/indigo" utility usage to the new brand greens
+*/
+[data-admin-shell] .bg-blue-600 { background-color: var(--color-admin-green) !important; }
+[data-admin-shell] .hover\:bg-blue-700:hover,
+[data-admin-shell] .bg-blue-700 { background-color: var(--color-admin-forest) !important; }
+
+[data-admin-shell] .text-blue-600,
+[data-admin-shell] .text-blue-700 { color: var(--color-admin-green) !important; }
+[data-admin-shell] .text-blue-800,
+[data-admin-shell] .text-blue-900 { color: var(--color-admin-forest) !important; }
+[data-admin-shell] .hover\:text-blue-800:hover,
+[data-admin-shell] .hover\:text-blue-900:hover { color: var(--color-admin-forest) !important; }
+
+[data-admin-shell] .border-blue-500 { border-color: var(--color-admin-green) !important; }
+
+[data-admin-shell] .focus\:ring-blue-500:focus,
+[data-admin-shell] .focus\:ring-blue-600:focus,
+[data-admin-shell] .ring-blue-500,
+[data-admin-shell] .ring-blue-600 { --tw-ring-color: var(--color-admin-green) !important; }
+
+[data-admin-shell] .focus\:border-blue-500:focus { border-color: var(--color-admin-green) !important; }
+
+[data-admin-shell] .bg-blue-50 { background-color: color-mix(in srgb, var(--color-admin-green) 10%, white) !important; }
+[data-admin-shell] .bg-blue-100 { background-color: color-mix(in srgb, var(--color-admin-green) 16%, white) !important; }
+[data-admin-shell] .text-blue-300 { color: color-mix(in srgb, var(--color-admin-green) 45%, white) !important; }
+
+/* Indigo → forest */
+[data-admin-shell] .bg-indigo-600 { background-color: var(--color-admin-forest) !important; }
+[data-admin-shell] .hover\:bg-indigo-700:hover,
+[data-admin-shell] .bg-indigo-700 { background-color: var(--color-admin-black) !important; }
+[data-admin-shell] .text-indigo-600,
+[data-admin-shell] .text-indigo-700 { color: var(--color-admin-forest) !important; }
+[data-admin-shell] .border-indigo-500 { border-color: var(--color-admin-forest) !important; }
+[data-admin-shell] .focus\:ring-indigo-500:focus,
+[data-admin-shell] .ring-indigo-500 { --tw-ring-color: var(--color-admin-forest) !important; }
+
+/* Emerald/Green → admin green */
+[data-admin-shell] .bg-emerald-600,
+[data-admin-shell] .bg-green-600 { background-color: var(--color-admin-green) !important; }
+[data-admin-shell] .hover\:bg-emerald-700:hover,
+[data-admin-shell] .bg-emerald-700,
+[data-admin-shell] .hover\:bg-green-700:hover,
+[data-admin-shell] .bg-green-700 { background-color: var(--color-admin-forest) !important; }
+
+[data-admin-shell] .text-emerald-600,
+[data-admin-shell] .text-emerald-700,
+[data-admin-shell] .text-green-600,
+[data-admin-shell] .text-green-700 { color: var(--color-admin-green) !important; }
+[data-admin-shell] .text-emerald-800,
+[data-admin-shell] .text-green-800 { color: var(--color-admin-forest) !important; }
+
+[data-admin-shell] .bg-emerald-50,
+[data-admin-shell] .bg-green-50 { background-color: color-mix(in srgb, var(--color-admin-green) 10%, white) !important; }
+[data-admin-shell] .bg-emerald-100,
+[data-admin-shell] .bg-green-100 { background-color: color-mix(in srgb, var(--color-admin-green) 16%, white) !important; }
+
+[data-admin-shell] .focus\:ring-emerald-500:focus,
+[data-admin-shell] .ring-emerald-500,
+[data-admin-shell] .focus\:ring-green-500:focus,
+[data-admin-shell] .ring-green-500 { --tw-ring-color: var(--color-admin-green) !important; }
+
+/* Purple → admin forest */
+[data-admin-shell] .bg-purple-600 { background-color: var(--color-admin-forest) !important; }
+[data-admin-shell] .hover\:bg-purple-700:hover,
+[data-admin-shell] .bg-purple-700 { background-color: var(--color-admin-black) !important; }
+[data-admin-shell] .text-purple-600,
+[data-admin-shell] .text-purple-700 { color: var(--color-admin-forest) !important; }
+[data-admin-shell] .text-purple-800 { color: var(--color-admin-black) !important; }
+[data-admin-shell] .border-purple-300,
+[data-admin-shell] .border-purple-500 { border-color: color-mix(in srgb, var(--color-admin-forest) 35%, white) !important; }
+[data-admin-shell] .bg-purple-50 { background-color: color-mix(in srgb, var(--color-admin-forest) 8%, white) !important; }
+[data-admin-shell] .bg-purple-100 { background-color: color-mix(in srgb, var(--color-admin-forest) 14%, white) !important; }
+[data-admin-shell] .focus\:ring-purple-500:focus,
+[data-admin-shell] .ring-purple-500 { --tw-ring-color: var(--color-admin-forest) !important; }
+
+/* Orange/Amber/Yellow → admin green */
+[data-admin-shell] .bg-orange-600,
+[data-admin-shell] .bg-amber-600,
+[data-admin-shell] .bg-yellow-600 { background-color: var(--color-admin-green) !important; }
+[data-admin-shell] .hover\:bg-orange-700:hover,
+[data-admin-shell] .bg-orange-700,
+[data-admin-shell] .hover\:bg-amber-700:hover,
+[data-admin-shell] .bg-amber-700,
+[data-admin-shell] .hover\:bg-yellow-700:hover,
+[data-admin-shell] .bg-yellow-700 { background-color: var(--color-admin-forest) !important; }
+
+[data-admin-shell] .text-orange-600,
+[data-admin-shell] .text-amber-600,
+[data-admin-shell] .text-yellow-600,
+[data-admin-shell] .text-orange-700,
+[data-admin-shell] .text-amber-700,
+[data-admin-shell] .text-yellow-700 { color: var(--color-admin-green) !important; }
+[data-admin-shell] .bg-orange-50,
+[data-admin-shell] .bg-amber-50,
+[data-admin-shell] .bg-yellow-50 { background-color: color-mix(in srgb, var(--color-admin-green) 10%, white) !important; }
+[data-admin-shell] .bg-orange-100,
+[data-admin-shell] .bg-amber-100,
+[data-admin-shell] .bg-yellow-100 { background-color: color-mix(in srgb, var(--color-admin-green) 16%, white) !important; }
+[data-admin-shell] .focus\:ring-orange-500:focus,
+[data-admin-shell] .ring-orange-500,
+[data-admin-shell] .focus\:ring-amber-500:focus,
+[data-admin-shell] .ring-amber-500,
+[data-admin-shell] .focus\:ring-yellow-500:focus,
+[data-admin-shell] .ring-yellow-500 { --tw-ring-color: var(--color-admin-green) !important; }
+
+/* Teal/Cyan → admin green */
+[data-admin-shell] .bg-teal-600,
+[data-admin-shell] .bg-cyan-600 { background-color: var(--color-admin-green) !important; }
+[data-admin-shell] .text-teal-600,
+[data-admin-shell] .text-cyan-600 { color: var(--color-admin-green) !important; }
+[data-admin-shell] .focus\:ring-teal-500:focus,
+[data-admin-shell] .ring-teal-500,
+[data-admin-shell] .focus\:ring-cyan-500:focus,
+[data-admin-shell] .ring-cyan-500 { --tw-ring-color: var(--color-admin-green) !important; }
+
+/* Gradient stop remaps (from/to/via) → admin palette
+   This keeps legacy gradient-heavy components aligned to the admin brand colors. */
+[data-admin-shell] [class*="from-blue-"],
+[data-admin-shell] [class*="from-indigo-"],
+[data-admin-shell] [class*="from-purple-"],
+[data-admin-shell] [class*="from-pink-"],
+[data-admin-shell] [class*="from-fuchsia-"],
+[data-admin-shell] [class*="from-emerald-"],
+[data-admin-shell] [class*="from-green-"],
+[data-admin-shell] [class*="from-teal-"],
+[data-admin-shell] [class*="from-cyan-"],
+[data-admin-shell] [class*="from-yellow-"],
+[data-admin-shell] [class*="from-amber-"],
+[data-admin-shell] [class*="from-orange-"] { --tw-gradient-from: var(--color-admin-green) !important; }
+
+[data-admin-shell] [class*="to-blue-"],
+[data-admin-shell] [class*="to-indigo-"],
+[data-admin-shell] [class*="to-purple-"],
+[data-admin-shell] [class*="to-pink-"],
+[data-admin-shell] [class*="to-fuchsia-"],
+[data-admin-shell] [class*="to-emerald-"],
+[data-admin-shell] [class*="to-green-"],
+[data-admin-shell] [class*="to-teal-"],
+[data-admin-shell] [class*="to-cyan-"],
+[data-admin-shell] [class*="to-yellow-"],
+[data-admin-shell] [class*="to-amber-"],
+[data-admin-shell] [class*="to-orange-"] { --tw-gradient-to: var(--color-admin-forest) !important; }
+
+[data-admin-shell] [class*="via-blue-"],
+[data-admin-shell] [class*="via-indigo-"],
+[data-admin-shell] [class*="via-purple-"],
+[data-admin-shell] [class*="via-pink-"],
+[data-admin-shell] [class*="via-fuchsia-"],
+[data-admin-shell] [class*="via-emerald-"],
+[data-admin-shell] [class*="via-green-"],
+[data-admin-shell] [class*="via-teal-"],
+[data-admin-shell] [class*="via-cyan-"],
+[data-admin-shell] [class*="via-yellow-"],
+[data-admin-shell] [class*="via-amber-"],
+[data-admin-shell] [class*="via-orange-"] { --tw-gradient-via: var(--color-admin-forest) !important; }
+
+/* Admin scrollbars (sidebar nav) */
+[data-admin-shell] .admin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-admin-forest) var(--color-admin-black);
+}
+
+[data-admin-shell] .admin-scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+
+[data-admin-shell] .admin-scrollbar::-webkit-scrollbar-track {
+  background: var(--color-admin-black);
+}
+
+[data-admin-shell] .admin-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-admin-forest);
+  border-radius: 9999px;
+  border: 2px solid var(--color-admin-black);
+}
+
+[data-admin-shell] .admin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-admin-green);
+}
+
+/*
+  Admin icon + contrast fixes
+  - Many legacy admin views/components still use FontAwesome v5 prefixes (fas/far/fab)
+  - The admin layout currently loads FontAwesome v6 CSS
+  - This shim makes v5-prefixed icons render reliably in admin without touching every page
+*/
+[data-admin-shell] .fas,
+[data-admin-shell] .far,
+[data-admin-shell] .fab {
+  display: inline-block;
+  font-style: normal;
+  font-variant: normal;
+  text-rendering: auto;
+  line-height: 1;
+}
+
+[data-admin-shell] .fas {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+}
+
+[data-admin-shell] .far {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 400;
+}
+
+[data-admin-shell] .fab {
+  font-family: "Font Awesome 6 Brands";
+  font-weight: 400;
+}
+
+/* Improve readability when dark/brand backgrounds are used */
+[data-admin-shell] .bg-admin-black,
+[data-admin-shell] .bg-admin-forest,
+[data-admin-shell] .bg-blue-600,
+[data-admin-shell] .bg-green-600,
+[data-admin-shell] .bg-emerald-600,
+[data-admin-shell] .bg-indigo-600,
+[data-admin-shell] .bg-purple-600,
+[data-admin-shell] .bg-orange-600,
+[data-admin-shell] .bg-yellow-600,
+[data-admin-shell] .bg-cyan-600 {
+  color: rgb(255 255 255) !important;
+}
+
+[data-admin-shell] .bg-admin-black .text-gray-400,
+[data-admin-shell] .bg-admin-forest .text-gray-400 { color: rgb(209 213 219) !important; }
+
+[data-admin-shell] .bg-admin-black .text-gray-500,
+[data-admin-shell] .bg-admin-forest .text-gray-500 { color: rgb(229 231 235) !important; }
+
+[data-admin-shell] .bg-admin-black .text-gray-600,
+[data-admin-shell] .bg-admin-forest .text-gray-600,
+[data-admin-shell] .bg-admin-black .text-gray-700,
+[data-admin-shell] .bg-admin-forest .text-gray-700 { color: rgb(243 244 246) !important; }
+
+/*
+  Enhanced UI/UX for admin portal
+  - Modern inputs, tables, buttons, and interactive elements
+*/
+
+/*
+  Admin global compact sizing
+  - Goal: shrink typography across all admin pages without editing every component.
+  - Approach: remap common Tailwind text-* utilities inside the admin shell.
+*/
+@layer base {
+  [data-admin-shell] {
+    @apply antialiased;
+  }
+
+  [data-admin-shell] .text-3xl {
+    font-size: 1.5rem !important;
+    line-height: 2rem !important;
+  }
+
+  [data-admin-shell] .text-2xl {
+    font-size: 1.25rem !important;
+    line-height: 1.75rem !important;
+  }
+
+  [data-admin-shell] .text-xl {
+    font-size: 1.125rem !important;
+    line-height: 1.75rem !important;
+  }
+
+  /* Shift down one step */
+  [data-admin-shell] .text-lg {
+    font-size: 1rem !important;
+    line-height: 1.5rem !important;
+  }
+
+  [data-admin-shell] .text-base {
+    font-size: 0.875rem !important;
+    line-height: 1.25rem !important;
+  }
+
+  [data-admin-shell] .text-sm {
+    font-size: 0.75rem !important;
+    line-height: 1.1rem !important;
+  }
+}
+
+@layer components {
+  [data-admin-shell] .admin-card {
+    @apply bg-white border border-gray-200 rounded-xl shadow-sm;
+  }
+
+  [data-admin-shell] .admin-card-header {
+    @apply px-4 py-3 border-b border-gray-100;
+  }
+
+  [data-admin-shell] .admin-card-footer {
+    @apply px-4 py-3 border-t border-gray-100;
+  }
+
+  [data-admin-shell] .admin-table-wrap {
+    @apply overflow-x-auto;
+  }
+
+  [data-admin-shell] table.admin-table {
+    @apply min-w-full divide-y divide-gray-200;
+  }
+
+  [data-admin-shell] table.admin-table thead {
+    @apply bg-gray-50;
+  }
+}
+
+[data-admin-shell] table.admin-table th,
+[data-admin-shell] table.admin-table td {
+  padding: 0.5rem 0.75rem !important;
+}
+
+[data-admin-shell] table.admin-table thead th {
+  font-size: 0.6875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: rgb(75 85 99) !important; /* gray-600 */
+}
+
+[data-admin-shell] table.admin-table tbody td {
+  font-size: 0.75rem !important;
+  line-height: 1.1rem !important;
+  color: rgb(55 65 81) !important; /* gray-700 */
+}
+
+[data-admin-shell] table.admin-table tbody tr:nth-child(even) {
+  background-color: rgb(249 250 251 / 0.6); /* gray-50 */
+}
+
+/* Compact topbar controls (applies to all pages via AdminLayout) */
+[data-admin-shell] .admin-topbar-actions > a,
+[data-admin-shell] .admin-topbar-actions > button {
+  border-radius: 0.5rem;
+}
+
+[data-admin-shell] .admin-topbar-actions > a:focus,
+[data-admin-shell] .admin-topbar-actions > button:focus {
+  outline: none;
+}
+
+/* Sleek form inputs */
+[data-admin-shell] input[type="text"],
+[data-admin-shell] input[type="email"],
+[data-admin-shell] input[type="number"],
+[data-admin-shell] input[type="password"],
+[data-admin-shell] input[type="search"],
+[data-admin-shell] select,
+[data-admin-shell] textarea {
+  @apply transition-all duration-200;
+  @apply text-xs;
+}
+
+[data-admin-shell] input:focus,
+[data-admin-shell] select:focus,
+[data-admin-shell] textarea:focus {
+  @apply ring-2 ring-admin-green ring-offset-1 border-admin-green;
+}
+
+/* Enhanced table rows */
+[data-admin-shell] tbody tr {
+  @apply transition-colors duration-150;
+}
+
+[data-admin-shell] tbody tr:hover {
+  @apply bg-gradient-to-r from-gray-50 to-transparent;
+}
+
+/* Smooth button transitions */
+[data-admin-shell] button {
+  @apply transition-all duration-200;
+}
+
+/* Card hover effects */
+[data-admin-shell] .shadow-sm:hover {
+  @apply shadow-md;
+}
+
+/* Badge enhancements */
+[data-admin-shell] .rounded-full {
+  @apply transition-all duration-200;
+}
+
+/* Loading spinner enhancement */
+[data-admin-shell] .animate-spin {
+  animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Ensure Tailwind utilities work */
+@layer utilities {
+    .bg-toonga-primary {
+        background-color: var(--color-toonga-primary);
+    }
+    
+    .text-toonga-primary {
+        color: var(--color-toonga-primary);
+    }
+    
+    .border-toonga-primary {
+        border-color: var(--color-toonga-border);
+    }
 }

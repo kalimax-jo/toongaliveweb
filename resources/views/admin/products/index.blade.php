@@ -15,7 +15,7 @@
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <div>
-                <i class="fas fa-shopping-bag me-1"></i>
+                <i class="fa-solid fa-bag-shopping me-1"></i>
                 Product Management
             </div>
         </div>
@@ -112,7 +112,7 @@
                                                 <img src="{{ asset('storage/' . $product->images->first()->path) }}" alt="{{ $product->name }}" width="50" height="50" class="me-2">
                                             @else
                                                 <div class="placeholder-image bg-light me-2" style="width:50px;height:50px;display:flex;align-items:center;justify-content:center;">
-                                                    <i class="fas fa-image text-muted"></i>
+                                                    <i class="fa-solid fa-image text-muted"></i>
                                                 </div>
                                             @endif
                                             <div>
@@ -148,20 +148,20 @@
                                     <td>
                                         <div class="d-flex gap-2">
                                             <a href="{{ route('admin.products.edit', $product->id) }}" class="btn btn-sm btn-primary">
-                                                <i class="fas fa-edit"></i>
+                                                <i class="fa-solid fa-pen-to-square"></i>
                                             </a>
                                             
-                                            <form action="{{ route('admin.products.destroy', $product->id) }}" method="POST" class="d-inline">
+                                            <form action="{{ route('admin.products.destroy', $product->id) }}" method="POST" class="d-inline" data-confirm="Delete this product?">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this product?')">
-                                                    <i class="fas fa-trash"></i>
+                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                    <i class="fa-solid fa-trash"></i>
                                                 </button>
                                             </form>
                                             
                                             <div class="dropdown">
                                                 <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                    <i class="fas fa-cog"></i>
+                                                    <i class="fa-solid fa-gear"></i>
                                                 </button>
                                                 <ul class="dropdown-menu">
                                                     @if($product->status != 'active')
@@ -170,7 +170,7 @@
                                                             @csrf
                                                             <input type="hidden" name="status" value="active">
                                                             <button type="submit" class="dropdown-item">
-                                                                <i class="fas fa-check-circle text-success me-1"></i> Activate
+                                                                <i class="fa-solid fa-circle-check text-success me-1"></i> Activate
                                                             </button>
                                                         </form>
                                                     </li>
@@ -182,7 +182,7 @@
                                                             @csrf
                                                             <input type="hidden" name="status" value="inactive">
                                                             <button type="submit" class="dropdown-item">
-                                                                <i class="fas fa-ban text-warning me-1"></i> Deactivate
+                                                                <i class="fa-solid fa-ban text-warning me-1"></i> Deactivate
                                                             </button>
                                                         </form>
                                                     </li>
@@ -194,7 +194,7 @@
                                                             @csrf
                                                             <input type="hidden" name="status" value="rejected">
                                                             <button type="submit" class="dropdown-item">
-                                                                <i class="fas fa-times-circle text-danger me-1"></i> Reject
+                                                                <i class="fa-solid fa-circle-xmark text-danger me-1"></i> Reject
                                                             </button>
                                                         </form>
                                                     </li>
@@ -203,7 +203,7 @@
                                                     <li><hr class="dropdown-divider"></li>
                                                     <li>
                                                         <a class="dropdown-item" href="#" onclick="window.open('{{ route('product.show', $product->slug) }}', '_blank')">
-                                                            <i class="fas fa-eye me-1"></i> View Product
+                                                            <i class="fa-solid fa-eye me-1"></i> View Product
                                                         </a>
                                                     </li>
                                                 </ul>
@@ -215,7 +215,7 @@
                                 <tr>
                                     <td colspan="8" class="text-center py-4">
                                         <div class="d-flex flex-column align-items-center">
-                                            <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                                            <i class="fa-solid fa-box-open fa-3x text-muted mb-3"></i>
                                             <h5 class="fw-bold">No Products Found</h5>
                                             <p class="text-muted">No products match your search criteria</p>
                                         </div>
@@ -257,24 +257,28 @@
         const bulkActionBtn = document.getElementById('bulkActionBtn');
         
         if (bulkActionForm && bulkActionBtn) {
-            bulkActionForm.addEventListener('submit', function(e) {
+            bulkActionForm.addEventListener('submit', async function(e) {
                 const action = this.querySelector('select[name="action"]').value;
                 const checkedBoxes = document.querySelectorAll('.product-checkbox:checked');
                 
                 if (!action) {
                     e.preventDefault();
-                    alert('Please select an action to perform.');
+                    window.Toast?.info('Please select an action to perform.');
                     return false;
                 }
                 
                 if (checkedBoxes.length === 0) {
                     e.preventDefault();
-                    alert('Please select at least one product.');
+                    window.Toast?.info('Please select at least one product.');
                     return false;
                 }
                 
-                if (action === 'delete' && !confirm('Are you sure you want to delete the selected products? This cannot be undone.')) {
+                if (action === 'delete') {
                     e.preventDefault();
+                    const ok = await window.AppConfirm?.('Delete the selected products? This cannot be undone.');
+                    if (!ok) return false;
+                    this.dataset.confirmed = '1';
+                    this.submit();
                     return false;
                 }
                 

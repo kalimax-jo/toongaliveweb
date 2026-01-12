@@ -1,58 +1,23 @@
 <template>
   <VendorLayout pageTitle="Reports & Downloads" pageDescription="Export detailed CSV reports for finance and performance reviews">
-    <section class="rounded-3xl border border-gray-200 bg-white shadow-sm p-6">
-      <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-xs uppercase tracking-[0.35em] text-amber-600">Custom exports</p>
-          <h2 class="text-lg font-semibold text-gray-900">Choose a report, time range, and format</h2>
-          <p class="text-sm text-gray-500">Generate sales, customer, comments, or inventory reports as PDF, Excel, or CSV.</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div v-for="report in reports" :key="report.type" class="bg-white border border-gray-200 rounded-xl shadow-sm p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-semibold text-gray-900">{{ report.title }}</h3>
+          <span class="text-xs text-gray-500 uppercase tracking-wide">{{ report.size }}</span>
         </div>
-      </header>
-      <form class="grid grid-cols-1 md:grid-cols-4 gap-4" @submit.prevent="downloadCustom">
-        <label class="flex flex-col text-sm text-gray-600">
-          <span class="uppercase tracking-[0.3em] text-xs text-gray-400 mb-1">Report type</span>
-          <select v-model="customForm.type" class="rounded-2xl border border-gray-300 px-3 py-2 focus:border-amber-400 focus:ring-amber-400 text-gray-900">
-            <option v-for="option in customTypes" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </label>
-        <label class="flex flex-col text-sm text-gray-600">
-          <span class="uppercase tracking-[0.3em] text-xs text-gray-400 mb-1">Start date</span>
-          <input
-            type="date"
-            v-model="customForm.startDate"
-            class="rounded-2xl border border-gray-300 px-3 py-2 focus:border-amber-400 focus:ring-amber-400 text-gray-900"
-            required
-          />
-        </label>
-        <label class="flex flex-col text-sm text-gray-600">
-          <span class="uppercase tracking-[0.3em] text-xs text-gray-400 mb-1">End date</span>
-          <input
-            type="date"
-            v-model="customForm.endDate"
-            class="rounded-2xl border border-gray-300 px-3 py-2 focus:border-amber-400 focus:ring-amber-400 text-gray-900"
-            required
-          />
-        </label>
-        <label class="flex flex-col text-sm text-gray-600">
-          <span class="uppercase tracking-[0.3em] text-xs text-gray-400 mb-1">Format</span>
-          <select v-model="customForm.format" class="rounded-2xl border border-gray-300 px-3 py-2 focus:border-amber-400 focus:ring-amber-400 text-gray-900">
-            <option v-for="format in formats" :key="format.value" :value="format.value">
-              {{ format.label }}
-            </option>
-          </select>
-        </label>
-        <div class="flex items-end">
-          <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-3 text-sm font-semibold text-white shadow hover:from-amber-300 hover:to-orange-400">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 4v16h16M8 12l4 4 4-4M12 16V4" />
-            </svg>
-            Download report
+        <p class="text-sm text-gray-600 flex-1">{{ report.description }}</p>
+        <div class="mt-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-gray-500">Includes</p>
+            <p class="text-sm font-medium text-gray-900">{{ report.includes }}</p>
+          </div>
+          <button @click="download(report.type)" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">
+            Download
           </button>
         </div>
-      </form>
-    </section>
+      </div>
+    </div>
   </VendorLayout>
 </template>
 
@@ -64,38 +29,41 @@ export default {
   components: { VendorLayout },
   data() {
     return {
-      customTypes: [
-        { value: 'orders', label: 'Sales / Orders report' },
-        { value: 'products', label: 'Inventory & product catalogue' },
-        { value: 'payments', label: 'Payouts & settlements' },
-        { value: 'reels', label: 'Reels engagement' },
+      reports: [
+        {
+          type: 'orders',
+          title: 'Orders CSV',
+          description: 'All orders captured for your store including payment status and buyer information.',
+          includes: 'Order #, status, payment, totals, customers',
+          size: 'Daily',
+        },
+        {
+          type: 'payments',
+          title: 'Payments & Payouts',
+          description: 'Completed payouts, pending transfers, and references for reconciliation.',
+          includes: 'Reference, type, amount, method, status',
+          size: 'On demand',
+        },
+        {
+          type: 'products',
+          title: 'Product Catalogue',
+          description: 'Snapshot of every product with pricing, approval status, and inventory hints.',
+          includes: 'SKU, price, approval, stock, created date',
+          size: 'Weekly',
+        },
+        {
+          type: 'reels',
+          title: 'Reels Engagement',
+          description: 'Engagement metrics for every reel linked to your account for marketing analysis.',
+          includes: 'Views, likes, comments, linked product',
+          size: 'On demand',
+        },
       ],
-      formats: [
-        { value: 'csv', label: 'CSV' },
-        { value: 'xlsx', label: 'Excel (.xlsx)' },
-        { value: 'pdf', label: 'PDF' },
-      ],
-      customForm: {
-        type: 'orders',
-        startDate: '',
-        endDate: '',
-        format: 'csv',
-      },
     }
   },
   methods: {
-    downloadCustom() {
-      if (!this.customForm.startDate || !this.customForm.endDate) {
-        alert('Please pick both start and end dates.')
-        return
-      }
-      const params = new URLSearchParams({
-        type: this.customForm.type,
-        start_date: this.customForm.startDate,
-        end_date: this.customForm.endDate,
-        format: this.customForm.format,
-      })
-      window.location.href = `/api/vendor/reports/download?${params.toString()}`
+    download(type) {
+      window.location.href = `/api/vendor/reports/download?type=${type}`
     },
   },
 }

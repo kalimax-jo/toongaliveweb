@@ -9,15 +9,17 @@
     <template #headerActions>
       <button 
         @click="goToCreatePage"
-        class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 mr-2 transition-colors duration-200"
+        class="group px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white text-sm font-semibold rounded-lg hover:shadow-lg hover:scale-105 transition-all duration-200 mr-2 flex items-center gap-2"
       >
-        <i class="fas fa-plus mr-2"></i>Add Vendor
+        <svg class="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+        Add Vendor
       </button>
       <button 
-        class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200"
+        class="px-4 py-2 bg-white border-2 border-gray-300 text-gray-700 text-sm font-semibold rounded-lg hover:border-admin-green hover:bg-gray-50 transition-all duration-200 flex items-center gap-2"
         @click="refreshData"
       >
-        <i class="fas fa-sync-alt mr-2"></i>Refresh
+        <svg class="w-4 h-4 hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        Refresh
       </button>
     </template>
 
@@ -29,35 +31,35 @@
     <!-- Main Content -->
     <div v-else>
       <!-- Statistics Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-        <div class="bg-white rounded-lg shadow p-6">
-          <div class="text-2xl font-bold text-blue-600 mb-1">{{ statistics.total_vendors }}</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+        <div class="group bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-sm hover:shadow-md border border-gray-200 p-4 transition-all duration-300 hover:scale-[1.05] cursor-pointer">
+          <div class="text-xl font-bold text-admin-green mb-1">{{ statistics.total_vendors }}</div>
           <div class="text-sm text-gray-600">Total Vendors</div>
         </div>
-        <div class="bg-white rounded-lg shadow p-6">
-          <div class="text-2xl font-bold text-orange-600 mb-1">{{ statistics.pending_vendors }}</div>
+        <div class="bg-white rounded-lg shadow p-4">
+          <div class="text-xl font-bold text-orange-600 mb-1">{{ statistics.pending_vendors }}</div>
           <div class="text-sm text-gray-600">Pending Approval</div>
         </div>
-        <div class="bg-white rounded-lg shadow p-6">
-          <div class="text-2xl font-bold text-green-600 mb-1">{{ statistics.approved_vendors }}</div>
+        <div class="bg-white rounded-lg shadow p-4">
+          <div class="text-xl font-bold text-admin-green mb-1">{{ statistics.approved_vendors }}</div>
           <div class="text-sm text-gray-600">Approved</div>
         </div>
-        <div class="bg-white rounded-lg shadow p-6">
-          <div class="text-2xl font-bold text-red-600 mb-1">{{ statistics.rejected_vendors }}</div>
+        <div class="bg-white rounded-lg shadow p-4">
+          <div class="text-xl font-bold text-red-600 mb-1">{{ statistics.rejected_vendors }}</div>
           <div class="text-sm text-gray-600">Rejected</div>
         </div>
-        <div class="bg-white rounded-lg shadow p-6">
-          <div class="text-2xl font-bold text-purple-600 mb-1">{{ formatCurrency(statistics.total_revenue) }}</div>
+        <div class="bg-white rounded-lg shadow p-4">
+          <div class="text-xl font-bold text-gray-900 mb-1">{{ formatCurrency(statistics.total_revenue) }}</div>
           <div class="text-sm text-gray-600">Total Revenue</div>
         </div>
-        <div class="bg-white rounded-lg shadow p-6">
-          <div class="text-2xl font-bold text-indigo-600 mb-1">{{ formatCurrency(statistics.total_commission) }}</div>
+        <div class="bg-white rounded-lg shadow p-4">
+          <div class="text-xl font-bold text-gray-700 mb-1">{{ formatCurrency(statistics.total_commission) }}</div>
           <div class="text-sm text-gray-600">Total Commission</div>
         </div>
       </div>
 
       <!-- Filters -->
-      <div class="bg-white rounded-lg shadow mb-6 p-6">
+      <div class="bg-white rounded-lg shadow mb-4 p-4">
         <div class="flex flex-wrap gap-4 items-center">
           <div class="flex-1 min-w-64">
             <input
@@ -264,7 +266,7 @@
                   :disabled="pagination.current_page <= 1"
                   class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                 >
-                  <i class="fas fa-chevron-left"></i>
+                  <i class="fa-solid fa-chevron-left"></i>
                 </button>
                 <template v-for="page in Array.from({length: Math.min(5, pagination.last_page)}, (_, i) => i + Math.max(1, pagination.current_page - 2))" :key="page">
                   <button
@@ -285,7 +287,7 @@
                   :disabled="pagination.current_page >= pagination.last_page"
                   class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                 >
-                  <i class="fas fa-chevron-right"></i>
+                  <i class="fa-solid fa-chevron-right"></i>
                 </button>
               </nav>
             </div>
@@ -499,7 +501,8 @@ export default {
 
     // Delete vendor
     const deleteVendor = async (vendor) => {
-      if (!confirm(`Are you sure you want to delete ${vendor.business_name}?`)) return
+      const ok = await window.AppConfirm?.(`Delete ${vendor.business_name}?`)
+      if (!ok) return
       
       try {
         const response = await fetch(`/api/admin/vendors/${vendor.id}`, {

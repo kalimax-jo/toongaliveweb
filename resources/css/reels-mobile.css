@@ -11,7 +11,16 @@
                 display: none;
             }
             .mobile-topbar {
-                display: block;
+                display: block !important;
+            }
+            .mobile-bottom-nav {
+                display: flex !important;
+            }
+            .mobile-side-actions {
+                display: flex !important;
+            }
+            .mobile-bottom-info {
+                display: block !important;
             }
             #reels-root {
                 padding: 0;
@@ -19,6 +28,13 @@
                 height: calc(var(--vh, 1vh) * 100);
                 overflow: hidden;
                 margin-top: 0;
+            }
+            /* Snap scroll container */
+            #reels-root > div {
+                scroll-snap-type: y mandatory;
+                overflow-y: scroll;
+                -webkit-overflow-scrolling: touch;
+                height: 100%;
             }
             .stage {
                 width: 100%;
@@ -30,6 +46,8 @@
                 grid-template-areas: "phone";
                 gap: 0;
                 margin: 0;
+                scroll-snap-align: start;
+                scroll-snap-stop: always;
             }
             .actions,
             .nav-side-btn {
@@ -195,6 +213,20 @@
                 box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
                 backdrop-filter: blur(12px);
             }
+            .mobile-vendor-header .offer-cta {
+                border-radius: 999px;
+                border: 1px solid rgba(255, 255, 255, 0.4);
+                background: rgba(255, 255, 255, 0.1);
+                color: #fff;
+                padding: 6px 12px;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                cursor: pointer;
+            }
+            .mobile-vendor-header .offer-cta:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
             .mobile-product-name {
                 color: #fff;
                 font-size: 14px;
@@ -247,46 +279,47 @@
                 position: fixed;
                 left: 0;
                 right: 0;
-                bottom: 0;
-                max-height: calc(var(--vh, 1vh) * 70);
-                z-index: 110;
+                bottom: 60px;
+                height: calc(100vh - 60px);
+                z-index: 3000;
                 animation: slideInUp 0.3s ease-out;
+                background: rgba(0, 0, 0, 0.92);
+                backdrop-filter: blur(12px);
+                padding-bottom: env(safe-area-inset-bottom, 0);
             }
             .comments.mobile-active::before {
                 content: "";
                 position: fixed;
                 inset: 0;
-                background: rgba(0, 0, 0, 0.45);
-                backdrop-filter: blur(6px);
+                background: rgba(0, 0, 0, 0.6);
+                backdrop-filter: blur(8px);
+                z-index: -1;
             }
             .comments.mobile-active .panel {
                 width: 100%;
                 max-width: 100%;
                 margin: 0 auto;
-                border-radius: 18px 18px 0 0;
-                border: 1px solid rgba(253, 199, 0, 0.25);
-                background: rgba(14, 14, 14, 0.98);
+                border-radius: 20px 20px 0 0;
+                border: 2px solid #2a2a2a;
+                background: #0b0b0b;
                 display: flex;
                 flex-direction: column;
                 position: relative;
-                z-index: 111;
-                max-height: calc(var(--vh, 1vh) * 70);
+                z-index: 3001;
+                max-height: 100%;
             }
             .comments.mobile-active .panel::before {
-                content: "";
-                position: absolute;
-                top: 10px;
-                left: 50%;
-                transform: translateX(-50%);
-                width: 40px;
-                height: 4px;
-                border-radius: 999px;
-                background: rgba(253, 199, 0, 0.5);
+                display: none;
             }
             .comments.mobile-active .panel .head {
                 padding: 14px 18px;
                 font-size: 15px;
                 border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                display: flex;
+                align-items: center;
+                justify-content: flex-start;
+                gap: 12px;
+                position: relative;
             }
             .comments.mobile-active .panel .list {
                 padding: 8px 0;
@@ -297,15 +330,43 @@
             .comments.mobile-active .panel .input {
                 padding: 12px 18px;
             }
-            .mobile-comments-close {
-                width: 28px;
-                height: 28px;
-                border-radius: 50%;
-                border: 1px solid rgba(253, 199, 0, 0.6);
-                display: grid;
-                place-items: center;
-                background: rgba(0, 0, 0, 0.35);
-                margin-left: 12px;
+            .comments-close {
+                position: absolute !important;
+                right: 18px !important;
+                top: 50% !important;
+                transform: translateY(-50%) !important;
+                width: 28px !important;
+                height: 28px !important;
+                min-width: 28px !important;
+                min-height: 28px !important;
+                max-width: 28px !important;
+                max-height: 28px !important;
+                border-radius: 50% !important;
+                border: 1px solid rgba(253, 199, 0, 0.7) !important;
+                background: rgba(0, 0, 0, 0.8) !important;
+                color: #fdc700 !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                cursor: pointer !important;
+                z-index: 100 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                line-height: 1 !important;
+                font-size: 0 !important;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+                transition: all 0.2s ease !important;
+                -webkit-tap-highlight-color: transparent !important;
+            }
+            .comments-close svg {
+                width: 16px !important;
+                height: 16px !important;
+                pointer-events: none !important;
+            }
+            .comments-close:active {
+                background: rgba(253, 199, 0, 0.3) !important;
+                transform: translateY(-50%) scale(0.95) !important;
+                border-color: #fdc700 !important;
             }
             .tabs {
                 display: none;
@@ -383,4 +444,3 @@
         }
         }
         /* Hide mobile actions on desktop */
-

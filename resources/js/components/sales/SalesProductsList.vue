@@ -1,18 +1,7 @@
 <template>
   <SalesLayout pageTitle="Products" pageDescription="Read-only list of marketplace products">
-    <template #headerActions>
-      <button
-        @click="openModal"
-        class="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2"
-      >
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6" />
-        </svg>
-        Add Product
-      </button>
-    </template>
-    <div class="bg-white border border-gray-200 rounded-xl shadow-sm">
-      <div class="p-5 border-b border-gray-100 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div class="admin-card">
+      <div class="admin-card-header flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex flex-col sm:flex-row gap-3 flex-1">
           <input
             v-model="filters.search"
@@ -58,8 +47,8 @@
 
       <div v-if="loading" class="p-10 text-center text-gray-500">Loading products…</div>
 
-      <div v-else class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <div v-else class="admin-table-wrap">
+        <table class="admin-table">
           <thead class="bg-gray-50">
             <tr>
               <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase text-xs">Product</th>
@@ -68,28 +57,13 @@
               <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase text-xs">Price</th>
               <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase text-xs">Status</th>
               <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase text-xs">Created</th>
-              <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase text-xs">Actions</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
             <tr v-for="product in products" :key="product.id">
-              <td class="px-4 py-3">
-                <div class="flex items-center gap-3">
-                  <div class="w-12 h-12 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center text-xs font-semibold text-slate-500">
-                    <img
-                      v-if="getProductImage(product)"
-                      :src="getProductImage(product)"
-                      :alt="product.name"
-                      class="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                    <span v-else>{{ (product.name || '?').slice(0,1).toUpperCase() }}</span>
-                  </div>
-                  <div class="font-semibold text-gray-900">
-                    <div>{{ product.name }}</div>
-                    <div v-if="product.sku" class="text-xs text-gray-500">SKU: {{ product.sku }}</div>
-                  </div>
-                </div>
+              <td class="px-4 py-3 font-semibold text-gray-900">
+                <div>{{ product.name }}</div>
+                <div v-if="product.sku" class="text-xs text-gray-500">SKU: {{ product.sku }}</div>
               </td>
               <td class="px-4 py-3 text-gray-600">{{ product.vendor?.business_name || '—' }}</td>
               <td class="px-4 py-3 text-gray-600">{{ product.category?.name || '—' }}</td>
@@ -102,27 +76,15 @@
                 </span>
               </td>
               <td class="px-4 py-3 text-gray-600">{{ formatDate(product.created_at) }}</td>
-              <td class="px-4 py-3">
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-indigo-400 hover:text-indigo-600 transition"
-                  @click="startEdit(product)"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2 2 0 012.828 2.828L11.828 13.828a4 4 0 01-1.414.94l-3.47 1.243a.5.5 0 01-.634-.634l1.243-3.47A4 4 0 018.172 9.17L9 11z" />
-                  </svg>
-                  Edit
-                </button>
-              </td>
             </tr>
             <tr v-if="!products.length">
-              <td colspan="7" class="px-4 py-10 text-center text-gray-500">No products found.</td>
+              <td colspan="6" class="px-4 py-10 text-center text-gray-500">No products found.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <div class="p-4 border-t border-gray-100 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div class="admin-card-footer flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="text-sm text-gray-500">
           Page {{ pagination.page }} of {{ pagination.lastPage }} &middot; {{ pagination.total }} products
         </div>
@@ -145,333 +107,80 @@
           </button>
         </div>
       </div>
-    </div>
 
-    <!-- Create Product Modal -->
-    <transition name="fade">
-      <div
-        v-if="showCreateModal"
-        class="fixed inset-0 z-50 bg-black/40 px-4 py-6 overflow-y-auto"
-      >
-        <div class="w-full max-w-3xl mx-auto rounded-2xl bg-white shadow-2xl flex flex-col">
-          <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4 sticky top-0 bg-white rounded-t-2xl">
-            <div>
-              <p class="text-sm uppercase tracking-wide text-slate-500">
-                {{ isEditing ? 'Edit product' : 'New product' }}
-              </p>
-              <h3 class="text-xl font-semibold text-slate-900">
-                {{ isEditing ? 'Send updates for approval' : 'Submit for approval' }}
-              </h3>
+      <div class="px-5 pb-5 border-b border-gray-100 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-gray-700">Add product review</h3>
+            <p class="text-xs text-gray-500">Sales reps can submit a review, which updates the storefront stars immediately.</p>
+          </div>
+          <div v-if="reviewMessage" class="text-xs text-green-600">{{ reviewMessage }}</div>
+          <div v-if="reviewError" class="text-xs text-red-600">{{ reviewError }}</div>
+        </div>
+        <form class="grid gap-3 md:grid-cols-3" @submit.prevent="submitReview">
+          <div class="grid gap-1">
+            <label class="text-xs font-semibold text-gray-500">Product</label>
+            <select
+              v-model="reviewForm.product_id"
+              required
+              class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="">Select product</option>
+              <option
+                v-for="product in reviewProductOptions"
+                :key="product.id"
+                :value="product.id"
+              >
+                {{ product.name }} ({{ formatCurrency(product.price) }})
+              </option>
+            </select>
+          </div>
+          <div class="grid gap-1">
+            <label class="text-xs font-semibold text-gray-500">Rating</label>
+            <div class="flex gap-1">
+              <button
+                v-for="value in [1,2,3,4,5]"
+                :key="value"
+                type="button"
+                @click="setReviewRating(value)"
+                :class="[ratingButtonClass(value), 'rounded-full w-8 h-8 flex items-center justify-center text-sm transition']"
+              >
+                <span class="leading-none text-sm">&#9733;</span>
+              </button>
             </div>
-            <button class="text-slate-400 hover:text-slate-600" @click="closeModal">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+          </div>
+          <div class="grid gap-1">
+            <label class="text-xs font-semibold text-gray-500">Title (optional)</label>
+            <input
+              v-model="reviewForm.title"
+              type="text"
+              maxlength="255"
+              placeholder="Short headline"
+              class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div class="md:col-span-3 grid gap-1">
+            <label class="text-xs font-semibold text-gray-500">Comment</label>
+            <textarea
+              v-model="reviewForm.comment"
+              rows="3"
+              maxlength="2048"
+              placeholder="Add additional context..."
+              class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            ></textarea>
+          </div>
+          <div class="md:col-span-3 flex justify-end">
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed"
+              :disabled="reviewSubmitting"
+            >
+              {{ reviewSubmitting ? 'Saving...' : 'Save review' }}
             </button>
           </div>
-
-          <div class="px-6 py-5 space-y-6 overflow-y-auto relative" style="max-height: 70vh;">
-            <div
-              v-if="modalLoading"
-              class="absolute inset-0 z-10 rounded-b-2xl bg-white/80 backdrop-blur-sm flex items-center justify-center text-sm font-medium text-slate-500"
-            >
-              Loading product…
-            </div>
-            <div v-if="formErrors" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
-              {{ formErrors }}
-            </div>
-            <div
-              v-if="isEditing"
-              class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700"
-            >
-              Updates move this product back to pending until an admin re-approves it.
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Product name
-                <input
-                  v-model="form.name"
-                  type="text"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                  placeholder="e.g., Deluxe coffee beans"
-                />
-              </label>
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Price (RWF)
-                <input
-                  v-model="form.price"
-                  type="number"
-                  min="0"
-                  step="1"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-              </label>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Custom slug
-                <input
-                  v-model="form.slug"
-                  type="text"
-                  placeholder="leave blank to auto generate"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-              </label>
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                SKU
-                <input
-                  v-model="form.sku"
-                  type="text"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-              </label>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Vendor
-                <select
-                  v-model="form.vendor_id"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                >
-                  <option value="">Select vendor</option>
-                  <option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id">
-                    {{ vendor.business_name }}
-                  </option>
-                </select>
-              </label>
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Category
-                <select
-                  v-model="form.category_id"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                >
-                  <option value="">Select category</option>
-                  <option v-for="category in availableCategories" :key="category.id" :value="category.id">
-                    {{ category.name }}
-                  </option>
-                </select>
-              </label>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Subcategory
-                <select
-                  v-model="form.subcategory_id"
-                  :disabled="!form.category_id"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                >
-                  <option value="">Select subcategory</option>
-                  <option v-for="sub in availableSubcategories" :key="sub.id" :value="sub.id">
-                    {{ sub.name }}
-                  </option>
-                </select>
-              </label>
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Sale price (optional)
-                <input
-                  v-model="form.sale_price"
-                  type="number"
-                  min="0"
-                  step="1"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-              </label>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Quantity in stock
-                <input
-                  v-model.number="form.quantity"
-                  type="number"
-                  min="0"
-                  step="1"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-              </label>
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Commission rate (%)
-                <input
-                  v-model="form.commission_rate"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-              </label>
-            </div>
-            <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Short description
-              <textarea
-                v-model="form.short_description"
-                rows="2"
-                class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                placeholder="Optional teaser copy"
-              ></textarea>
-            </label>
-            <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-              Description
-              <textarea
-                v-model="form.description"
-                rows="4"
-                class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                placeholder="What makes this product special?"
-              ></textarea>
-            </label>
-            <section v-if="attributes.length">
-              <div class="flex items-center justify-between">
-                <div>
-                  <p class="text-sm font-semibold text-slate-900">Attributes</p>
-                  <p class="text-xs text-slate-500">Choose which attributes apply and set their values.</p>
-                </div>
-                <span v-if="attributesLoading" class="text-xs text-slate-400">Loading…</span>
-              </div>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <article
-                  v-for="attr in attributes"
-                  :key="attr.id"
-                  class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                >
-                  <div class="flex items-start justify-between gap-3">
-                    <div>
-                      <div class="flex items-center gap-2">
-                        <h4 class="font-semibold text-slate-900">{{ attr.name }}</h4>
-                        <span v-if="attr.input_type" class="text-xs text-indigo-600 uppercase tracking-wide">{{ attr.input_type }}</span>
-                      </div>
-                      <p v-if="attr.subcategory_name" class="text-xs text-slate-400">Linked to {{ attr.subcategory_name }}</p>
-                    </div>
-                    <label class="inline-flex items-center gap-1 text-xs text-slate-500">
-                      <input
-                        type="checkbox"
-                        class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                        :checked="isAttributeActive(attr)"
-                        :disabled="attr.is_required"
-                        @change="toggleAttribute(attr, $event.target.checked)"
-                      />
-                      Include
-                    </label>
-                  </div>
-                  <div
-                    class="mt-4 space-y-3"
-                    :class="{ 'opacity-40 pointer-events-none': !isAttributeActive(attr) }"
-                  >
-                    <template v-if="attr.options && attr.options.length">
-                      <div class="flex flex-wrap gap-2">
-                        <button
-                          v-for="option in attr.options"
-                          :key="option.id || option.value"
-                          type="button"
-                          class="rounded-full border px-3 py-1 text-xs font-medium transition"
-                          :class="isOptionSelected(attr, option) ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-600 hover:border-slate-300'"
-                          @click="toggleOption(attr, option)"
-                        >
-                          {{ option.label || option.value || option }}
-                        </button>
-                      </div>
-                    </template>
-                    <template v-else>
-                      <input
-                        :value="attributeValues[attr.id] || ''"
-                        @input="setAttributeValue(attr, $event.target.value)"
-                        type="text"
-                        class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                        :placeholder="'Enter ' + attr.name"
-                      />
-                    </template>
-                  </div>
-                </article>
-              </div>
-            </section>
-            <div class="grid gap-4 sm:grid-cols-2">
-              <label class="flex items-center gap-3 text-sm font-medium text-slate-700">
-                <input type="checkbox" v-model="form.featured" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                Mark as featured
-              </label>
-              <div class="flex items-center gap-3">
-                <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                  <input type="checkbox" v-model="form.miles_enabled" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                  Enable miles
-                </label>
-                <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                  <input type="checkbox" v-model="form.cashback_enabled" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                  Enable cashback
-                </label>
-              </div>
-            </div>
-            <div v-if="form.cashback_enabled" class="grid gap-4 sm:grid-cols-2">
-              <label class="flex flex-col gap-1 text-sm font-medium text-slate-700">
-                Cashback percentage
-                <input
-                  v-model="form.cashback_percentage"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  class="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-              </label>
-              <div class="text-xs text-slate-500 flex items-center">
-                Customers will earn this percentage back once the contract team approves the product.
-              </div>
-            </div>
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-700">Product images</p>
-                <button
-                  class="text-xs font-medium text-indigo-600 hover:text-indigo-800"
-                  type="button"
-                  @click="addImageField"
-                >
-                  + Add image
-                </button>
-              </div>
-              <div v-for="(url, index) in form.image_urls" :key="`image-${index}`" class="flex items-center gap-2">
-                <input
-                  v-model="form.image_urls[index]"
-                  type="url"
-                  placeholder="https://..."
-                  class="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-                />
-                <button
-                  v-if="form.image_urls.length > 1"
-                  type="button"
-                  class="rounded-full border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:text-slate-700"
-                  @click="removeImageField(index)"
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-6 py-4 sticky bottom-0 bg-white rounded-b-2xl">
-            <p class="text-xs text-slate-500">Products submitted here enter the approval queue and stay in <span class="font-semibold text-amber-600">pending</span> until reviewed.</p>
-            <div class="flex gap-2">
-              <button
-                class="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
-                @click="closeModal"
-              >
-                Cancel
-              </button>
-              <button
-                class="rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500 disabled:opacity-50"
-                :disabled="submitting || !isFormValid"
-                @click="submitProduct"
-              >
-                <span v-if="submitting" class="inline-flex items-center gap-2">
-                  <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a12 12 0 00-12 12h4z"></path>
-                  </svg>
-                  {{ isEditing ? 'Updating...' : 'Saving...' }}
-                </span>
-                <span v-else>{{ isEditing ? 'Update product' : 'Submit product' }}</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        </form>
       </div>
-    </transition>
+    </div>
   </SalesLayout>
 </template>
 
@@ -487,12 +196,6 @@ export default {
       products: [],
       vendors: [],
       categories: [],
-      subcategories: [],
-      vendorCategories: {},
-      attributes: [],
-      attributesLoading: false,
-      attributeValues: {},
-      activeAttributes: {},
       loading: false,
       filters: {
         search: '',
@@ -505,73 +208,20 @@ export default {
         lastPage: 1,
         total: 0,
       },
-      showCreateModal: false,
-      modalLoading: false,
-      submitting: false,
-      formErrors: '',
-      isEditing: false,
-      editingProductId: null,
-      suspendAttributeWatch: false,
-      form: {
-        name: '',
-        slug: '',
-        sku: '',
-        price: '',
-        sale_price: '',
-        quantity: 0,
-        vendor_id: '',
-        category_id: '',
-        subcategory_id: '',
-        description: '',
-        short_description: '',
-        commission_rate: '',
-        cashback_enabled: false,
-        cashback_percentage: '',
-        miles_enabled: false,
-        featured: false,
-        image_urls: [''],
+      reviewForm: {
+        product_id: '',
+        rating: 5,
+        title: '',
+        comment: '',
       },
+      reviewSubmitting: false,
+      reviewMessage: null,
+      reviewError: null,
     }
   },
-  watch: {
-    'form.category_id'(newVal) {
-      if (this.suspendAttributeWatch) return
-      if (!newVal) {
-        this.form.subcategory_id = ''
-        this.attributes = []
-        this.attributeValues = {}
-        this.activeAttributes = {}
-      } else if (
-        this.form.subcategory_id &&
-        !this.availableSubcategories.some((sub) => String(sub.id) === String(this.form.subcategory_id))
-      ) {
-        this.form.subcategory_id = ''
-      }
-      this.fetchAttributes()
-    },
-    'form.cashback_enabled'(enabled) {
-      if (!enabled) {
-        this.form.cashback_percentage = ''
-      }
-    },
-    'form.subcategory_id'() {
-      if (this.suspendAttributeWatch) return
-      this.fetchAttributes()
-    },
-    'form.vendor_id'(newVendor) {
-      if (!newVendor) {
-        this.form.category_id = ''
-        this.form.subcategory_id = ''
-        return
-      }
-      const allowed = this.vendorCategories[newVendor]
-      if (Array.isArray(allowed) && allowed.length) {
-        const currentCategory = this.form.category_id
-        if (!allowed.map(String).includes(String(currentCategory))) {
-          this.form.category_id = ''
-          this.form.subcategory_id = ''
-        }
-      }
+  computed: {
+    reviewProductOptions() {
+      return this.products || []
     },
   },
   mounted() {
@@ -581,24 +231,12 @@ export default {
   methods: {
     async loadLookups() {
       try {
-        const [vendorsRes, categoriesRes, subcategoriesRes] = await Promise.all([
-          axios.get('/api/sales/vendors-simple', { params: { limit: 200 }, withCredentials: true }),
+        const [vendorsRes, categoriesRes] = await Promise.all([
+          axios.get('/api/sales/vendors-simple', { params: { limit: 100 }, withCredentials: true }),
           axios.get('/api/sales/categories', { withCredentials: true }),
-          axios.get('/api/sales/subcategories', { withCredentials: true }),
         ])
-        const vendorPayload = vendorsRes.data?.vendors || []
-        const eligibleVendors = vendorPayload.filter((vendor) => {
-          const status = (vendor.status || '').toLowerCase()
-          const contractStatus = (vendor.contract_status || '').toLowerCase()
-          return status === 'approved' && contractStatus === 'approved'
-        })
-        this.vendors = eligibleVendors
-        this.vendorCategories = eligibleVendors.reduce((acc, vendor) => {
-          acc[vendor.id] = vendor.category_ids || []
-          return acc
-        }, {})
+        this.vendors = vendorsRes.data?.vendors || []
         this.categories = categoriesRes.data?.categories || []
-        this.subcategories = subcategoriesRes.data?.subcategories || []
       } catch (error) {
         console.error('Failed to load lookups', error)
       }
@@ -620,6 +258,9 @@ export default {
         const meta = data.products || data
         this.pagination.lastPage = meta.last_page || 1
         this.pagination.total = meta.total || this.products.length
+        if (!this.reviewForm.product_id && this.products.length) {
+          this.reviewForm.product_id = this.products[0].id
+        }
       } catch (error) {
         console.error('Failed to load products', error)
         this.products = []
@@ -630,55 +271,6 @@ export default {
     refresh(page = this.pagination.page) {
       this.pagination.page = page
       this.fetchProducts()
-    },
-    async fetchAttributes() {
-      if (!this.form.category_id) {
-        this.attributes = []
-        this.attributeValues = {}
-        this.activeAttributes = {}
-        return
-      }
-      this.attributesLoading = true
-      try {
-        const params = {
-          category_id: this.form.category_id,
-          subcategory_id: this.form.subcategory_id || undefined,
-        }
-        const { data } = await axios.get('/api/sales/attributes', { params, withCredentials: true })
-        const newAttributes = data.attributes || []
-        const existingValues = { ...this.attributeValues }
-        const existingActive = { ...this.activeAttributes }
-        newAttributes.forEach((attr) => {
-          if (attr.is_required) {
-            existingActive[attr.id] = true
-          }
-          if (attr.options && Array.isArray(attr.options)) {
-            attr.options = attr.options.map((opt) => ({
-              id: opt.id ?? opt.value ?? opt,
-              label: opt.label ?? opt.value ?? opt,
-              value: opt.value ?? opt.id ?? opt,
-            }))
-          }
-        })
-        this.attributes = newAttributes
-        this.attributeValues = Object.fromEntries(
-          Object.entries(existingValues).filter(([key]) =>
-            newAttributes.some((attr) => String(attr.id) === String(key))
-          )
-        )
-        this.activeAttributes = Object.fromEntries(
-          Object.entries(existingActive).filter(([key]) =>
-            newAttributes.some((attr) => String(attr.id) === String(key))
-          )
-        )
-      } catch (error) {
-        console.error('Failed to load attributes', error)
-        this.attributes = []
-        this.attributeValues = {}
-        this.activeAttributes = {}
-      } finally {
-        this.attributesLoading = false
-      }
     },
     changePage(page) {
       if (page < 1 || page > this.pagination.lastPage) return
@@ -709,320 +301,50 @@ export default {
         'bg-gray-100 text-gray-800': !approval,
       }
     },
-    getProductImage(product) {
-      if (!product) return null
-      if (product.image_url) return product.image_url
-      if (product.featured_image_url) return product.featured_image_url
-      if (product.featured_image) {
-        if (/^https?:\/\//i.test(product.featured_image)) return product.featured_image
-        return `/storage/${product.featured_image.replace(/^\/+/, '')}`
-      }
-      if (Array.isArray(product.images) && product.images.length) {
-        const first = product.images[0]
-        if (typeof first === 'string') {
-          return /^https?:\/\//i.test(first) ? first : `/storage/${first.replace(/^\/+/, '')}`
-        }
-        if (first?.path) {
-          return /^https?:\/\//i.test(first.path) ? first.path : `/storage/${first.path.replace(/^\/+/, '')}`
-        }
-      }
-      return null
+    setReviewRating(value) {
+      this.reviewForm.rating = value
     },
-    isAttributeActive(attr) {
-      if (attr.is_required) return true
-      return Boolean(this.activeAttributes[attr.id])
-    },
-    toggleAttribute(attr, isActive) {
-      if (attr.is_required) return
-      if (isActive) {
-        this.activeAttributes = { ...this.activeAttributes, [attr.id]: true }
-      } else {
-        const { [attr.id]: _, ...restActive } = this.activeAttributes
-        const { [attr.id]: __, ...restValues } = this.attributeValues
-        this.activeAttributes = restActive
-        this.attributeValues = restValues
+    ratingButtonClass(value) {
+      return {
+        'bg-indigo-600 text-white': this.reviewForm.rating >= value,
+        'bg-gray-100 text-gray-500': this.reviewForm.rating < value,
       }
     },
-    isOptionSelected(attr, option) {
-      const val = this.attributeValues[attr.id]
-      if (Array.isArray(val)) {
-        return val.includes(option.id || option.value || option)
+    async submitReview() {
+      if (!this.reviewForm.product_id) {
+        this.reviewError = 'Please select a product.'
+        return
       }
-      return val === (option.id || option.value || option)
-    },
-    toggleOption(attr, option) {
-      const optionId = option.id || option.value || option
-      const current = this.attributeValues[attr.id]
-      if (Array.isArray(current)) {
-        if (current.includes(optionId)) {
-          this.attributeValues = {
-            ...this.attributeValues,
-            [attr.id]: current.filter((id) => id !== optionId),
-          }
-        } else {
-          this.attributeValues = {
-            ...this.attributeValues,
-            [attr.id]: [...current, optionId],
+
+      this.reviewSubmitting = true
+      this.reviewMessage = null
+      this.reviewError = null
+
+      try {
+        const { data } = await axios.post('/api/sales/product-reviews', this.reviewForm, {
+          withCredentials: true,
+        })
+        this.reviewMessage = data.message || 'Review saved.'
+        if (data.product) {
+          const product = this.products.find((p) => p.id === this.reviewForm.product_id)
+          if (product) {
+            product.rating = data.product.rating
+            product.reviews_count = data.product.reviews_count
           }
         }
-      } else if (current === optionId) {
-        const { [attr.id]: _, ...rest } = this.attributeValues
-        this.attributeValues = rest
-      } else if (current) {
-        this.attributeValues = {
-          ...this.attributeValues,
-          [attr.id]: [current, optionId],
-        }
-      } else {
-        this.attributeValues = {
-          ...this.attributeValues,
-          [attr.id]: [optionId],
-        }
-      }
-    },
-    attributeHasValue(attr) {
-      const val = this.attributeValues[attr.id]
-      if (Array.isArray(val)) return val.length > 0
-      return val !== undefined && val !== null && String(val).trim() !== ''
-    },
-    setAttributeValue(attr, value) {
-      this.attributeValues = { ...this.attributeValues, [attr.id]: value }
-    },
-    buildAttributePayload() {
-      const payload = {}
-      this.attributes.forEach((attr) => {
-        if (!this.isAttributeActive(attr)) return
-        const val = this.attributeValues[attr.id]
-        if (Array.isArray(val)) {
-          if (val.length) payload[attr.id] = val
-          return
-        }
-        if (val !== undefined && val !== null && String(val).trim() !== '') {
-          payload[attr.id] = val
-        }
-      })
-      return payload
-    },
-    openModal() {
-      this.resetForm()
-      this.formErrors = ''
-      this.isEditing = false
-      this.editingProductId = null
-      this.modalLoading = false
-      this.showCreateModal = true
-    },
-    async startEdit(product) {
-      if (!product || !product.id) return
-      this.resetForm()
-      this.formErrors = ''
-      this.isEditing = true
-      this.editingProductId = product.id
-      this.showCreateModal = true
-      this.modalLoading = true
-      this.suspendAttributeWatch = true
-      let loaded = false
-      try {
-        const { data } = await axios.get(`/api/sales/products/${product.id}`, { withCredentials: true })
-        const payload = data.product || {}
-        const mapped = {
-          name: payload.name || '',
-          slug: payload.slug || '',
-          sku: payload.sku || '',
-          price: payload.price ?? '',
-          sale_price: payload.sale_price ?? '',
-          quantity: payload.quantity ?? payload.stock_quantity ?? 0,
-          vendor_id: payload.vendor_id ?? '',
-          category_id: payload.category_id ?? '',
-          subcategory_id: payload.subcategory_id ?? '',
-          description: payload.description || '',
-          short_description: payload.short_description || '',
-          commission_rate: payload.commission_rate ?? '',
-          cashback_enabled: Boolean(payload.cashback_enabled ?? payload.can_have_cashback ?? false),
-          cashback_percentage: payload.cashback_percentage ?? '',
-          miles_enabled: Boolean(payload.miles_enabled ?? payload.can_have_miles ?? false),
-          featured: Boolean(payload.featured ?? payload.is_featured ?? false),
-        }
-        this.form = { ...this.form, ...mapped }
-
-        if (!this.form.cashback_enabled) {
-          this.form.cashback_percentage = ''
-        }
-
-        const rawImages = Array.isArray(payload.image_urls)
-          ? payload.image_urls
-          : Array.isArray(payload.images)
-            ? payload.images
-            : []
-        const normalizedImages = rawImages
-          .map((entry) => {
-            if (typeof entry === 'string') return entry
-            if (entry && typeof entry === 'object') {
-              return entry.url || entry.path || entry.value || ''
-            }
-            return ''
-          })
-          .filter((url) => typeof url === 'string' && url.trim() !== '')
-
-        if (!normalizedImages.length && payload.featured_image) {
-          normalizedImages.push(payload.featured_image)
-        }
-
-        this.form.image_urls = normalizedImages.length ? normalizedImages : ['']
-
-        this.attributeValues = data.attribute_values || {}
-        this.activeAttributes = Object.keys(this.attributeValues || {}).reduce((acc, key) => {
-          acc[key] = true
-          return acc
-        }, {})
-
-        loaded = true
+        this.resetReviewForm()
       } catch (error) {
-        console.error('Failed to load product', error)
-        const message = error?.response?.data?.message || 'Unable to load product for editing.'
-        this.formErrors = message
-        alert(message)
-        this.closeModal()
+        console.error('Failed to save review', error)
+        this.reviewError =
+          error.response?.data?.message || 'Failed to save review. Please try again.'
       } finally {
-        this.suspendAttributeWatch = false
-      }
-
-      if (loaded) {
-        try {
-          await this.fetchAttributes()
-        } finally {
-          this.modalLoading = false
-        }
+        this.reviewSubmitting = false
       }
     },
-    closeModal() {
-      if (this.submitting) return
-      this.showCreateModal = false
-      this.isEditing = false
-      this.editingProductId = null
-      this.modalLoading = false
-      this.formErrors = ''
-      this.resetForm()
-    },
-    resetForm() {
-      this.suspendAttributeWatch = true
-      this.form = {
-        name: '',
-        slug: '',
-        sku: '',
-        price: '',
-        sale_price: '',
-        quantity: 0,
-        vendor_id: '',
-        category_id: '',
-        subcategory_id: '',
-        description: '',
-        short_description: '',
-        commission_rate: '',
-        cashback_enabled: false,
-        cashback_percentage: '',
-        miles_enabled: false,
-        featured: false,
-        image_urls: [''],
-      }
-      this.attributeValues = {}
-      this.activeAttributes = {}
-      this.suspendAttributeWatch = false
-    },
-    async submitProduct() {
-      if (!this.isFormValid || this.submitting) return
-      this.submitting = true
-      this.formErrors = ''
-      try {
-        const imageUrls = this.form.image_urls.map((url) => url.trim()).filter(Boolean)
-        const quantityValue = this.form.quantity !== '' && this.form.quantity !== null
-          ? Number(this.form.quantity)
-          : undefined
-        const attributePayload = this.buildAttributePayload()
-        const payload = {
-          name: this.form.name.trim(),
-          slug: this.form.slug?.trim() || undefined,
-          sku: this.form.sku?.trim() || undefined,
-          price: Number(this.form.price),
-          sale_price: this.form.sale_price ? Number(this.form.sale_price) : undefined,
-          vendor_id: this.form.vendor_id,
-          category_id: this.form.category_id,
-          subcategory_id: this.form.subcategory_id || undefined,
-          description: this.form.description,
-          short_description: this.form.short_description || undefined,
-          commission_rate: this.form.commission_rate ? Number(this.form.commission_rate) : undefined,
-          cashback_enabled: this.form.cashback_enabled,
-          cashback_percentage: this.form.cashback_enabled && this.form.cashback_percentage !== ''
-            ? Number(this.form.cashback_percentage)
-            : undefined,
-          miles_enabled: this.form.miles_enabled,
-          featured: this.form.featured,
-          status: 'pending',
-          approval_status: 'pending',
-        }
-        if (Number.isFinite(quantityValue)) {
-          payload.quantity = quantityValue
-          payload.stock_quantity = quantityValue
-        }
-        if (imageUrls.length) {
-          payload.image_urls = imageUrls
-        }
-        if (Object.keys(attributePayload).length) {
-          payload.attribute_values = attributePayload
-        }
-
-        const url = this.isEditing && this.editingProductId
-          ? `/api/sales/products/${this.editingProductId}`
-          : '/api/sales/products'
-        const method = this.isEditing ? 'put' : 'post'
-        await axios[method](url, payload, { withCredentials: true })
-        const targetPage = this.isEditing ? this.pagination.page : 1
-        this.closeModal()
-        this.refresh(targetPage)
-      } catch (error) {
-        console.error('Failed to create product', error)
-        this.formErrors = error?.response?.data?.message || 'Failed to save product, please try again.'
-      } finally {
-        this.submitting = false
-      }
-    },
-    addImageField() {
-      this.form.image_urls.push('')
-    },
-    removeImageField(index) {
-      if (this.form.image_urls.length <= 1) return
-      this.form.image_urls.splice(index, 1)
-    },
-  },
-  computed: {
-    availableCategories() {
-      const allowed = this.vendorCategories[this.form.vendor_id]
-      if (!allowed || !allowed.length) return this.categories
-      const allowedIds = allowed.map((id) => String(id))
-      return this.categories.filter((cat) => allowedIds.includes(String(cat.id)))
-    },
-    availableSubcategories() {
-      if (!this.form.category_id) return []
-      return this.subcategories.filter(
-        (sub) => String(sub.category_id) === String(this.form.category_id)
-      )
-    },
-    isFormValid() {
-      const priceOk = Number(this.form.price) > 0
-      const quantityOk = this.form.quantity === '' || Number(this.form.quantity) >= 0
-      const cashbackOk = !this.form.cashback_enabled || Number(this.form.cashback_percentage) >= 0
-      const requiredAttributesOk = this.attributes
-        .filter((attr) => attr.is_required)
-        .every((attr) => this.attributeHasValue(attr))
-      return Boolean(
-        this.form.name.trim() &&
-        priceOk &&
-        quantityOk &&
-        this.form.vendor_id &&
-        this.form.category_id &&
-        this.form.description.trim() &&
-        cashbackOk &&
-        requiredAttributesOk
-      )
+    resetReviewForm() {
+      this.reviewForm.rating = 5
+      this.reviewForm.title = ''
+      this.reviewForm.comment = ''
     },
   },
 }

@@ -1,4 +1,6 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
+
+@section('title', 'Toonga Marketplace')
 
 @push('styles')
 <style>
@@ -19,7 +21,12 @@
     --ease: cubic-bezier(.2,.9,.25,1);
     --container-w: 1100px;
     --trans: 200ms var(--ease);
-    --bottom-nav-h: 64px;
+    --bottom-nav-h: 40px;
+    --products-toolbar-offset: 132px;
+    --products-toolbar-offset-mobile: 188px;
+    --sidebar-desktop-width: 280px;
+    --sidebar-desktop-gap: 32px;
+    --layout-main-offset: calc(var(--sidebar-desktop-width) + var(--sidebar-desktop-gap));
 }
 
 /* Mobile responsiveness */
@@ -64,6 +71,118 @@
     display: none !important;
 }
 
+.products-main {
+    padding-top: 0; /* default (mobile-first): toolbar may be inline */
+}
+
+/* Reserve space when toolbar is fixed on larger screens so content
+   doesn't sit under it. Use header height + estimated toolbar height. */
+@media (min-width: 1024px) {
+    .products-main {
+        padding-top: calc(var(--header-h) + 38px);
+    }
+}
+
+.products-toolbar {
+    position: fixed;
+    top: var(--header-h);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    width: 95vw;
+    max-width: 1200px;
+}
+
+/* Ensure no padding-top on products-main to prevent gap */
+.products-main {
+    padding-top: 0 !important;
+}
+
+/* Add padding to products-container to account for fixed toolbar */
+.products-container {
+    padding-top: calc(var(--header-h) + 45px) !important;
+}
+
+/* Ensure product modal overlays header/toolbar */
+#productModal { z-index: 99999 !important; }
+
+@media (max-width: 767px) {
+    .products-main {
+        /* keep mobile toolbar spacing controlled by earlier variable */
+        padding-top: 0 !important;
+    }
+
+    .products-container {
+        padding-top: 80px !important;
+    }
+}
+
+@media (min-width: 768px) {
+    .products-toolbar {
+        /* No top positioning needed for relative */
+    }
+}
+
+@media (min-width: 1024px) {
+    .products-main {
+        margin-left: var(--layout-main-offset);
+    }
+
+    .products-toolbar {
+        left: calc(var(--layout-main-offset) + (100vw - var(--layout-main-offset)) / 2);
+        width: calc(100vw - var(--layout-main-offset));
+        max-width: calc(100vw - var(--layout-main-offset));
+    }
+}
+
+/* Sidebar layout tweaks */
+#filterSidebar {
+    top: calc(var(--header-h) + 12px);
+    bottom: 16px;
+    max-height: calc(100vh - (var(--header-h) + 28px));
+    width: 100%;
+    margin: 12px 16px;
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+#filterSidebar .sidebar-scroll {
+    height: 100%;
+    padding: 1.5rem 1.25rem 1.75rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+#filterSidebar .sidebar-scroll form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+#filterSidebar .sidebar-scroll .chip {
+    width: 100%;
+    justify-content: center;
+}
+
+#filterSidebar .sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+#filterSidebar .sidebar-scroll::-webkit-scrollbar-thumb {
+    background: rgba(240, 183, 57, 0.35);
+    border-radius: 999px;
+}
+
+#filterSidebar .sidebar-scroll::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+@media (min-width: 1024px) {
+    #filterSidebar {
+        width: var(--sidebar-desktop-width);
+    }
+}
+
 /* Mobile optimizations */
 @media (max-width: 767px) {
     .page-content {
@@ -75,8 +194,15 @@
         transform: translateX(-100%);
         width: 100%;
         max-width: 300px;
-        height: calc(100vh - var(--header-h));
         top: var(--header-h);
+        bottom: var(--bottom-nav-h);
+        max-height: calc(100vh - var(--header-h) - var(--bottom-nav-h));
+        border-radius: 0;
+        margin: 0;
+    }
+
+    #filterSidebar .sidebar-scroll {
+        padding: 1.25rem 1rem 2rem;
     }
     
     #filterSidebar.active {
@@ -203,109 +329,26 @@
                 <i class="fas fa-user text-sm text-gray-300"></i>
             </a>
         @else
-            <a href="/profile" class="w-8 h-8 flex items-center justify-center rounded-full bg-[#f3b93a] text-black font-bold text-sm">
-                {{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}
-            </a>
+            <div class="relative">
+                <button id="mobile-user-dropdown-toggle" class="w-8 h-8 flex items-center justify-center rounded-full bg-[#f3b93a] text-black font-bold text-sm">
+                    {{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}
+                </button>
+                <div id="mobile-user-dropdown" class="absolute top-full right-0 mt-2 w-48 bg-black border border-[#262626] rounded-lg shadow-lg hidden">
+                    <div class="px-4 py-2 border-b border-[#262626]">
+                        <div class="text-sm text-gray-300">Signed in {{ auth()->user()->email }}</div>
+                    </div>
+                    <a href="/account" class="block px-4 py-2 text-sm text-white hover:bg-[#262626]">My Account</a>
+                    <form method="POST" action="{{ route('logout') }}" class="block">
+                        @csrf
+                        <button type="submit" class="w-full text-left px-4 py-2 text-sm text-white hover:bg-[#262626]">Logout</button>
+                    </form>
+                </div>
+            </div>
         @endguest
     </div>
 </div>
 
-<!-- Desktop header -->
-<header id="site-header" class="site-header hidden md:block" role="banner">
-  <div class="container header-inner">
-    <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
-      <div class="logo-badge">
-        <img src="/image/logo.png" alt="Toonga logo" width="20" height="20">
-        <span class="logo-dot" aria-hidden="true"></span>
-      </div>
-      <div class="logo-text">
-        <div class="logo-title">Toonga</div>
-        <div class="logo-sub">Save While Spending</div>
-      </div>
-    </a>
-
-    <div class="spacer"></div>
-
-    <nav class="header-actions">
-      <div id="cat-dropdown" class="dropdown" data-dropdown>
-        <button id="cat-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false">
-          <span id="cat-label" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $activeCategoryName }}</span>
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-        <div class="dropdown-panel">
-          <div class="dropdown-head">
-            <div class="dropdown-head-title">Categories</div>
-            <div class="dropdown-muted">Choose a category</div>
-          </div>
-          <div id="cat-items" class="dropdown-list"></div>
-        </div>
-      </div>
-
-      <div id="rewards-dropdown" class="dropdown" data-dropdown>
-        <button id="rewards-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Special offers">
-          <i class="fa-solid fa-gift icon" aria-hidden="true"></i>
-          <span id="rewards-badge" class="badge" style="display:none">0</span>
-          <span>Offers</span>
-        </button>
-        <div id="rewards-panel" class="dropdown-panel" style="min-width:260px">
-          <div class="dropdown-head">
-            <div class="dropdown-head-title">Special Offers</div>
-            <div class="dropdown-muted">Redeem using your miles</div>
-          </div>
-          <div id="rewards-list" style="padding:6px">
-            <div class="dropdown-item" style="cursor:default;opacity:0.6">No offers available right now.</div>
-          </div>
-          <div style="padding:8px 10px;text-align:right">
-            <button id="rewards-close" class="hbtn" style="background:transparent;border:0;padding:8px 10px">Close</button>
-          </div>
-        </div>
-      </div>
-
-      <a class="hbtn cart-link" href="{{ route('cart.index') }}" title="Cart" aria-label="Cart">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <circle cx="9" cy="21" r="1"/>
-          <circle cx="20" cy="21" r="1"/>
-          <path d="M1 1h4l2.68 12.39a2 2 0 002 1.61h7.72a2 2 0 002-1.61L21 6H6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>Cart</span>
-        @if($cartCount > 0)
-          <span class="badge-count" aria-live="polite">{{ min($cartCount, 99) }}</span>
-        @endif
-      </a>
-
-      <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
-        <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
-        <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
-        <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
-        <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
-      </div>
-
-      @guest
-        <a href="/login" class="hbtn" title="Sign In"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke-width="2"/></svg><span>Sign In</span></a>
-      @else
-        <div id="user-dropdown" class="dropdown" data-dropdown>
-          <button id="user-toggle" class="hbtn" aria-haspopup="menu" aria-expanded="false" title="Account">
-            <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f3b93a;color:#111;font-weight:900;font-size:11px">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
-            <span style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ auth()->user()->name ?? 'Account' }}</span>
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9l6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="dropdown-panel" style="min-width:220px">
-            <div class="dropdown-head">
-              <div class="dropdown-head-title">Signed in</div>
-              <div class="dropdown-muted" style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ auth()->user()->email ?? '' }}</div>
-            </div>
-            <div style="padding:6px">
-              <a class="dropdown-item" href="/account">My Account</a>
-              <form id="logout-form" method="POST" action="/logout">@csrf
-                <button type="submit" class="dropdown-item">Logout</button>
-              </form>
-            </div>
-          </div>
-        </div>
-      @endguest
-    </nav>
-  </div>
-</header>
+@include('partials.site-header')
 
 <!-- Page wrapper -->
 <div class="page-content flex min-h-screen bg-black text-white">
@@ -317,46 +360,48 @@
     </button>
 
     <!-- ========== SIDEBAR SECTION ========== -->
-    <aside id="filterSidebar" class="w-64 border-r fixed left-0 overflow-y-auto z-40 transition-transform duration-300 sidebar-panel"
-         style="background-color:#0a0a0a; border-color:#1a1a1a; padding: 1.5rem 1rem;">
-        
-        <div class="mb-5">
-            <h2 class="text-sm font-bold uppercase tracking-wide" style="color:#f0b739;">Refine Selection</h2>
-        </div>
-        
-        <form method="GET" class="space-y-5">
+    <aside id="filterSidebar" class="w-64 border-r fixed left-0 z-40 transition-transform duration-300 sidebar-panel"
+         style="background-color:#0a0a0a; border-color:#1a1a1a;">
+        <div class="sidebar-scroll">
+            <div class="mb-5">
+                <h2 class="text-sm font-bold uppercase tracking-wide" style="color:#f0b739;">Refine Selection</h2>
+            </div>
+                        <div>
+                <h3 class="text-white text-xs font-medium mb-2.5 uppercase tracking-wider">vendors</h3>
+                <div class="space-y-2" style="margin-bottom:10px ">
+                    @if($vendors->count() > 0)
+                        @foreach($vendors as $vendor)
+                            @php
+                                $isSelected = in_array($vendor->id, $filters['brand'] ?? []);
+                            @endphp
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="checkbox" name="brand[]" value="{{ $vendor->id }}" 
+                                       class="w-3 h-3 bg-black border border-gray-600 rounded-sm"
+                                       {{ $isSelected ? 'checked' : '' }}
+                                       onchange="this.form.submit();">
+                                <span class="text-white text-xs">{{ $vendor->business_name }}</span>
+                            </label>
+                        @endforeach
+                    @else
+                        <div class="text-gray-500 text-xs">No brands available</div>
+                    @endif
+                </div>
+            </div>
+            <form method="GET" class="space-y-5">
             <div>
                 <h3 class="text-white text-xs font-medium mb-2.5 uppercase tracking-wider">COLLECTION</h3>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="chip {{ $selectedSubcategoryId ? '' : 'is-selected' }} flex items-center justify-center px-2 py-2 rounded-md cursor-pointer text-xs font-medium min-h-[32px]">
                         <input type="radio" name="sub" value="" class="hidden" style="display:none;" {{ $selectedSubcategoryId ? '' : 'checked' }} onchange="this.form.submit();">
-                        <span class="mr-1 text-xs">🏺</span>
                         <span>All</span>
                     </label>
-                    @php
-                        $subcategoryIcons = [
-                            'beer' => ' ',
-                            'wine' => '🍷',
-                            'whiskey' => '🥃',
-                            'vodka' => '🍸',
-                            'champagne' => '🍾',
-                            'rum' => '🍹',
-                            'gin' => '🍸',
-                            'tequila' => '🥃',
-                            'cognac' => '🥃',
-                            'brandy' => '🍷',
-                        ];
-                    @endphp
                     @foreach($subcategories as $sub)
                         @php
                             $isSelected = $selectedSubcategoryId === $sub->id;
-                            $subNameLower = strtolower($sub->name);
-                            $icon = $subcategoryIcons[$subNameLower] ?? '🍾';
                             $displayName = strlen($sub->name) > 9 ? substr($sub->name, 0, 8) . '...' : $sub->name;
                         @endphp
                         <label class="chip {{ $isSelected ? 'is-selected' : '' }} flex items-center justify-center px-2 py-2 rounded-md cursor-pointer text-xs min-h-[32px]">
                             <input type="radio" name="sub" value="{{ $sub->id }}" class="hidden" style="display:none;" {{ $isSelected ? 'checked' : '' }} onchange="this.form.submit();">
-                        <span class="mr-1 text-xs">{{ $icon }}</span>
                             {{ $displayName }}
                         </label>
                     @endforeach
@@ -503,45 +548,28 @@
                 </div>
             </div>
 
-            <div>
-                <h3 class="text-white text-xs font-medium mb-2.5 uppercase tracking-wider">BRANDS</h3>
-                <div class="space-y-2">
-                    @if($vendors->count() > 0)
-                        @foreach($vendors as $vendor)
-                            @php
-                                $isSelected = in_array($vendor->id, $filters['brand'] ?? []);
-                            @endphp
-                            <label class="flex items-center space-x-2 cursor-pointer">
-                                <input type="checkbox" name="brand[]" value="{{ $vendor->id }}" 
-                                       class="w-3 h-3 bg-black border border-gray-600 rounded-sm"
-                                       {{ $isSelected ? 'checked' : '' }}
-                                       onchange="this.form.submit();">
-                                <span class="text-white text-xs">{{ $vendor->business_name }}</span>
-                            </label>
-                        @endforeach
-                    @else
-                        <div class="text-gray-500 text-xs">No brands available</div>
-                    @endif
-                </div>
-            </div>
-
             <button type="submit" class="w-full px-3 py-2 font-medium rounded-md transition-colors text-sm btn-primary">
                 Apply Filters
             </button>
-        </form>
+            </form>
+        </div>
     </aside>
 
     <!-- ========== MAIN CONTENT AREA ========== -->
-    <div class="flex-1 bg-black md:ml-64" style="margin-left: 0;">
+    <div class="flex-1 bg-black products-main">
         @php
             $view = request('view','grid');
+            $allowedViews = ['grid', 'list', 'timeline'];
+            if (!in_array($view, $allowedViews, true)) {
+                $view = 'grid';
+            }
         @endphp
         
         <!-- ========== TOP BAR WITH SEARCH & FILTERS ========== -->
-        <div class="sticky z-20 border-b" 
-             style="background-color: rgba(10,10,10,0.98); border-color: #1a1a1a; backdrop-filter: blur(10px); top: var(--header-h);">
-            <div class="px-4 sm:px-6 py-3">
-                <div class="flex items-center gap-3 mb-3">
+        <div class="products-toolbar z-30 mt-4" 
+             style="background-color: rgba(0, 0, 0, 0.98); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
+            <div class="toolbar-inner px-4 sm:px-50 py-2">
+                <div class="flex items-center gap-3">
                     <!-- Search Bar -->
                     <div class="flex-1 relative">
                         <input type="text" placeholder="Search beverages, brands, and more..." 
@@ -553,36 +581,33 @@
                         </svg>
                     </div>
                     
-                    <!-- Sort Dropdown -->
-                    <select class="px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer"
-                            style="background: #000; border: 1px solid #262626; color: #e5e7eb;">
-                        <option>Price</option>
-                        <option>Name</option>
-                        <option>Newest</option>
-                        <option>Popular</option>
-                    </select>
                     
                     <!-- View Toggle -->
-                    <div class="hidden md:flex items-center gap-1 rounded-lg p-1" style="background: #000; border: 1px solid #262626;">
-                        <a href="?view=grid" class="p-2 rounded {{ $view === 'grid' ? 'bg-[#f0b739] text-black' : 'text-gray-400' }}">
+                    <div class="view-toggle" role="tablist" aria-label="Products view">
+                        <a href="{{ request()->fullUrlWithQuery(['view' => 'grid']) }}" role="tab" aria-selected="{{ $view === 'grid' ? 'true' : 'false' }}" title="Grid view" class="view-btn {{ $view === 'grid' ? 'is-active' : '' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/>
                                 <rect x="14" y="3" width="7" height="7" rx="1"/>
                                 <rect x="3" y="14" width="7" height="7" rx="1"/>
                                 <rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
+                            <span class="view-label">Grid</span>
                         </a>
-                        <a href="?view=timeline" class="p-2 rounded {{ $view === 'timeline' ? 'bg-[#f0b739] text-black' : 'text-gray-400' }}">
+
+                        <a href="{{ request()->fullUrlWithQuery(['view' => 'list']) }}" role="tab" aria-selected="{{ $view === 'list' ? 'true' : 'false' }}" title="List view" class="view-btn {{ $view === 'list' ? 'is-active' : '' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6h.01M3 12h.01M3 18h.01"/>
                             </svg>
+                            <span class="view-label">List</span>
                         </a>
-                        <a href="?view=carousel" class="p-2 rounded {{ $view === 'carousel' ? 'bg-[#f0b739] text-black' : 'text-gray-400' }}">
+                        <a href="{{ request()->fullUrlWithQuery(['view' => 'timeline']) }}" role="tab" aria-selected="{{ $view === 'timeline' ? 'true' : 'false' }}" title="Timeline view" class="view-btn {{ $view === 'timeline' ? 'is-active' : '' }}">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <circle cx="12" cy="12" r="3"/>
-                                <circle cx="6" cy="12" r="1"/>
-                                <circle cx="18" cy="12" r="1"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6v.01M3 12v.01M3 18v.01"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6c2.2 0 4 1.8 4 4s-1.8 4-4 4 1.8 4 4 4"/>
                             </svg>
+                            <span class="view-label">Timeline</span>
                         </a>
                     </div>
                 </div>
@@ -603,7 +628,7 @@
         </div>
 
         <!-- ========== PRODUCTS GRID SECTION ========== -->
-        <div class="products-container p-4 sm:p-6 pb-20">
+        <div class="products-container p-30 sm:p-15 pb-16">
             <!-- Mobile Bottom Navigation -->
             <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-black border-t border-[#262626] z-50 py-2">
                 <div class="grid grid-cols-4 gap-1">
@@ -647,7 +672,7 @@
                             $brand = $product->brand ?? $product->vendor_name ?? null;
                         @endphp
                         <div class="group">
-                            <article class="card-lux relative flex flex-col overflow-hidden rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-0 {{ $isOut ? 'opacity-60' : '' }}"
+                            <article class="card-lux relative flex {{ $view === 'list' ? 'flex-row items-stretch' : 'flex-col' }} overflow-hidden rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-0 {{ $isOut ? 'opacity-60' : '' }}"
                                      onclick="openProductModal({
                                          id: {{ $product->id }},
                                          name: {{ json_encode($product->name) }},
@@ -675,7 +700,7 @@
                                     </div>
                                 @endif
 
-                                <div class="relative w-full h-36" style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
+                                <div class="relative {{ $view === 'list' ? 'w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0' : 'w-full h-36' }}" style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
                                     <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
                                          onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22300%22><rect fill=%22%23000000%22 width=%22200%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22>No Image</text></svg>'">
                                     @if($isOut)
@@ -684,7 +709,7 @@
                                     <div class="pointer-events-none absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.4), rgba(0,0,0,0) 50%)"></div>
                                 </div>
 
-                                <div class="p-2 flex flex-col gap-2">
+                                <div class="p-2 flex flex-col gap-2 {{ $view === 'list' ? 'flex-1 min-w-0' : '' }}">
                                     <div class="flex items-center gap-2">
                                         <h3 class="truncate font-semibold text-[12px]" style="color:#f5f5f5" title="{{ $product->name }}">{{ $product->name }}</h3>
                                         @if($brand)
@@ -733,6 +758,249 @@
                         </div>
                     @endforeach
                 </div>
+                @elseif($view === 'list')
+                    <div class="product-list">
+                        <div class="product-list-head" aria-hidden="true">
+                            <div class="plh-cell">Product</div>
+                            <div class="plh-cell plh-price">Price</div>
+                            <div class="plh-cell plh-actions">Actions</div>
+                        </div>
+
+                        @foreach($products as $product)
+                            @php
+                                $price = (int) ($product->price ?? $product->amount ?? 0);
+                                $hasDiscount = (int)$activeDiscount > 0;
+                                $discounted = $hasDiscount ? max(0, $price - ($price * $activeDiscount) / 100) : $price;
+                                $status = strtolower((string)($product->status ?? ''));
+                                $isOut = $status === 'out of stock' || $status === 'out' || $status === 'soldout' || (isset($product->stock_quantity) && (int)$product->stock_quantity === 0);
+                                $brand = $product->brand ?? $product->vendor_name ?? null;
+                            @endphp
+
+                            <article class="product-row relative overflow-hidden rounded-2xl border cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-0 {{ $isOut ? 'opacity-60' : '' }}"
+                                     onclick="openProductModal({
+                                         id: {{ $product->id }},
+                                         name: {{ json_encode($product->name) }},
+                                         brand: {{ json_encode($brand ?? '') }},
+                                         price: {{ $discounted }},
+                                         originalPrice: {{ $price }},
+                                         hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
+                                         discount: {{ $activeDiscount }},
+                                         image: {{ json_encode($product->featured_image_url) }},
+                                         description: {{ json_encode($product->description ?? 'No description available.') }},
+                                         isOut: {{ $isOut ? 'true' : 'false' }},
+                                         milesReward: {{ $product->miles_reward ?? 0 }}
+                                     })"
+                                     style="background-color:#000000; border-color: rgba(240,183,57,0.18); box-shadow: 0 6px 26px -14px rgba(0,0,0,0.75);"
+                                     aria-label="Product: {{ $product->name }}{{ $isOut ? ' (Out of Stock)' : '' }}">
+
+                                @if($hasDiscount)
+                                    <div class="absolute top-3 right-3 z-10">
+                                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium" style="background:#f0b739; color:#0a0a0a; box-shadow: 0 2px 4px rgba(0,0,0,0.4)">-{{ $activeDiscount }}%</span>
+                                    </div>
+                                @endif
+
+                                <div class="product-row-inner">
+                                    <div class="product-row-product">
+                                        <div class="product-row-media relative rounded-xl overflow-hidden"
+                                             style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
+                                            <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="product-row-img"
+                                                 onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22180%22><rect fill=%22%23000000%22 width=%22240%22 height=%22180%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22 dy=%22.3em%22>No Image</text></svg>'">
+                                            @if($isOut)
+                                                <div class="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-gray-200 backdrop-blur-sm">Out of Stock</div>
+                                            @endif
+                                        </div>
+
+                                        <div class="product-row-titlewrap">
+                                            <h3 class="product-row-title" style="color:#f5f5f5" title="{{ $product->name }}">{{ $product->name }}</h3>
+                                            <div class="product-row-meta" style="color:#b5b5b5">
+                                                @if($brand)
+                                                    <span class="product-row-brand">{{ $brand }}</span>
+                                                    <span class="product-row-dot" aria-hidden="true"></span>
+                                                @endif
+                                                <span class="product-row-cat">Beverage</span>
+                                                @if($isOut)
+                                                    <span class="product-row-pill" style="border-color: rgba(248,113,113,0.35); color: rgba(248,113,113,0.95); background: rgba(248,113,113,0.08);">Out of stock</span>
+                                                @else
+                                                    <span class="product-row-pill" style="border-color: rgba(34,197,94,0.30); color: rgba(74,222,128,0.95); background: rgba(34,197,94,0.08);">Available</span>
+                                                @endif
+                                            </div>
+
+                                            @if(!empty($product->can_have_miles) && ($product->miles_reward ?? 0) > 0)
+                                                <div class="product-row-reward" style="color:#b5b5b5">Est. Reward: {{ number_format($product->miles_reward) }} miles</div>
+                                            @endif
+                                        </div>
+                                    </div>
+
+                                    <div class="product-row-pricecell" aria-label="Price">
+                                        @if($hasDiscount)
+                                            <div class="product-row-old" style="color:#3d3d3d">Rwf {{ number_format($price,0) }}</div>
+                                        @endif
+                                        <div class="product-row-now" style="color:#f0b739;">Rwf {{ number_format($discounted, 0) }}</div>
+                                    </div>
+
+                                    <div class="product-row-actionscell" onclick="event.stopPropagation();" aria-label="Actions">
+                                        <form method="POST" action="{{ route('cart.add') }}" class="product-row-action">
+                                            @csrf
+                                            <input type="hidden" name="product_id" value="{{ $product->id }}" />
+                                            <input type="hidden" name="quantity" value="1" />
+                                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-md border font-medium px-3 py-2 text-[13px] disabled:cursor-not-allowed disabled:opacity-40 btn-outline-primary" @if($isOut) disabled @endif>
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                                                Cart
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('cart.buy') }}" class="product-row-action">
+                                            @csrf
+                                            <input type="hidden" name="product_id" value="{{ $product->id }}" />
+                                            <input type="hidden" name="quantity" value="1" />
+                                            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-md font-semibold px-3 py-2 text-[13px] disabled:cursor-not-allowed disabled:opacity-40 btn-primary" @if($isOut) disabled @endif>
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9H7.5L6 6z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                                                Buy
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                @elseif($view === 'kanban')
+                    @php
+                        $activeDiscount = $activeDiscount ?? 0;
+                        $subcats = collect($subcategories ?? []);
+                        $subcatIdToName = $subcats
+                            ->filter(fn ($s) => isset($s->id))
+                            ->mapWithKeys(fn ($s) => [(int) $s->id => (string) ($s->name ?? 'Collection')])
+                            ->all();
+
+                        // Always show these primary columns first.
+                        $primaryKanbanOrder = ['Spirits', 'Wine', 'Vodka', 'Beer'];
+                        $kanbanColumns = collect($primaryKanbanOrder)->mapWithKeys(fn ($name) => [$name => []])->all();
+
+                        // Append any remaining collections in sidebar order (only if they end up having items).
+                        $sidebarOrder = $subcats
+                            ->filter(fn ($s) => isset($s->name))
+                            ->map(fn ($s) => (string) $s->name)
+                            ->values();
+
+                        foreach ($sidebarOrder as $name) {
+                            if (!array_key_exists($name, $kanbanColumns)) {
+                                $kanbanColumns[$name] = [];
+                            }
+                        }
+
+                        // Fallback bucket for products without a known/loaded subcategory.
+                        $kanbanColumns['Other'] = [];
+
+                        foreach ($products as $product) {
+                            $subId = (int) ($product->subcategory_id ?? ($product->subcategory->id ?? 0));
+                            $colName = $subcatIdToName[$subId] ?? null;
+                            if ($colName && array_key_exists($colName, $kanbanColumns)) {
+                                $kanbanColumns[$colName][] = $product;
+                            } else {
+                                $kanbanColumns['Other'][] = $product;
+                            }
+                        }
+
+                        // Show the primary columns even if empty; hide any other empty columns.
+                        $kanbanColumns = collect($kanbanColumns)
+                            ->filter(function ($items, $name) use ($primaryKanbanOrder) {
+                                if (in_array($name, $primaryKanbanOrder, true)) {
+                                    return true;
+                                }
+                                return is_array($items) && count($items) > 0;
+                            })
+                            ->all();
+
+                        // Hide "Other" if it has no items.
+                        if (empty($kanbanColumns['Other'])) {
+                            unset($kanbanColumns['Other']);
+                        }
+                    @endphp
+                    <div class="kanban-scroll">
+                        <div class="kanban-cols">
+                            @foreach($kanbanColumns as $colTitle => $colProducts)
+                                <section class="kanban-col rounded-2xl border" style="background: rgba(0,0,0,0.65); border-color: rgba(38,38,38,0.9);">
+                                    <div class="kanban-col-head px-4 py-3 border-b" style="border-color: rgba(38,38,38,0.9);">
+                                        <div class="flex items-center justify-between">
+                                            <h3 class="text-sm font-semibold truncate" style="color:#f5f5f5;" title="{{ $colTitle }}">{{ $colTitle }}</h3>
+                                            <span class="text-xs" style="color:#9ca3af;">{{ count($colProducts) }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="kanban-col-body p-3 space-y-3">
+                                        @forelse($colProducts as $product)
+                                        @php
+                                            $price = (int) ($product->price ?? $product->amount ?? 0);
+                                            $hasDiscount = (int)$activeDiscount > 0;
+                                            $discounted = $hasDiscount ? max(0, $price - ($price * $activeDiscount) / 100) : $price;
+                                            $status = strtolower((string)($product->status ?? ''));
+                                            $isOut = $status === 'out of stock' || $status === 'out' || $status === 'soldout' || (isset($product->stock_quantity) && (int)$product->stock_quantity === 0);
+                                            $brand = $product->brand ?? $product->vendor_name ?? null;
+                                        @endphp
+                                        <div class="group">
+                                            <article class="relative flex items-stretch gap-3 overflow-hidden rounded-2xl border transition-all duration-300 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-0 {{ $isOut ? 'opacity-60' : '' }}"
+                                                     onclick="openProductModal({
+                                                         id: {{ $product->id }},
+                                                         name: {{ json_encode($product->name) }},
+                                                         brand: {{ json_encode($brand ?? '') }},
+                                                         price: {{ $discounted }},
+                                                         originalPrice: {{ $price }},
+                                                         hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
+                                                         discount: {{ $activeDiscount }},
+                                                         image: {{ json_encode($product->featured_image_url) }},
+                                                         description: {{ json_encode($product->description ?? 'No description available.') }},
+                                                         isOut: {{ $isOut ? 'true' : 'false' }},
+                                                         milesReward: {{ $product->miles_reward ?? 0 }}
+                                                     })"
+                                                     style="background-color:#000000; border-color: rgba(240,183,57,0.18); box-shadow: 0 4px 28px -10px rgba(0,0,0,0.6);"
+                                                     aria-label="Product: {{ $product->name }}{{ $isOut ? ' (Out of Stock)' : '' }}">
+                                                <div class="relative w-20 h-20 flex-shrink-0" style="background: linear-gradient(135deg, #0a0a0a 0%, #141414 60%, #0a0a0a 100%);">
+                                                    <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain p-2"
+                                                         onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22 viewBox=%220 0 160 160%22><rect fill=%22%23000000%22 width=%22160%22 height=%22160%22/><text x=%2280%22 y=%2280%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2212%22 dy=%22.3em%22>No Image</text></svg>'">
+                                                </div>
+                                                <div class="py-2 pr-2 flex flex-col min-w-0 flex-1">
+                                                    <div class="flex items-center gap-2">
+                                                        <h4 class="truncate font-semibold text-[12px]" style="color:#f5f5f5" title="{{ $product->name }}">{{ $product->name }}</h4>
+                                                        @if($brand)
+                                                            <span class="h-1 w-1 rounded-full" style="background-color: rgba(240,183,57,0.55)"></span>
+                                                            <span class="truncate text-[11px]" style="color:#b5b5b5">{{ $brand }}</span>
+                                                        @endif
+                                                    </div>
+                                                    <div class="mt-1 flex items-end gap-2">
+                                                        @if($hasDiscount)
+                                                            <span class="line-through text-xs" style="color:#3d3d3d">Rwf {{ number_format($price,0) }}</span>
+                                                        @endif
+                                                        <span class="font-bold text-[12px]" style="color:#f0b739;">Rwf {{ number_format($discounted, 0) }}</span>
+                                                    </div>
+                                                    <div class="mt-2 flex gap-2" onclick="event.stopPropagation();">
+                                                        <form method="POST" action="{{ route('cart.add') }}" class="flex-1">
+                                                            @csrf
+                                                            <input type="hidden" name="product_id" value="{{ $product->id }}" />
+                                                            <input type="hidden" name="quantity" value="1" />
+                                                            <button type="submit" class="w-full inline-flex items-center justify-center gap-1 rounded-md border font-medium px-2 py-1 text-[11px] disabled:cursor-not-allowed disabled:opacity-40 btn-outline-primary" @if($isOut) disabled @endif>
+                                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                                                                Cart
+                                                            </button>
+                                                        </form>
+                                                        <form method="POST" action="{{ route('cart.buy') }}" class="flex-1">
+                                                            @csrf
+                                                            <input type="hidden" name="product_id" value="{{ $product->id }}" />
+                                                            <input type="hidden" name="quantity" value="1" />
+                                                            <button type="submit" class="w-full inline-flex items-center justify-center gap-1 rounded-md font-semibold px-2 py-1 text-[11px] disabled:cursor-not-allowed disabled:opacity-40 btn-primary" @if($isOut) disabled @endif>
+                                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9H7.5L6 6z"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                                                                Buy
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </article>
+                                        </div>
+                                        @empty
+                                            <div class="text-sm text-gray-400 px-2 py-8 text-center">No items</div>
+                                        @endforelse
+                                    </div>
+                                </section>
+                            @endforeach
+                        </div>
+                    </div>
                 @elseif($view === 'timeline')
                 <div class="max-w-7xl mx-auto relative px-4 md:px-6">
                     <div class="timeline-line"></div>
@@ -825,7 +1093,76 @@
                     </div>
                 </div>
                 @elseif($view === 'carousel')
-                    <div class="text-center text-gray-400 py-10">Carousel view coming soon.</div>
+                    <div class="overflow-x-auto pb-2" style="scroll-snap-type: x mandatory;">
+                        <div class="flex gap-3 sm:gap-4" style="min-width: max-content;">
+                            @foreach($products as $product)
+                                @php
+                                    $price = (int) ($product->price ?? $product->amount ?? 0);
+                                    $hasDiscount = (int)$activeDiscount > 0;
+                                    $discounted = $hasDiscount ? max(0, $price - ($price * $activeDiscount) / 100) : $price;
+                                    $status = strtolower((string)($product->status ?? ''));
+                                    $isOut = $status === 'out of stock' || $status === 'out' || $status === 'soldout' || (isset($product->stock_quantity) && (int)$product->stock_quantity === 0);
+                                    $brand = $product->brand ?? $product->vendor_name ?? null;
+                                @endphp
+                                <div class="group" style="scroll-snap-align: start;">
+                                    <article class="card-lux relative flex flex-col overflow-hidden rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-0 {{ $isOut ? 'opacity-60' : '' }}"
+                                             onclick="openProductModal({
+                                                 id: {{ $product->id }},
+                                                 name: {{ json_encode($product->name) }},
+                                                 brand: {{ json_encode($brand ?? '') }},
+                                                 price: {{ $discounted }},
+                                                 originalPrice: {{ $price }},
+                                                 hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
+                                                 discount: {{ $activeDiscount }},
+                                                 image: {{ json_encode($product->featured_image_url) }},
+                                                 description: {{ json_encode($product->description ?? 'No description available.') }},
+                                                 isOut: {{ $isOut ? 'true' : 'false' }},
+                                                 milesReward: {{ $product->miles_reward ?? 0 }}
+                                             })"
+                                             style="
+                                                width: 190px;
+                                                background-color:#000000;
+                                                border-color: rgba(240,183,57,0.18);
+                                                box-shadow: 0 4px 32px -6px rgba(0,0,0,0.55), 0 0 0 1px rgba(240,183,57,0.05);
+                                                backdrop-filter: blur(10px) saturate(140%);
+                                                -webkit-backdrop-filter: blur(10px) saturate(140%);
+                                             "
+                                             aria-label="Product: {{ $product->name }}{{ $isOut ? ' (Out of Stock)' : '' }}">
+                                        @if($hasDiscount)
+                                            <div class="absolute top-2 right-2 z-10">
+                                                <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium" style="background:#f0b739; color:#0a0a0a; box-shadow: 0 2px 4px rgba(0,0,0,0.4)">-{{ $activeDiscount }}%</span>
+                                            </div>
+                                        @endif
+
+                                        <div class="relative w-full h-36" style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
+                                            <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
+                                                 onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22300%22><rect fill=%22%23000000%22 width=%22200%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22>No Image</text></svg>'">
+                                            @if($isOut)
+                                                <div class="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-gray-200 backdrop-blur-sm">Out of Stock</div>
+                                            @endif
+                                            <div class="pointer-events-none absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.4), rgba(0,0,0,0) 50%)"></div>
+                                        </div>
+
+                                        <div class="p-2 flex flex-col gap-2">
+                                            <div class="flex items-center gap-2">
+                                                <h3 class="truncate font-semibold text-[12px]" style="color:#f5f5f5" title="{{ $product->name }}">{{ $product->name }}</h3>
+                                                @if($brand)
+                                                    <span class="h-1 w-1 rounded-full" style="background-color: rgba(240,183,57,0.55)"></span>
+                                                    <span class="truncate max-w-[70px] text-[11px]" style="color:#b5b5b5">{{ $brand }}</span>
+                                                @endif
+                                            </div>
+                                            <div class="flex items-end gap-2">
+                                                @if($hasDiscount)
+                                                    <span class="line-through text-xs" style="color:#3d3d3d">Rwf {{ number_format($price,0) }}</span>
+                                                @endif
+                                                <span class="font-bold text-[13px]" style="color:#f0b739;">Rwf {{ number_format($discounted, 0) }}</span>
+                                            </div>
+                                        </div>
+                                    </article>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
                 @endif
             @else
                 <div class="flex flex-col items-center justify-center py-16 sm:py-24 px-4">
@@ -872,106 +1209,154 @@
         </button>
 
         <!-- Scrollable Content -->
-        <div class="overflow-y-auto flex-1">
-            <div class="grid md:grid-cols-2 gap-4 sm:gap-6 p-4 sm:p-6">
-                <!-- Left: Image Gallery -->
-                <div class="space-y-3 sm:space-y-4">
-                    <div class="relative rounded-lg sm:rounded-xl overflow-hidden aspect-square"
-                         style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
-                        <img id="modalMainImage" src="" alt="" class="w-full h-full object-contain p-2 sm:p-4">
-                        <div id="modalDiscountBadge" class="hidden absolute top-2 left-2 sm:top-4 sm:left-4 px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold"
-                             style="background: #f0b739; color: #000;"></div>
-                        <div id="modalOutOfStock" class="hidden absolute inset-0 flex items-center justify-center text-base sm:text-xl font-bold text-white"
-                             style="background-color: rgba(0,0,0,0.7); backdrop-filter: blur(4px);">
-                            Out of Stock
-                        </div>
-                    </div>
-                    
-                    <!-- Thumbnail Gallery -->
-                    <div id="modalThumbnails" class="grid grid-cols-4 gap-2 hidden"></div>
+        <!---- procts details cards---->
+<div class="overflow-y-auto flex-1">
+    <div class="grid md:grid-cols-2 gap-4 sm:gap-6 p-4 sm:p-6">
+        <!-- Left: Image Gallery -->
+        <div class="space-y-3 sm:space-y-4">
+            <div class="relative rounded-lg sm:rounded-xl overflow-hidden aspect-square"
+                 style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
+                <img id="modalMainImage"
+                     src=""
+                     alt=""
+                     class="w-full h-full object-contain p-2 sm:p-3">
+                <div id="modalDiscountBadge"
+                     class="hidden absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[0.65rem] sm:text-xs font-semibold tracking-tight"
+                     style="background: #f0b739; color: #000;">
                 </div>
-
-                <!-- Right: Product Details -->
-                <div class="space-y-4 sm:space-y-6">
-                    <!-- Product Name & Brand -->
-                    <div>
-                        <h2 id="modalProductName" class="text-xl sm:text-2xl md:text-3xl font-bold mb-1 sm:mb-2" style="color: #f5f5f5;"></h2>
-                        <p id="modalProductBrand" class="text-xs sm:text-sm" style="color: #b5b5b5;"></p>
-                    </div>
-
-                    <!-- Price -->
-                    <div class="flex items-baseline gap-2 sm:gap-3">
-                        <span id="modalProductPrice" class="text-2xl sm:text-3xl md:text-4xl font-bold" style="color: #f0b739;"></span>
-                        <span id="modalOriginalPrice" class="hidden text-base sm:text-lg md:text-xl line-through" style="color: #3d3d3d;"></span>
-                    </div>
-
-                    <!-- Miles Reward -->
-                    <div id="modalMilesReward" class="hidden px-3 py-2 sm:px-4 sm:py-3 rounded-lg" style="background-color: rgba(240,183,57,0.1); border: 1px solid rgba(240,183,57,0.3);">
-                        <div class="flex items-center gap-2">
-                            <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" style="color: #f0b739;" fill="currentColor" viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-                            </svg>
-                            <span class="text-xs sm:text-sm font-medium" style="color: #f0b739;">Earn <span id="modalMilesAmount"></span> miles</span>
-                        </div>
-                    </div>
-
-                    <!-- Description -->
-                    <div>
-                        <h3 class="text-base sm:text-lg font-semibold mb-2" style="color: #f0b739;">Description</h3>
-                        <p id="modalProductDescription" class="text-xs sm:text-sm leading-relaxed" style="color: #d1d5db;"></p>
-                    </div>
-
-                    <!-- Quantity Selector -->
-                    <div class="flex items-center gap-3 sm:gap-4">
-                        <span class="text-xs sm:text-sm font-medium whitespace-nowrap" style="color: #f5f5f5;">Quantity:</span>
-                        <div class="flex items-center gap-2 sm:gap-3">
-                            <button onclick="decrementQuantity()" class="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg transition-all hover:scale-110"
-                                    style="background-color: rgba(240,183,57,0.2); color: #f0b739; border: 1px solid #f0b739;">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
-                                </svg>
-                            </button>
-                            <input type="number" id="modalQuantity" value="1" min="1" class="w-16 sm:w-20 h-8 sm:h-10 text-center rounded-lg font-medium text-sm sm:text-base"
-                                   style="background-color: #000; border: 1px solid #2a2a2a; color: #f5f5f5;">
-                            <button onclick="incrementQuantity()" class="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg transition-all hover:scale-110"
-                                    style="background-color: rgba(240,183,57,0.2); color: #f0b739; border: 1px solid #f0b739;">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-2 sm:pt-4">
-                        <form id="modalAddToCartForm" method="POST" action="{{ route('cart.add') }}" class="flex-1">
-                            @csrf
-                            <input type="hidden" id="modalCartProductId" name="product_id" value="" />
-                            <input type="hidden" id="modalCartQuantity" name="quantity" value="1" />
-                            <button type="submit" class="w-full py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-semibold text-sm sm:text-base transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                    style="background-color: rgba(240,183,57,0.2); color: #f0b739; border: 2px solid #f0b739;">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-                                </svg>
-                                Add to Cart
-                            </button>
-                        </form>
-                        <form id="modalBuyNowForm" method="POST" action="{{ route('cart.buy') }}" class="flex-1">
-                            @csrf
-                            <input type="hidden" id="modalBuyProductId" name="product_id" value="" />
-                            <input type="hidden" id="modalBuyQuantity" name="quantity" value="1" />
-                            <button type="submit" class="w-full py-2.5 sm:py-3 rounded-lg sm:rounded-xl font-semibold text-sm sm:text-base transition-all hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                    style="background-color: #f0b739; color: #000;">
-                                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                </svg>
-                                Buy Now
-                            </button>
-                        </form>
-                    </div>
+                <div id="modalOutOfStock"
+                     class="hidden absolute inset-0 flex items-center justify-center text-sm sm:text-lg font-semibold text-white"
+                     style="background-color: rgba(0,0,0,0.7); backdrop-filter: blur(4px);">
+                    Out of Stock
                 </div>
             </div>
+
+            <!-- Thumbnail Gallery -->
+            <div id="modalThumbnails" class="grid grid-cols-4 gap-2 hidden"></div>
         </div>
+
+        <!-- Right: Product Details -->
+        <!-- pt-6 on mobile so title sits below close button area -->
+        <div class="space-y-3 sm:space-y-4 pt-6 sm:pt-5 md:pt-0">
+            <!-- Product Name & Brand -->
+            <div class="space-y-1">
+                <h2 id="modalProductName"
+                    class="text-lg sm:text-xl md:text-2xl font-semibold leading-snug mb-0.5 pr-8 break-words"
+                    style="color: #f5f5f5;">
+                </h2>
+                <p id="modalProductBrand"
+                   class="text-[0.7rem] sm:text-xs uppercase tracking-wide"
+                   style="color: #b5b5b5;">
+                </p>
+            </div>
+
+            <!-- Price -->
+            <div class="flex items-baseline gap-2 sm:gap-2.5">
+                <span id="modalProductPrice"
+                      class="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight"
+                      style="color: #f0b739;">
+                </span>
+                <span id="modalOriginalPrice"
+                      class="hidden text-xs sm:text-sm md:text-base line-through"
+                      style="color: #3d3d3d;">
+                </span>
+            </div>
+
+            <!-- Miles Reward -->
+            <div id="modalMilesReward"
+                 class="hidden px-3 py-2 rounded-lg flex items-center gap-2"
+                 style="background-color: rgba(240,183,57,0.08); border: 1px solid rgba(240,183,57,0.28);">
+                <svg class="w-4 h-4 flex-shrink-0" style="color: #f0b739;" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                </svg>
+                <span class="text-[0.75rem] sm:text-xs font-medium"
+                      style="color: #f0b739;">
+                    Earn <span id="modalMilesAmount"></span> miles
+                </span>
+            </div>
+
+            <!-- Description -->
+            <div class="space-y-1.5">
+                <h3 class="text-sm sm:text-base font-semibold"
+                    style="color: #f0b739;">
+                    Description
+                </h3>
+                <p id="modalProductDescription"
+                   class="text-xs sm:text-sm leading-relaxed"
+                   style="color: #d1d5db;">
+                </p>
+            </div>
+
+            <!-- Quantity Selector -->
+            <div class="flex items-center gap-3 sm:gap-4 pt-1">
+                <span class="text-xs sm:text-sm font-medium whitespace-nowrap"
+                      style="color: #f5f5f5;">
+                    Quantity
+                </span>
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                    <button onclick="decrementQuantity()"
+                            class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-md transition-transform hover:scale-105"
+                            style="background-color: rgba(240,183,57,0.16); color: #f0b739; border: 1px solid #f0b739;">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+                        </svg>
+                    </button>
+                    <input type="number"
+                           id="modalQuantity"
+                           value="1"
+                           min="1"
+                           class="w-14 sm:w-16 h-7 sm:h-8 text-center rounded-md font-medium text-xs sm:text-sm"
+                           style="background-color: #000; border: 1px solid #2a2a2a; color: #f5f5f5;">
+                    <button onclick="incrementQuantity()"
+                            class="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-md transition-transform hover:scale-105"
+                            style="background-color: rgba(240,183,57,0.16); color: #f0b739; border: 1px solid #f0b739;">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-2 sm:gap-2.5 pt-2 sm:pt-3">
+                <form id="modalAddToCartForm" method="POST" action="{{ route('cart.add') }}" class="flex-1">
+                    @csrf
+                    <input type="hidden" id="modalCartProductId" name="product_id" value="" />
+                    <input type="hidden" id="modalCartQuantity" name="quantity" value="1" />
+                    <button type="submit"
+                            class="w-full py-2 sm:py-2.5 rounded-md sm:rounded-lg font-semibold text-xs sm:text-sm transition-transform hover:scale-[1.02] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 sm:gap-2"
+                            style="background-color: rgba(240,183,57,0.15); color: #f0b739; border: 1px solid #f0b739;">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                        Add to Cart
+                    </button>
+                </form>
+
+                <form id="modalBuyNowForm" method="POST" action="{{ route('cart.buy') }}" class="flex-1">
+                    @csrf
+                    <input type="hidden" id="modalBuyProductId" name="product_id" value="" />
+                    <input type="hidden" id="modalBuyQuantity" name="quantity" value="1" />
+                    <button type="submit"
+                            class="w-full py-2 sm:py-2.5 rounded-md sm:rounded-lg font-semibold text-xs sm:text-sm transition-transform hover:scale-[1.02] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 sm:gap-2"
+                            style="background-color: #f0b739; color: #000;">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        Buy Now
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
     </div>
 </div>
 
@@ -1212,7 +1597,7 @@
     header:not(#site-header){display:none !important;}
 
     @media (max-width:640px){
-      :root{ --container-w: 100%; --header-h: 56px; --bottom-nav-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
+      :root{ --container-w: 100%; --header-h: 56px; --bottom-nav-h: calc(40px + env(safe-area-inset-bottom, 0px)); }
       .container{padding:0 14px}
       header.site-header{display:none;}
       .mobile-topbar{display:block;}
@@ -1367,6 +1752,100 @@
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
     .group:hover .group-hover\:scale-105 { transform: scale(1.05); }
+
+    /* View toggle (segmented control) */
+    .view-toggle{
+        display:flex;
+        align-items:center;
+        gap:4px;
+        padding:4px;
+        border-radius:12px;
+        border:1px solid rgba(38,38,38,0.9);
+        background: rgba(0,0,0,0.85);
+        overflow-x:auto;
+        max-width: 320px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .view-toggle::-webkit-scrollbar{height:0}
+    .view-btn{
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+        padding:8px 10px;
+        border-radius:10px;
+        color: #9ca3af;
+        border:1px solid transparent;
+        white-space: nowrap;
+        transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
+        flex: 0 0 auto;
+    }
+    .view-btn:hover{ background: rgba(243,185,58,0.08); color: #e5e7eb; }
+    .view-btn.is-active{
+        background: rgba(243,185,58,0.18);
+        color: #fbbf24;
+        border-color: rgba(243,185,58,0.25);
+    }
+    .view-btn.is-active svg{ color: #fbbf24; }
+    .view-label{ display:none; font-size:12px; font-weight:600; letter-spacing:.01em; }
+    @media (min-width: 1024px){
+        .view-toggle{ max-width: none; overflow: visible; }
+        .view-label{ display:inline; }
+    }
+
+    /* List view rows */
+    .product-row{ transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+    .product-row:hover{ transform: translateY(-2px); box-shadow: 0 18px 44px -24px rgba(0,0,0,0.9); }
+    .product-list{ display:flex; flex-direction:column; gap:12px; max-width: 980px; margin: 0 auto; }
+    .product-list-head{ display:none; grid-template-columns: 1fr 180px 220px; gap:14px; padding:10px 14px; border:1px solid rgba(38,38,38,0.9); border-radius:14px; background: rgba(0,0,0,0.55); color:#9ca3af; font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+    .product-list-head .plh-price{ text-align:right; }
+    .product-list-head .plh-actions{ text-align:right; }
+
+    .product-row-inner{ display:flex; flex-direction:column; gap:12px; padding:12px; }
+    .product-row-product{ display:flex; flex-direction:column; gap:12px; min-width:0; }
+    .product-row-media{ width:100%; height:180px; flex:0 0 auto; }
+    .product-row-img{ width:100%; height:100%; object-fit:contain; object-position:center; padding:12px; display:block; }
+    .product-row-titlewrap{ min-width:0; }
+    .product-row-title{ font-size:15px; font-weight:700; line-height:1.25; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .product-row-meta{ margin-top:6px; font-size:12px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+    .product-row-brand{ max-width: 420px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .product-row-dot{ width:4px; height:4px; border-radius:999px; background: rgba(240,183,57,0.55); flex:0 0 auto; }
+    .product-row-cat{ white-space:nowrap; }
+    .product-row-pill{ font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border-radius:999px; border:1px solid rgba(240,183,57,0.22); background: rgba(240,183,57,0.08); }
+
+    .product-row-pricecell{ text-align:left; flex:0 0 auto; }
+    .product-row-old{ font-size:12px; text-decoration: line-through; }
+    .product-row-now{ font-size:15px; font-weight:800; }
+    .product-row-reward{ font-size:12px; }
+    .product-row-actionscell{ display:flex; gap:10px; }
+    .product-row-action{ width:100%; }
+
+    @media (min-width: 640px){
+        .product-row-media{ height:150px; }
+    }
+
+    @media (min-width: 1024px){
+        .product-list-head{ display:grid; }
+        .product-row-inner{ display:grid; grid-template-columns: 1fr 180px 220px; align-items:center; gap:14px; padding:14px; }
+        .product-row-product{ display:flex; flex-direction:row; align-items:center; gap:14px; min-width:0; }
+        .product-row-media{ width:96px; height:96px; }
+        .product-row-pricecell{ text-align:right; }
+        .product-row-actionscell{ justify-content:flex-end; }
+        .product-row-action{ width: 112px; }
+        .product-row-img{ padding:10px; }
+    }
+
+    /* Kanban */
+    .kanban-scroll{ overflow-x:auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+    .kanban-cols{ display:flex; gap:16px; min-width: max-content; }
+    .kanban-col{ width: 300px; flex: 0 0 auto; overflow:hidden; }
+    .kanban-col-head{ position: sticky; top: 0; z-index: 2; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); background: rgba(0,0,0,0.7); }
+    .kanban-col-body{ max-height: calc(100vh - (var(--header-h) + 220px)); overflow:auto; scrollbar-gutter: stable; }
+    @media (min-width: 1024px){
+        .kanban-scroll{ overflow: visible; }
+        .kanban-cols{ display:grid; grid-template-columns: 1fr 1fr; min-width: 0; }
+        .kanban-col{ width: auto; }
+    }
+
     .card-lux {
         transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         will-change: transform;
@@ -1374,8 +1853,8 @@
         z-index: 1;
     }
     .card-lux:hover { 
-        transform: translateY(-8px); 
-        box-shadow: 0 20px 60px -15px rgba(240,183,57,0.4), 0 0 0 1px rgba(240,183,57,0.2) !important;
+        transform: translateY(-3px);
+        box-shadow: 0 18px 46px -22px rgba(0,0,0,0.85), 0 0 0 1px rgba(240,183,57,0.12) !important;
         z-index: 5;
     }
     .card-lux:active { transform: scale(0.98); }
@@ -1391,11 +1870,10 @@
     .timeline-line {
         position: absolute; left: 50%; transform: translateX(-50%);
         height: 100%; width: 3px; border-radius: 2px;
-        background: linear-gradient(180deg, #ff8a00, #e52e71, #9d50bb, #00c6ff, #ff8a00);
-        background-size: 400% 400%; animation: gradientMove 8s ease infinite; z-index: 0;
+        background: linear-gradient(180deg, rgba(240,183,57,0) 0%, rgba(240,183,57,0.55) 50%, rgba(240,183,57,0) 100%);
+        z-index: 0;
     }
-    @keyframes gradientMove { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
-    .timeline-dot { width:14px; height:14px; border-radius:50%; background:white; box-shadow:0 0 10px #ffb300,0 0 20px #e52e71,0 0 30px #00c6ff; z-index:10; }
+    .timeline-dot { width:14px; height:14px; border-radius:50%; background: #f0b739; box-shadow: 0 0 0 6px rgba(240,183,57,0.10), 0 10px 30px rgba(0,0,0,0.65); z-index:10; }
 
     .btn-primary{ 
         background: linear-gradient(135deg, #f0b739, #d4a030); 
@@ -1777,6 +2255,96 @@
             max-height: 100vh;
             border-radius: 0 !important;
         }
+
+        /* Aggressively compact modal sizing for desktop (smallest practical) */
+        #productModal {
+            font-size: 10px; /* even smaller base font */
+            --modal-btn-padding: 4px 6px;
+            --modal-btn-font: 10px;
+        }
+
+        /* Headings - small but readable */
+        #productModal h2,
+        #productModal .text-4xl {
+            font-size: 0.95rem !important; /* ~15px */
+            line-height: 1.02 !important;
+            font-weight:700;
+        }
+
+        #productModal .text-3xl {
+            font-size: 0.8rem !important; /* ~13px */
+        }
+
+        /* Price prominence reduced slightly */
+        #productModal .price, #productModal .text-4xl.price {
+            font-size: 0.85rem !important; /* ~14px */
+        }
+
+        /* Content padding */
+        #productModal .p-4, #productModal .p-6 {
+            padding: 8px !important;
+        }
+
+        /* Buttons inside modal - smallest comfortable tap targets */
+        #productModal .btn-primary,
+        #productModal .btn-outline-primary,
+        #productModal button[class*="btn-"],
+        #productModal .add-to-cart-btn,
+        #productModal .buy-now-btn,
+        #productModal .btn-add,
+        #productModal .btn-buy {
+            padding: var(--modal-btn-padding) !important;
+            font-size: var(--modal-btn-font) !important;
+            border-radius: 4px !important;
+        }
+
+        /* Quantity controls */
+        #productModal .qty-btn,
+        #productModal .quantity-button,
+        #productModal button.qty {
+            width: 24px !important;
+            height: 24px !important;
+            padding: 0 !important;
+            font-size: 11px !important;
+        }
+
+        /* Make Add/Buy buttons very compact */
+        #productModal .add-to-cart-btn,
+        #productModal .buy-now-btn,
+        #productModal .btn-add,
+        #productModal .btn-buy {
+            padding: 4px 6px !important;
+            font-size: 10px !important;
+        }
+
+        /* Constrain image area so modal overall looks smaller */
+        #productModal .product-image,
+        #productModal .modal-image {
+            max-width: 180px !important;
+            width: 100% !important;
+            margin: 0 auto !important;
+        }
+
+        /* Strong overrides for specific modal elements to ensure compact layout */
+        #productModal #modalProductName { font-size: 12px !important; margin-bottom: 4px !important; }
+        #productModal #modalProductBrand { font-size: 10px !important; color: #a8a8a8 !important; }
+        #productModal #modalProductPrice { font-size: 12px !important; font-weight: 700 !important; }
+
+        /* Quantity input and buttons */
+        #productModal input#modalQuantity { width: 48px !important; height: 24px !important; font-size: 11px !important; }
+        #productModal .flex.items-center > .flex.items-center > button { width: 24px !important; height: 24px !important; }
+
+        /* Action buttons (Add / Buy) - compact */
+        #productModal form button[type="submit"] { padding: 4px 6px !important; font-size: 10px !important; min-height: 28px !important; }
+
+        /* Close button smaller */
+        #productModal button.absolute {
+            width: 20px !important;
+            height: 20px !important;
+        }
+
+        /* Close button slightly smaller */
+        #productModal > div > button[onclick^="closeProductModal"] { width: 36px !important; height: 36px !important; }
     }
 
     /* Mobile sidebar - hidden by default, shown when .open class is added */
@@ -1816,6 +2384,24 @@
 @endpush
 
 @push('scripts')
+<!-- Mobile Device Detection and Redirect -->
+<script>
+    function checkScreenSize() {
+        if (window.innerWidth < 1024) {
+            const url = new URL(window.location);
+            url.searchParams.delete('force_desktop');
+            url.searchParams.set('force_mobile', '1');
+            window.location.href = url.toString();
+        }
+    }
+    
+    // Check immediately
+    checkScreenSize();
+    
+    // Check on resize
+    window.addEventListener('resize', checkScreenSize);
+</script>
+
 <script>
   (function(){
     const SCROLL_THRESHOLD = 10;
@@ -1825,14 +2411,6 @@
     window.__cartCount = cartCount;
 
     const elHeader = document.getElementById('site-header');
-    const elCatDropdown = document.getElementById('cat-dropdown');
-    const elCatToggle = document.getElementById('cat-toggle');
-    const elCatLabel = document.getElementById('cat-label');
-    const elCatItems = document.getElementById('cat-items');
-    const elRewardsDropdown = document.getElementById('rewards-dropdown');
-    const elRewardsToggle = document.getElementById('rewards-toggle');
-    const elRewardsBadge = document.getElementById('rewards-badge');
-    const elRewardsClose = document.getElementById('rewards-close');
     const elUserDropdown = document.getElementById('user-dropdown');
     const elUserToggle = document.getElementById('user-toggle');
 
@@ -1887,28 +2465,17 @@
       const target = e.target;
       if(!(target instanceof Element)) return;
       const wrap = target.closest('[data-dropdown]');
-      [elCatDropdown, elRewardsDropdown, elUserDropdown].forEach(drop=>{
+      [elUserDropdown].forEach(drop=>{
         if(drop && drop !== wrap){ drop.classList.remove('open'); }
       });
     });
 
     document.addEventListener('keydown', (e)=>{
       if(e.key === 'Escape'){
-        [elCatDropdown, elRewardsDropdown, elUserDropdown].forEach(drop=>drop?.classList.remove('open'));
+        [elUserDropdown].forEach(drop=>drop?.classList.remove('open'));
       }
     });
 
-    elCatToggle?.addEventListener('click', (e)=>{
-      e.stopPropagation();
-      const willOpen = !elCatDropdown?.classList.contains('open');
-      openDropdown(elCatDropdown, willOpen);
-    });
-    elRewardsToggle?.addEventListener('click', (e)=>{
-      e.stopPropagation();
-      const willOpen = !elRewardsDropdown?.classList.contains('open');
-      openDropdown(elRewardsDropdown, willOpen);
-    });
-    elRewardsClose?.addEventListener('click', ()=>openDropdown(elRewardsDropdown,false));
     elUserToggle?.addEventListener('click', (e)=>{
       e.stopPropagation();
       const willOpen = !elUserDropdown?.classList.contains('open');
@@ -1935,43 +2502,6 @@
       }
     }, { passive:true });
     applyHeaderBackground();
-
-    async function loadCategories(){
-      try{
-        const res = await fetch('/api/categories',{ headers:{'Accept':'application/json'}});
-        const data = await res.json();
-        if(!Array.isArray(data) || !elCatItems) return;
-        elCatItems.innerHTML = '';
-        data.filter(c => !('is_active' in c) || c.is_active).forEach(c=>{
-          const slug = (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'));
-          const anchor = document.createElement('a');
-          anchor.className = 'dropdown-item';
-          anchor.href = slug === 'nightlife' ? '/reels' : `/categories/${slug}`;
-          anchor.dataset.cat = slug;
-          anchor.textContent = c.name || slug;
-          anchor.addEventListener('click', ()=>{
-            selectedCategory = slug;
-            if(elCatLabel) elCatLabel.textContent = c.name || slug;
-            applyHeaderBackground();
-          });
-          elCatItems.appendChild(anchor);
-        });
-      }catch(e){
-        console.warn('Failed to load categories', e);
-      }
-    }
-    loadCategories();
-
-    function setRewardsCount(n){
-      if(!elRewardsBadge) return;
-      if(n > 0){
-        elRewardsBadge.style.display = 'flex';
-        elRewardsBadge.textContent = String(Math.min(n, 99));
-      } else {
-        elRewardsBadge.style.display = 'none';
-      }
-    }
-    setRewardsCount(0);
   })();
 
   (function(){
@@ -2152,6 +2682,9 @@
       let loading = false;
       let hasMore = true;
       const productsContainer = document.querySelector('.products-container .grid');
+      if (!productsContainer) {
+          return;
+      }
       const loadingIndicator = document.createElement('div');
       loadingIndicator.className = 'loading-indicator flex items-center justify-center p-4';
       loadingIndicator.innerHTML = `
@@ -2371,5 +2904,25 @@
           }
       });
   });
+</script>
+
+<script>
+(function() {
+    const toggle = document.getElementById('mobile-user-dropdown-toggle');
+    const dropdown = document.getElementById('mobile-user-dropdown');
+
+    if (toggle && dropdown) {
+        toggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            dropdown.classList.toggle('hidden');
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!dropdown.contains(e.target) && e.target !== toggle) {
+                dropdown.classList.add('hidden');
+            }
+        });
+    }
+})();
 </script>
 @endpush

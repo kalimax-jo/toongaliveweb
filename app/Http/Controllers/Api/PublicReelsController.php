@@ -69,6 +69,7 @@ class PublicReelsController extends Controller
         if ($userId) {
             $reelsQuery->withExists([
                 'likes as is_liked_by_user' => fn ($query) => $query->where('user_id', $userId),
+                'saves as is_saved_by_user' => fn ($query) => $query->where('user_id', $userId),
             ]);
 
             $reelsQuery->select('reels.*');
@@ -140,6 +141,7 @@ class PublicReelsController extends Controller
         $reels->transform(function ($reel) use ($userId) {
             $reel->setAttribute('is_liked_by_user', $userId ? (bool) $reel->is_liked_by_user : false);
             $reel->setAttribute('is_following_vendor', $userId ? (bool) ($reel->is_following_vendor ?? false) : false);
+            $reel->setAttribute('is_saved_by_user', $userId ? (bool) ($reel->is_saved_by_user ?? false) : false);
 
             if (isset($reel->personalization_score)) {
                 unset($reel->personalization_score);
@@ -184,11 +186,13 @@ class PublicReelsController extends Controller
         if ($userId) {
             $reelQuery->withExists([
                 'likes as is_liked_by_user' => fn ($query) => $query->where('user_id', $userId),
+                'saves as is_saved_by_user' => fn ($query) => $query->where('user_id', $userId),
             ]);
         }
 
         $reel = $reelQuery->findOrFail($id);
         $reel->setAttribute('is_liked_by_user', $userId ? (bool) $reel->is_liked_by_user : false);
+        $reel->setAttribute('is_saved_by_user', $userId ? (bool) ($reel->is_saved_by_user ?? false) : false);
         $isFollowing = $userId
             ? VendorFollow::where('user_id', $userId)
                 ->where('vendor_id', $reel->vendor_id)

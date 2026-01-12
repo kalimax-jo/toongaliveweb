@@ -3,23 +3,25 @@
     <template #headerActions>
       <button
         @click="openCreate"
-        class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 mr-2 transition-colors duration-200"
+        class="group px-4 py-2 bg-gradient-to-r from-green-600 to-green-700 text-white text-sm font-semibold rounded-lg hover:shadow-lg hover:scale-105 transition-all duration-200 mr-2 flex items-center gap-2"
       >
-        <i class="fas fa-plus mr-2"></i>Add Attribute
+        <svg class="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+        Add Attribute
       </button>
       <button
-        class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 transition-colors duration-200"
+        class="px-4 py-2 bg-white border-2 border-gray-300 text-gray-700 text-sm font-semibold rounded-lg hover:border-admin-green hover:bg-gray-50 transition-all duration-200 flex items-center gap-2"
         @click="fetchAll"
       >
-        <i class="fas fa-sync-alt mr-2"></i>Refresh
+        <svg class="w-4 h-4 hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        Refresh
       </button>
     </template>
 
-    <div class="p-6 space-y-6">
+    <div class="p-4 space-y-4">
       <!-- Create Card -->
-      <div class="bg-white rounded-lg shadow p-6" data-attribute-form>
+      <div class="bg-white rounded-lg shadow p-4" data-attribute-form>
         <h3 class="text-lg font-medium text-gray-900 mb-3">Create Attribute</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Name</label>
             <input
@@ -65,16 +67,16 @@
           </div>
 
           <!-- Dynamic inputs based on type -->
-          <div class="md:col-span-3 mt-4 space-y-4">
+          <div class="md:col-span-3 mt-3 space-y-3">
             <!-- Options editor for choice types -->
-            <div v-if="['select', 'radio', 'checkbox'].includes(newAttr.input_type)" class="space-y-3">
+            <div v-if="['select', 'radio', 'checkbox'].includes(newAttr.input_type)" class="space-y-2">
               <div class="flex items-center justify-between">
                 <label class="block text-sm font-medium text-gray-700">Options</label>
                 <button
                   @click.prevent="addOption(newAttr)"
                   class="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors duration-150"
                 >
-                  <i class="fas fa-plus mr-1"></i>Add option
+                  <i class="fa-solid fa-plus mr-1"></i>Add option
                 </button>
               </div>
               <div class="space-y-2">
@@ -98,7 +100,7 @@
                     @click.prevent="removeOption(idx, newAttr)"
                     class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors duration-150"
                   >
-                    <i class="fas fa-trash mr-1"></i>Remove
+                    <i class="fa-solid fa-trash mr-1"></i>Remove
                   </button>
                 </div>
               </div>
@@ -196,7 +198,7 @@
                       :key="`${a.id}-${o.value}`"
                       class="inline-flex items-center bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full mr-1"
                     >
-                      <i class="fas fa-tag mr-1 text-gray-400"></i>{{ o.label || o.value }}
+                      <i class="fa-solid fa-tag mr-1 text-gray-400"></i>{{ o.label || o.value }}
                     </span>
                   </template>
                   <span v-else class="text-gray-400">--</span>
@@ -208,7 +210,7 @@
                       class="p-2 text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 rounded-full transition-colors duration-150"
                       title="Edit attribute"
                     >
-                      <i class="fas fa-pen-to-square"></i>
+                      <i class="fa-solid fa-pen-to-square"></i>
                       <span class="sr-only">Edit attribute</span>
                     </button>
                     <button
@@ -216,7 +218,7 @@
                       class="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-full transition-colors duration-150"
                       title="Delete attribute"
                     >
-                      <i class="fas fa-trash"></i>
+                      <i class="fa-solid fa-trash"></i>
                       <span class="sr-only">Delete attribute</span>
                     </button>
                   </div>
@@ -244,7 +246,7 @@
               class="text-gray-400 hover:text-gray-600 transition-colors duration-150"
               title="Close"
             >
-              <i class="fas fa-times"></i>
+              <i class="fa-solid fa-xmark"></i>
               <span class="sr-only">Close edit modal</span>
             </button>
           </div>
@@ -302,7 +304,7 @@
                   @click.prevent="addOption(editForm)"
                   class="px-3 py-2 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition-colors duration-150"
                 >
-                  <i class="fas fa-plus mr-1"></i>Add option
+                  <i class="fa-solid fa-plus mr-1"></i>Add option
                 </button>
               </div>
               <div class="space-y-2">
@@ -326,7 +328,7 @@
                     @click.prevent="removeOption(idx, editForm)"
                     class="px-3 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition-colors duration-150"
                   >
-                    <i class="fas fa-trash mr-1"></i>Remove
+                    <i class="fa-solid fa-trash mr-1"></i>Remove
                   </button>
                 </div>
               </div>
@@ -356,7 +358,7 @@
         <div class="absolute inset-0 bg-gray-900 bg-opacity-50" @click="cancelDelete"></div>
         <div class="relative bg-white rounded-lg shadow-lg w-full max-w-md p-6">
           <div class="flex items-center space-x-3 text-red-600 mb-4">
-            <i class="fas fa-triangle-exclamation text-2xl"></i>
+            <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
             <h3 class="text-lg font-semibold text-gray-900">Delete attribute</h3>
           </div>
           <p class="text-sm text-gray-600 mb-6">

@@ -18,6 +18,7 @@ class Category extends Model
         'parent_id',
         'color',
         'icon',
+        'icon_url',
         'default_commission_rate',
         'default_reward_type',
     'is_active',
@@ -65,6 +66,11 @@ class Category extends Model
     public function orders()
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function featuredLandingProducts(): HasMany
+    {
+        return $this->hasMany(CategoryFeaturedProduct::class);
     }
 
     // Scopes

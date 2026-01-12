@@ -8,40 +8,90 @@
   <link rel="icon" type="image/png" href="{{ asset('image/logo.png') }}">
   <link rel="shortcut icon" type="image/png" href="{{ asset('image/logo.png') }}">
   <link rel="apple-touch-icon" href="{{ asset('image/logo.png') }}">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Mobile Device Detection and Redirect -->
+  <script>
+    function checkScreenSize() {
+      if (window.innerWidth < 1024) {
+        window.location.href = '/welcome-mobile';
+      }
+    }
+    
+    // Check immediately
+    checkScreenSize();
+    
+    // Check on resize
+    window.addEventListener('resize', checkScreenSize);
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Font Awesome for phone UI icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  @php
+    $landingHeroBgSetting = \App\Models\Setting::get('landing_hero_bg');
+    $landingHeroBgUrl = $landingHeroBgSetting ? asset('storage/' . $landingHeroBgSetting) : asset('image/bgimage.png');
+
+    $landingLayerDefaults = [
+      'beverage' => asset('image/layerBeverage.png'),
+      'travel' => asset('image/layerTravel.png'),
+      'cars' => asset('image/layerCars.png'),
+      'housing' => asset('image/layerHousing.png'),
+      'nightlife' => asset('image/layerNightlife.png'),
+      'electronics' => asset('image/layerElectronics.png'),
+    ];
+    $landingLayerSettings = [
+      'beverage' => \App\Models\Setting::get('landing_flame_beverage'),
+      'travel' => \App\Models\Setting::get('landing_flame_travel'),
+      'cars' => \App\Models\Setting::get('landing_flame_cars'),
+      'housing' => \App\Models\Setting::get('landing_flame_housing'),
+      'nightlife' => \App\Models\Setting::get('landing_flame_nightlife'),
+      'electronics' => \App\Models\Setting::get('landing_flame_electronics'),
+    ];
+    $landingLayerImages = [];
+    foreach ($landingLayerDefaults as $key => $fallback) {
+      $settingValue = $landingLayerSettings[$key] ?? null;
+      $landingLayerImages[$key] = $settingValue ? asset('storage/' . $settingValue) : $fallback;
+    }
+  @endphp
   <style>
     :root{
       /* base */
-      --bg: #000000;
-      --bg-deep: #030305;
-      --glass: rgba(255,255,255,0.03);
+      --bg: #0b0d10;
+      --bg-deep: #07090c;
+      --glass: rgba(255,255,255,0.02);
 
       /* accents */
       --accent: #f3b93a;
       --accent-strong: #fbbf24;
-      --accent-glow: rgba(243,185,58,0.3);
-      --muted: #8b93a0;
-      --muted-2: #aeb6bd;
-      --focus-color: rgba(243,185,58,0.14);
+      --accent-glow: rgba(243,185,58,0.14);
+      --muted: #8f98a6;
+      --muted-2: #aab3bd;
+      --focus-color: rgba(243,185,58,0.1);
 
       /* shadows */
-      --shadow-soft: 0 8px 26px rgba(0,0,0,0.6);
-      --shadow-strong: 0 18px 50px rgba(0,0,0,0.7);
+      --shadow-soft: 0 6px 18px rgba(0,0,0,0.45);
+      --shadow-strong: 0 14px 34px rgba(0,0,0,0.55);
 
       --header-h: 48px;
-      --radius: 12px;
+      --radius: 10px;
       --ease: cubic-bezier(.2,.9,.25,1);
 
       --container-w: 1100px;
       --trans: 200ms var(--ease);
       --bottom-nav-h: 64px; /* default; overridden on mobile with safe area */
+
+      --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
 
-    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
-    html,body{height:100%;margin:0;background:#000;color:#e8eef1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;}
-    body{padding-top:var(--header-h);transition:background .25s var(--ease);overflow-x:hidden}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:var(--font-body);}
+    h1,h2,h3,h4,h5,h6{font-family:var(--font-heading);}
+    html,body{height:100%;margin:0;background:
+      radial-gradient(900px 520px at 12% -10%, rgba(243,185,58,0.12), transparent 60%),
+      radial-gradient(800px 520px at 88% 5%, rgba(148,163,184,0.08), transparent 60%),
+      linear-gradient(180deg, #0b0d10 0%, #0a0c0f 100%);
+      color:#e8eef1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%;}
+    body{padding-top:var(--header-h);transition:background .25s var(--ease);overflow:hidden}
 
     a{color:inherit;text-decoration:none}
     a:hover{text-decoration:none}
@@ -61,9 +111,7 @@
     /* Hide header Search button */
     .header-actions .hbtn[title="Search"],
     .header-actions .hbtn[aria-label="Search"] { display: none !important; }
-    .hero-categories-mobile { display: none; }
-    .app-bottom-nav { display: none; }
-    .mobile-topbar { display: none; }
+
     .hbtn.small { padding:6px 8px; border-radius:10px; min-height:32px }
     .header-cta .hbtn i { font-size:14px }
 
@@ -77,30 +125,16 @@
       width:100%;
       height:var(--header-h);
       transition:all .35s var(--ease);
-      background: linear-gradient(135deg, rgba(10,10,10,0.85) 0%, rgba(20,15,10,0.9) 50%, rgba(15,10,5,0.85) 100%);
-      border-bottom:2px solid transparent;
-      backdrop-filter: blur(20px) saturate(120%);
-      -webkit-backdrop-filter: blur(20px) saturate(120%);
+      background: #000000;
+      border-bottom:1px solid rgba(243,185,58,0.35);
+      backdrop-filter: blur(10px) saturate(105%);
+      -webkit-backdrop-filter: blur(10px) saturate(105%);
       overflow:visible;
     }
     
     /* Animated gradient border */
     header.site-header::before {
-      content: '';
-      position: absolute;
-      bottom: -2px;
-      left: -100%;
-      width: 300%;
-      height: 2px;
-      background: linear-gradient(90deg, 
-        transparent 0%, 
-        var(--accent) 25%, 
-        var(--accent-strong) 50%, 
-        var(--accent) 75%, 
-        transparent 100%);
-      animation: borderFlow 8s linear infinite;
-      opacity: 0.6;
-      z-index: 1;
+      content: none;
     }
     
     @keyframes borderFlow {
@@ -110,20 +144,7 @@
     
     /* Glowing orbs in header background */
     header.site-header::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 20%;
-      width: 150px;
-      height: 150px;
-      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
-      border-radius: 50%;
-      animation: orbFloat 15s ease-in-out infinite;
-      pointer-events: none;
-      filter: blur(40px);
-      opacity: 0.3;
-      transform: translateY(-50%);
-      z-index: 0;
+      content: none;
     }
     
     @keyframes orbFloat {
@@ -133,9 +154,9 @@
     }
     
     header.site-header.scrolled{
-      background: linear-gradient(135deg, rgba(5,5,5,0.98) 0%, rgba(15,10,8,0.98) 50%, rgba(10,8,5,0.98) 100%);
-      box-shadow: 0 10px 40px rgba(243,185,58,0.1), 0 20px 60px rgba(0,0,0,0.9);
-      border-bottom-color: rgba(243,185,58,0.2);
+      background: #000000;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+      border-bottom-color: rgba(243,185,58,0.45);
     }
     
     .header-inner{
@@ -162,15 +183,7 @@
     }
     
     .logo-wrap::before {
-      content: '';
-      position: absolute;
-      inset: -4px;
-      background: radial-gradient(circle at center, var(--accent-glow), transparent);
-      border-radius: 14px;
-      opacity: 0;
-      transition: opacity .35s var(--ease);
-      z-index: -1;
-      filter: blur(12px);
+      content: none;
     }
     
     .logo-wrap:hover {
@@ -178,25 +191,21 @@
     }
     
     .logo-wrap:hover::before {
-      opacity: 1;
+      content: none;
     }
     
     .logo-badge{
       position:relative;
       padding:8px;
-      border-radius:12px;
-      background: linear-gradient(135deg, rgba(243,185,58,0.1), rgba(251,191,36,0.05));
-      border: 1px solid rgba(243,185,58,0.3);
-      box-shadow: 
-        0 4px 14px rgba(0,0,0,0.6),
-        inset 0 1px 0 rgba(255,255,255,0.1),
-        0 0 20px rgba(243,185,58,0.1);
+      border-radius:10px;
+      background: rgba(243,185,58,0.08);
+      border: 1px solid rgba(243,185,58,0.22);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.55);
       display:flex;
       align-items:center;
       justify-content:center;
       width:36px;
       height:36px;
-      animation: logoGlow 3s ease-in-out infinite;
     }
     
     @keyframes logoGlow {
@@ -221,8 +230,7 @@
       height:10px;
       background:#10b981;
       border-radius:999px;
-      box-shadow:0 0 0 2px rgba(0,0,0,0.8), 0 0 10px rgba(16,185,129,0.5);
-      animation:dotPulse 2000ms infinite;
+      box-shadow:0 0 0 2px rgba(0,0,0,0.8);
       z-index: 10;
     }
     
@@ -243,7 +251,6 @@
       -webkit-text-fill-color: transparent;
       background-clip: text;
       letter-spacing: 0.5px;
-      filter: drop-shadow(0 0 10px var(--accent-glow));
     }
     .logo-sub{
       font-size:11px;
@@ -273,15 +280,13 @@
       min-height:36px;
       height:36px;
       padding:0 14px;
-      border-radius:11px;
-      border:1px solid rgba(243,185,58,0.15);
-      background: linear-gradient(135deg, rgba(30,30,30,0.6), rgba(20,20,20,0.8));
+      border-radius:10px;
+      border:1px solid rgba(243,185,58,0.18);
+      background: rgba(18,20,24,0.85);
       color:#e6eef0;
       cursor:pointer;
-      transition:all .25s var(--ease);
-      box-shadow: 
-        0 4px 12px rgba(0,0,0,0.5),
-        inset 0 1px 0 rgba(255,255,255,0.05);
+      transition:all .2s var(--ease);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
       -webkit-tap-highlight-color: transparent;
       font-weight:500;
       font-size:13px;
@@ -291,14 +296,7 @@
     
     /* Button hover glow effect */
     .hbtn::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, var(--accent-glow), transparent);
-      opacity: 0;
-      transition: opacity .25s var(--ease);
-      border-radius: 11px;
-      z-index: 0;
+      content: none;
     }
     
     .hbtn > * {
@@ -307,13 +305,10 @@
     }
     
     .hbtn:hover {
-      transform: translateY(-3px);
-      box-shadow: 
-        0 8px 24px rgba(0,0,0,0.6),
-        0 0 30px rgba(243,185,58,0.2),
-        inset 0 1px 0 rgba(255,255,255,0.1);
-      background: linear-gradient(135deg, rgba(40,35,30,0.8), rgba(30,25,20,0.9));
-      border-color: rgba(243,185,58,0.4);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.55);
+      background: rgba(22,24,28,0.95);
+      border-color: rgba(243,185,58,0.35);
     }
     
     .hbtn:hover::before {
@@ -362,11 +357,8 @@
       border:1px solid rgba(243,185,58,0.2);
       backdrop-filter: blur(16px) saturate(120%);
       -webkit-backdrop-filter: blur(16px) saturate(120%);
-      background: linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));
-      box-shadow: 
-        0 20px 60px rgba(0,0,0,0.8),
-        0 0 40px rgba(243,185,58,0.1),
-        inset 0 1px 0 rgba(255,255,255,0.05);
+      background: rgba(12,14,18,0.98);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.7);
       display:none;
       transform-origin: top right;
       transition: opacity .2s var(--ease), transform .2s var(--ease);
@@ -429,40 +421,56 @@
     .hero{
       position:relative;
       min-height:calc(100vh - var(--header-h));
+      height:calc(100vh - var(--header-h));
       display:flex;
       align-items:center;
       justify-content:center;
       text-align:center;
-      padding:0 0 18px 0;
+      padding:24px 0 12px;
       overflow:hidden;
-      background: radial-gradient(ellipse at top, rgba(243,185,58,0.03) 0%, transparent 50%),
-                  radial-gradient(ellipse at bottom right, rgba(243,185,58,0.02) 0%, transparent 60%),
-                  #000;
+      background: transparent;
     }
     
-    .hero__bg{position:absolute;inset:0;pointer-events:none;}
+    .hero__bg{
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(90deg, rgba(4,5,6,0.78) 0%, rgba(4,5,6,0.9) 55%, rgba(4,5,6,0.99) 100%),
+        radial-gradient(720px 460px at 28% 40%, rgba(243,185,58,0.1), transparent 62%),
+        radial-gradient(500px 360px at 12% 18%, rgba(243,185,58,0.08), transparent 60%),
+        radial-gradient(1200px 600px at 60% 60%, rgba(0,0,0,0.85), transparent 65%),
+        url('{{ $landingHeroBgUrl }}') center/cover no-repeat;
+      opacity:1;
+    }
     .orb, .hero__overlay{display:none !important;}
 
-    .hero-content{position:relative;z-index:2;padding:12px 16px 6px}
+    .hero-content{position:relative;z-index:2;padding:16px;height:100%;display:flex;align-items:center}
 
     /* Bottom-anchored categories row inside hero */
-    .hero-categories{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:3;width:min(1100px, calc(100% - 40px))}
+    .hero-categories{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:3;width:min(1100px, calc(100% - 40px));min-height:56px}
     .hero-categories .avatar-track{justify-content:center;margin:0}
 
     /* Two-column layout inside hero */
-    .hero-layout{display:flex;align-items:center;gap:20px;margin-top:-110px}
-    .hero-left{flex:0 0 auto;width:min(28vw, 420px);height:min(60vh, 520px);display:flex;align-items:center;justify-content:center;margin-right:30px}
-    .hero-right{flex:1;min-width:280px;text-align:left}
+    .hero-layout{display:flex;align-items:center;gap:44px;margin-top:0;max-width:1240px;margin-left:auto;margin-right:auto;width:100%;height:100%}
+    .hero-left{position:relative;z-index:3;flex:0 0 auto;width:min(34vw, 520px);height:min(54vh, 540px);display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 30px 80px rgba(0,0,0,0.55))}
+    .hero-right{position:relative;z-index:4;flex:1;min-width:320px;max-width:600px;text-align:left;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - var(--header-h) - 80px);justify-content:center}
 
     .eyebrow{
-      letter-spacing:0.25em;
+      letter-spacing:0.18em;
       color:var(--accent);
-      font-weight:700;
-      font-size:11px;
-      margin-bottom:10px;
+      font-weight:600;
+      font-size:13px;
+      margin-bottom:20px;
       text-transform:uppercase;
-      text-shadow: 0 0 20px var(--accent-glow);
-      animation: eyebrowPulse 4s ease-in-out infinite;
+      display:inline-block;
+      align-self:flex-start;
+      width:fit-content;
+      padding:6px 14px;
+      border-radius:16px;
+      background:rgba(243,185,58,0.12);
+      border:1px solid rgba(243,185,58,0.45);
+      box-shadow:0 8px 20px rgba(0,0,0,0.45);
     }
     
     @keyframes eyebrowPulse {
@@ -471,24 +479,31 @@
     }
     
     h1{
-      margin:0 0 16px 0;
-      font-weight:300;
-      font-size:clamp(32px,5.8vw,62px);
-      line-height:1.05;
-      color:#f7fafb;
-      text-shadow: 0 4px 30px rgba(0,0,0,0.8), 0 0 40px rgba(243,185,58,0.1);
+      margin:0 0 8px 0;
+      font-weight:800;
+      font-size:clamp(34px,4.2vw,58px);
+      line-height:1.15;
+      color:#f4d38d;
+      text-shadow:0 14px 40px rgba(0,0,0,0.7);
       letter-spacing: -0.02em;
+    }
+
+    .hero-title-sub{
+      display:block;
+      font-size:clamp(18px,2.6vw,30px);
+      font-weight:700;
+      color:#f4d38d;
+      letter-spacing:-0.01em;
+      margin-top:4px;
     }
     
     .highlight{
       color:var(--accent);
       font-weight:700;
-      background: linear-gradient(135deg, #fef3c7, var(--accent-strong), var(--accent));
+      background: linear-gradient(135deg, #fff2cc, #f5c04f, #f3b93a);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 0 30px var(--accent-glow));
-      animation: highlightShimmer 3s ease-in-out infinite;
     }
     
     @keyframes highlightShimmer {
@@ -497,50 +512,223 @@
     }
     
     .lead{
-      margin:0;
-      color:var(--muted-2);
-      font-size:clamp(15px,2.2vw,18px);
-      line-height:1.7;
+      margin:0 0 8px 0;
+      color:#bfc7d4;
+      font-size:clamp(15px,1.8vw,19px);
+      line-height:1.65;
       font-weight:400;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      max-width:520px;
+      text-shadow:0 8px 24px rgba(0,0,0,0.6);
+    }
+
+    .hero-proceed{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      margin:0 0 6px 0;
+      font-size:13px;
+      font-weight:700;
+      letter-spacing:0.08em;
+      text-transform:uppercase;
+      color:var(--accent);
+      align-self:flex-start;
+      width:fit-content;
+      border:1px solid rgba(243,185,58,0.4);
+      padding:8px 14px;
+      border-radius:999px;
+      background:rgba(243,185,58,0.08);
+      transition:all .2s var(--ease);
+    }
+    .hero-proceed:hover{
+      transform:translateY(-1px);
+      border-color:rgba(243,185,58,0.7);
+      background:rgba(243,185,58,0.16);
+    }
+
+    .hero-downloads{
+      margin-top:8px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      max-width:420px;
+      align-items:flex-start;
+    }
+
+    .store-buttons{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:12px;
+    }
+    .store-buttons a{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:3px;
+      border-radius:14px;
+      background:rgba(12,14,18,0.75);
+      border:1px solid rgba(255,255,255,0.08);
+      box-shadow:0 12px 26px rgba(0,0,0,0.55);
+      transition:all .2s var(--ease);
+    }
+    .store-buttons a:hover{
+      transform:translateY(-2px);
+      border-color:rgba(243,185,58,0.45);
+      box-shadow:0 16px 32px rgba(0,0,0,0.65);
+    }
+
+    .store-buttons--center{justify-content:center;}
+
+    .store-button{
+      display:flex;
+      align-items:center;
+      gap:14px;
+      padding:14px 20px;
+      border-radius:12px;
+      border:1px solid rgba(148,163,184,0.2);
+      background:rgba(12,14,18,0.92);
+      color:#f8fafc;
+      min-width:180px;
+      text-align:left;
+      box-shadow:0 10px 22px rgba(0,0,0,0.5);
+      transition:all .2s var(--ease);
+      backdrop-filter:blur(10px);
+    }
+
+    .store-button svg{
+      width:26px;
+      height:26px;
+      flex-shrink:0;
+    }
+
+    .store-button span{
+      display:block;
+      font-size:12px;
+      font-weight:500;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color:#b8c1d0;
+    }
+
+    .store-button strong{
+      display:block;
+      font-size:15px;
+      font-weight:700;
+      color:#f7fafb;
+      letter-spacing:.01em;
+    }
+
+    .store-button:hover{
+      transform:translateY(-2px);
+      border-color:rgba(243,185,58,0.4);
+      box-shadow:0 16px 30px rgba(0,0,0,0.6);
+      background:rgba(16,18,22,0.98);
+    }
+
+    .store-button--apple{
+      background:rgba(15,17,23,0.92);
+    }
+
+    .store-button--google{
+      background:rgba(15,17,23,0.92);
+    }
+
+    .hero-benefits{
+      margin:0 0 8px 0;
+      padding:0;
+      list-style:none;
+      display:grid;
+      gap:8px;
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      max-width:520px;
+    }
+
+    .hero-benefits li{
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+      font-size:12.5px;
+      color:#eadfca;
+      line-height:1.45;
+      font-weight:400;
+    }
+
+    .hero-benefits i{
+      color:var(--accent);
+      font-size:14px;
+      margin-top:2px;
+      flex-shrink:0;
+    }
+
+    .hero-metrics{
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+    }
+
+    .metric-card{
+      flex:0 0 auto;
+      min-width:140px;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid rgba(148,163,184,0.2);
+      background:rgba(12,14,18,0.75);
+      box-shadow:0 8px 18px rgba(0,0,0,0.45);
+    }
+
+    .metric-value{
+      display:block;
+      font-size:18px;
+      font-weight:600;
+      color:#fef3c7;
+      margin-bottom:4px;
+    }
+
+    .metric-label{
+      font-size:11px;
+      color:#9ca3af;
+      letter-spacing:.05em;
+      text-transform:uppercase;
+    }
+
+              <p class="hero-disclaimer">Available on iOS and Android - Free to download - Kigali-first experiences</p>
+      font-size:10px;
+      color:#94a3b8;
+      line-height:1.6;
+      margin-top:4px;
+      font-weight:400;
     }
 
     /* Enhanced avatar track with artistic styling */
     .avatar-track{
       display:flex;
-      gap:16px;
-      justify-content:flex-start;
+      gap:12px;
+      justify-content:center;
       flex-wrap:wrap;
       overflow:hidden;
-      padding:10px 2px;
-      margin-top:32px;
+      padding:12px 8px;
+      margin-top:0;
+      backdrop-filter: blur(6px);
+      border-radius:16px;
     }
     
     .avatar-item{
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      gap:10px;
-      width:112px;
-      text-align:center;
+      display:inline-block;
       transition:transform .35s var(--ease);
       position:relative;
+      text-decoration:none;
+      opacity:1;
+      background: rgba(12,14,18,0.7);
+      border:1px solid rgba(255,255,255,0.06);
+      border-radius:16px;
+      padding:6px;
+      box-shadow:0 10px 24px rgba(0,0,0,0.35);
     }
     
-    .avatar-item::before {
-      content: '';
-      position: absolute;
-      inset: -8px;
-      background: radial-gradient(circle, var(--accent-glow), transparent);
-      opacity: 0;
-      transition: opacity .35s var(--ease);
-      border-radius: 50%;
-      filter: blur(20px);
-      z-index: -1;
-    }
+    .avatar-item::before { content: none; }
     
     .avatar-item:hover {
-      transform:translateY(-8px);
+      transform: translateY(-2px);
     }
     
     .avatar-item:hover::before {
@@ -548,142 +736,591 @@
     }
     
     .ring{
-      position:relative;
-      width:112px;
-      height:112px;
-      border-radius:50%;
-      display:flex;
+      display:inline-flex;
       align-items:center;
       justify-content:center;
+      padding: 10px 18px;
+      border-radius:12px;
+      background:rgba(10,12,16,0.9);
+      border: 1px solid rgba(243,185,58,0.22);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.5);
+      transition: all 0.25s cubic-bezier(.2,.9,.25,1);
+      color: #dbe2ec;
+      font-weight: 600;
+      font-size: 13px;
+      text-transform: lowercase;
+      letter-spacing: 0.2px;
+      min-width: 90px;
+      height: 38px;
+      backdrop-filter: blur(8px);
     }
     
-    .ring::before{
-      content:"";
+    .ring:hover {
+      background:rgba(14,16,20,0.95);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.6);
+      color: var(--accent);
+      border-color: rgba(243,185,58,0.4);
+      transform: translateY(-2px);
+    }
+
+    .team-access-dropdown{
+      position:relative;
+      display:inline-block;
+    }
+    
+    .team-dropdown-toggle{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 18px;
+      border-radius:12px;
+      border:1px solid rgba(243,185,58,0.35);
+      background:linear-gradient(135deg, #0a0a0a, #000000);
+      color:#ffffff;
+      font-size:13px;
+      font-weight:600;
+      cursor:pointer;
+      letter-spacing:0.3px;
+      box-shadow:0 8px 22px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.04);
+      transition:all .3s var(--ease);
+      min-width:180px;
+      justify-content:space-between;
+    }
+    
+    .team-dropdown-toggle:hover{
+      background:linear-gradient(135deg, #111111, #050505);
+      border-color:rgba(243,185,58,0.5);
+      transform:translateY(-1px);
+      box-shadow:0 12px 30px rgba(0,0,0,0.6),0 0 18px rgba(243,185,58,0.25),inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    
+    .team-dropdown-icon{
+      font-size:10px;
+      transition:transform .3s var(--ease);
+    }
+    
+    .team-access-dropdown.open .team-dropdown-icon{
+      transform:rotate(180deg);
+    }
+    
+    .team-dropdown-menu{
       position:absolute;
-      inset:0;
-      border-radius:50%;
-      background:linear-gradient(135deg, var(--accent), #bf7f16, var(--accent-strong));
-      opacity:0.95;
-      filter:blur(8px);
-      animation: ringRotate 6s linear infinite;
+      bottom:calc(100% + 8px);
+      left:50%;
+      transform:translateX(-50%);
+      min-width:200px;
+      background:linear-gradient(135deg, rgba(15,15,15,0.98), rgba(20,18,15,0.98));
+      border:1px solid rgba(243,185,58,0.25);
+      border-radius:14px;
+      box-shadow:0 -16px 48px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.03);
+      backdrop-filter:blur(16px);
+      overflow:hidden;
+      opacity:0;
+      visibility:hidden;
+      transform:translateX(-50%) translateY(8px);
+      transition:all .3s var(--ease);
+      z-index:100;
     }
     
-    @keyframes ringRotate {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
+    .team-access-dropdown.open .team-dropdown-menu{
+      opacity:1;
+      visibility:visible;
+      transform:translateX(-50%) translateY(0);
     }
     
-    .inner{
+    .team-dropdown-item{
+      display:block;
+      padding:12px 16px;
+      color:#e9eef0;
+      text-decoration:none;
+      font-size:13px;
+      font-weight:500;
+      transition:all .2s var(--ease);
+      border-bottom:1px solid rgba(243,185,58,0.08);
+      text-align:center;
+    }
+    
+    .team-dropdown-item:last-child{
+      border-bottom:none;
+    }
+    
+    .team-dropdown-item:hover{
+      background:rgba(243,185,58,0.08);
+      color:var(--accent);
+    }
+
+    .app-highlight{
       position:relative;
-      width:96px;
-      height:96px;
-      border-radius:50%;
-      background:linear-gradient(135deg,#fde68a,#fbbf24,#f59e0b);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      box-shadow:
-        0 12px 30px rgba(0,0,0,0.5),
-        inset 0 2px 4px rgba(255,255,255,0.3),
-        0 0 40px rgba(243,185,58,0.2);
+      padding:80px 0;
+      background:linear-gradient(180deg, rgba(10,12,16,0.95) 0%, rgba(4,6,10,0.95) 100%);
       overflow:hidden;
     }
-    
-    .inner img{
-      max-width:76%;
-      max-height:76%;
-      object-fit:contain;
-      filter:drop-shadow(0 6px 12px rgba(0,0,0,0.45));
+
+    .app-highlight::after{
+      display:none;
     }
-    
-    .avatar-item span{
+
+    .app-highlight__layout{
+      display:flex;
+      align-items:center;
+      gap:60px;
+    }
+
+    .app-highlight__copy{flex:1;}
+
+    .app-highlight__copy h2{
+      font-size:clamp(32px,4.2vw,46px);
+      color:#f8fafc;
+      margin-bottom:16px;
+      letter-spacing:-0.01em;
+    }
+
+    .app-highlight__copy p{
+      font-size:16px;
+      color:#cbd5f5;
+      line-height:1.75;
+      max-width:520px;
+    }
+
+    .app-highlight__list{
+      margin-top:24px;
+      display:grid;
+      gap:14px;
+      list-style:none;
+      padding:0;
+    }
+
+    .app-highlight__list li{
+      display:flex;
+      align-items:flex-start;
+      gap:12px;
+      color:#d1d8e6;
+      font-size:15px;
+      line-height:1.6;
+    }
+
+    .app-highlight__list i{
+      color:var(--accent);
+      font-size:16px;
+      margin-top:2px;
+      flex-shrink:0;
+    }
+
+    .app-highlight__card{
+      flex:1;
+      background:rgba(12,15,19,0.9);
+      border:1px solid rgba(148,163,184,0.25);
+      border-radius:20px;
+      padding:32px;
+      box-shadow:0 18px 45px rgba(0,0,0,0.5);
+      display:grid;
+      gap:20px;
+    }
+
+    .app-highlight__badge{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 12px;
+      border-radius:999px;
+      background:rgba(243,185,58,0.12);
+      border:1px solid rgba(243,185,58,0.25);
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.14em;
+      color:#fcd34d;
+      width:max-content;
+    }
+
+    .app-highlight__stat{
+      font-size:clamp(32px,4vw,44px);
+      font-weight:700;
+      color:#fef3c7;
+      letter-spacing:-0.01em;
+    }
+
+    .app-highlight__sub{
+      font-size:16px;
+      color:#e2e8f0;
+      line-height:1.6;
+    }
+
+    .app-highlight__card-grid{
+      display:grid;
+      gap:18px;
+    }
+
+    .app-highlight__mini{
+      padding:16px;
+      border-radius:16px;
+      background:rgba(10,12,16,0.8);
+      border:1px solid rgba(148,163,184,0.2);
+      box-shadow:0 12px 28px rgba(0,0,0,0.4);
+    }
+
+    .app-highlight__mini h3{
+      font-size:16px;
+      color:#f8fafc;
+      margin-bottom:6px;
+      font-weight:600;
+    }
+
+    .app-highlight__mini p{
+      font-size:13px;
+      color:#cbd5f5;
+      line-height:1.6;
+    }
+
+    .app-feature-grid{
+      padding:70px 0 90px;
+      background:#05070c;
+    }
+
+    .app-feature-head{
+      text-align:center;
+      max-width:640px;
+      margin:0 auto 48px;
+    }
+
+    .app-feature-head h2{
+      font-size:clamp(32px,4vw,42px);
+      color:#f8fafc;
+      margin-bottom:12px;
+    }
+
+    .app-feature-head p{
+      color:#cbd5f5;
+      font-size:16px;
+      line-height:1.7;
+    }
+
+    .feature-grid{
+      display:grid;
+      gap:24px;
+      grid-template-columns:repeat(3, minmax(0, 1fr));
+    }
+
+    .feature-card{
+      background:rgba(12,15,19,0.9);
+      border:1px solid rgba(148,163,184,0.25);
+      border-radius:20px;
+      padding:26px;
+      box-shadow:0 18px 45px rgba(0,0,0,0.5);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      transition:transform .25s var(--ease), box-shadow .25s var(--ease);
+    }
+
+    .feature-card:hover{
+      transform:translateY(-4px);
+      box-shadow:0 26px 60px rgba(243,185,58,0.18);
+      border-color:rgba(243,185,58,0.4);
+    }
+
+    .feature-card i{
+      font-size:22px;
+      color:var(--accent);
+    }
+
+    .feature-card h3{
+      font-size:18px;
+      color:#f8fafc;
+    }
+
+    .feature-card p{
       font-size:14px;
-      color:#e9eef8;
-      font-weight:500;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+      color:#cbd5f5;
+      line-height:1.7;
+      flex:1;
     }
 
-    /* ===================== Mobile responsiveness additions ===================== */
+    .app-cta-bar{
+      padding:70px 0 90px;
+      background:#070a11;
+      border-top:1px solid rgba(148,163,184,0.15);
+      text-align:center;
+    }
+
+    .app-cta-bar h2{
+      font-size:clamp(30px,3.6vw,40px);
+      color:#f8fafc;
+      margin-bottom:16px;
+    }
+
+    .app-cta-bar p{
+      font-size:16px;
+      color:#cbd5f5;
+      margin-bottom:28px;
+    }
+
+    @media (max-width: 1023px) {
+      .hero-downloads{margin-left:auto;margin-right:auto;}
+      .hero-metrics{justify-content:center;}
+      .app-highlight__layout{flex-direction:column;text-align:center;}
+      .app-highlight__copy p{margin:0 auto;}
+      .app-highlight__list{justify-items:center;}
+      .app-highlight__card{width:100%;}
+    }
+
+    @media (max-width: 900px) {
+      .feature-grid{grid-template-columns:repeat(2, minmax(0, 1fr));}
+    }
+
     @media (max-width: 640px) {
-      /* Stack hero content and ensure copy is visible */
-      .hero { display: block; min-height: auto; padding-top: 22px; padding-bottom: 14px; }
-      .hero__bg { display: none; }
-      :root { --container-w: 100%; --header-h: 56px; --bottom-nav-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
-      .container { padding: 0 14px; }
-      header.site-header { display:none; }
-      .mobile-topbar { display:block; position: sticky; top: 0; z-index: 65; height: 56px; background: linear-gradient(135deg, rgba(10,10,10,0.92) 0%, rgba(20,15,10,0.95) 50%, rgba(15,10,5,0.92) 100%); border-bottom: 1px solid rgba(243,185,58,0.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-      .mtb-inner { display:flex; align-items:center; gap:10px; height: 56px; }
-      .mtb-btn { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background: rgba(255,255,255,0.06); border:1px solid rgba(243,185,58,0.18); color:#e8eef1; }
-      .mtb-btn i { font-size: 16px; }
-      .mtb-avatar { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:10px; background: rgba(255,255,255,0.06); border:1px solid rgba(243,185,58,0.18); }
-      .mtb-initial { color:#111; background: linear-gradient(135deg, #fde68a, #fbbf24); width:28px; height:28px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; }
-      body { padding-top: 0; }
-      .header-inner { gap: 8px; }
-      .logo-badge { width:32px; height:32px; padding:6px; }
-      .logo-title { font-size: 14px; }
-      .logo-sub { font-size: 10px; }
-      /* hide header Pay button on mobile (moved to bottom nav) */
-      #toongaOpenNav { display: none !important; }
-      /* hide floating Pay with Toonga button on mobile */
-      .toonga-fab { display: none !important; }
+      .store-buttons{justify-content:center;}
+      .hero-metrics{justify-content:center;}
+      .feature-grid{grid-template-columns:1fr;}
+      .metric-card{min-width:130px;}
+    }
 
-      /* Keep category selector visible, collapse other header button labels */
-      .header-actions .hbtn { padding: 6px 8px; gap: 6px; }
-      .header-actions .hbtn span { display: none; }
-      #cat-toggle span { display: inline !important; }
 
-      /* Dropdown becomes full-width sheet */
-      .dropdown.open .dropdown-panel {
-        position: fixed;
-        top: var(--header-h);
-        left: 0; right: 0;
-        width: 100% !important;
-        border-radius: 0 0 12px 12px;
-        border-left: 0; border-right: 0;
-        max-height: calc(100vh - var(--header-h));
-        overflow-y: auto;
+
+
+
+    @media (max-width: 767px) {
+      .featured-icon {
+        font-size: 24px;
+        color: var(--accent);
       }
-      .dropdown-item { padding: 14px; font-size: 16px; }
-      .dropdown-head { padding: 14px; }
-
-      /* Hero reflow: hide heavy phone stack, center copy */
-      .hero-layout { flex-direction: column; gap: 18px; margin-top: -12px; }
-      .hero-left { display: none; }
-      .hero-right { text-align: center; }
-      .lead { font-size: 15px; line-height: 1.6; }
-
-      /* Hide avatar row on mobile; use card slider instead */
-      .hero-categories { display: none; }
-
-      /* Card slider for categories (placed under hero copy) */
-      .hero-categories-mobile { display:block; position: static; margin-top: 18px; }
       .cards-track {
         display:flex; gap:12px; overflow-x:auto; padding: 8px 2px calc(var(--bottom-nav-h) + 14px); scroll-snap-type: x mandatory;
         -webkit-overflow-scrolling: touch;
       }
       .cards-track::-webkit-scrollbar { height: 0; }
-      .cat-card { scroll-snap-align: start; display:block; min-width: 88vw; max-width: 560px; margin-left: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(243,185,58,0.16); border-radius: 18px; box-shadow: 0 14px 36px rgba(0,0,0,0.6); overflow: hidden; }
+      .cat-card { 
+        scroll-snap-align: start; 
+        display: block; 
+        min-width: 88vw; 
+        max-width: 560px; 
+        margin-left: 10px; 
+        background: linear-gradient(135deg, rgba(30,30,30,0.6), rgba(20,20,20,0.8));
+        border: 1px solid rgba(243,185,58,0.3); 
+        border-radius: 18px; 
+        box-shadow: 
+          0 14px 36px rgba(0,0,0,0.6),
+          0 0 20px rgba(243,185,58,0.1);
+        overflow: hidden; 
+        position: relative;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+      
+      .cat-card::before {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        background: linear-gradient(45deg, var(--accent), transparent, var(--accent-strong), transparent);
+        border-radius: 20px;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        z-index: -1;
+        animation: borderFlow 3s linear infinite;
+      }
+      
+      .cat-card:hover::before {
+        opacity: 0.3;
+      }
+      
+      .cat-card:hover {
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 
+          0 25px 50px rgba(0,0,0,0.8),
+          0 0 40px rgba(243,185,58,0.3);
+        border-color: rgba(243,185,58,0.6);
+      }
+      
       /* Responsive card height: clamp to viewport while reserving space for hero text, chips, and bottom nav */
-      .cat-card .card-img { width: 100%; height: var(--card-img-h, clamp(260px, calc(100vh - var(--bottom-nav-h) - 220px), 520px)); object-fit: cover; display:block; }
-      .cat-card .card-body { padding: 14px 16px; display:flex; align-items:center; justify-content:space-between; }
-      .cat-card .card-title { font-size: 17px; font-weight: 800; color: #f7fafb; }
-      .cat-card .card-cta { font-size: 12px; color: #111; background: linear-gradient(135deg, #fde68a, #fbbf24); padding: 7px 12px; border-radius: 999px; font-weight: 800; }
+      .cat-card .card-img-wrap{
+        position: relative;
+        width: 100%;
+        height: var(--card-img-h, clamp(260px, calc(100vh - var(--bottom-nav-h) - 220px), 520px));
+        box-sizing: border-box;
+        --flame-pad: 16px;
+        padding: var(--flame-pad);
+        background:
+          radial-gradient(120% 90% at 20% 15%, rgba(243,185,58,0.14), transparent 55%),
+          radial-gradient(120% 90% at 80% 85%, rgba(255,107,0,0.08), transparent 55%),
+          linear-gradient(135deg, rgba(243,185,58,0.10), rgba(0,0,0,0));
+        border-bottom: 1px solid rgba(243,185,58,0.18);
+        border-radius: 18px 18px 0 0;
+        overflow: hidden;
+      }
+
+      /* Visible inner frame ring so the flame edge is always seen */
+      .cat-card .card-img-wrap::before{
+        content:'';
+        position:absolute;
+        inset: calc(var(--flame-pad) - 1px);
+        border-radius: 14px;
+        border: 1px solid rgba(243,185,58,0.35);
+        box-shadow:
+          inset 0 0 0 1px rgba(0,0,0,0.35),
+          0 0 14px rgba(243,185,58,0.10);
+        pointer-events:none;
+        opacity: 0.95;
+      }
+
+      /* Inner clip so image hover zoom never covers the frame padding */
+      .cat-card .card-img-inner{
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        border-radius: 14px;
+        background:#000;
+      }
+
+      .cat-card .card-img { 
+        width: 100%; 
+        height: 100%;
+        object-fit: cover; 
+        display: block;
+        transition: transform 0.4s ease, filter 0.4s ease;
+      }
+      
+      .cat-card:hover .card-img {
+        transform: scale(1.05);
+        filter: brightness(1.1) saturate(1.2);
+      }
+
+      .cat-card:hover .card-img-wrap::before{
+        border-color: rgba(243,185,58,0.55);
+        box-shadow:
+          inset 0 0 0 1px rgba(0,0,0,0.35),
+          0 0 22px rgba(243,185,58,0.18);
+      }
+      
+      /* Flame animation overlay for images */
+      .cat-card .card-img-inner::after {
+        content: '';
+        position: absolute;
+        inset: 1px;
+        background: radial-gradient(
+          circle at 30% 70%,
+          rgba(255, 107, 0, 0.3) 0%,
+          rgba(255, 165, 0, 0.2) 25%,
+          rgba(243, 185, 58, 0.1) 50%,
+          transparent 70%
+        );
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        animation: flameFlicker 2s ease-in-out infinite alternate;
+        pointer-events: none;
+      }
+      
+      .cat-card:hover .card-img-inner::after {
+        opacity: 1;
+      }
+      
+      @keyframes flameFlicker {
+        0% { 
+          transform: scale(1) rotate(0deg);
+          opacity: 0.6;
+        }
+        25% {
+          transform: scale(1.05) rotate(1deg);
+          opacity: 0.8;
+        }
+        50% {
+          transform: scale(0.95) rotate(-1deg);
+          opacity: 0.7;
+        }
+        75% {
+          transform: scale(1.02) rotate(0.5deg);
+          opacity: 0.9;
+        }
+        100% { 
+          transform: scale(1) rotate(0deg);
+          opacity: 0.6;
+        }
+      }
+      
+      .cat-card .card-body { 
+        padding: 14px 16px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: space-between;
+        background: linear-gradient(135deg, rgba(15,15,15,0.95), rgba(25,20,15,0.95));
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      
+      .cat-card .card-title { 
+        font-size: 17px; 
+        font-weight: 800; 
+        color: #f7fafb;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        background: linear-gradient(135deg, #fef3c7, var(--accent-strong), #fde68a);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      
+      .cat-card .card-cta { 
+        font-size: 12px; 
+        color: #111; 
+        background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+        padding: 8px 16px; 
+        border-radius: 999px; 
+        font-weight: 800;
+        border: 1px solid rgba(0,0,0,0.2);
+        box-shadow: 
+          0 4px 14px rgba(0,0,0,0.3),
+          inset 0 1px 0 rgba(255,255,255,0.2);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+      
+      .cat-card .card-cta::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      
+      .cat-card .card-cta:hover {
+        transform: translateY(-2px) scale(1.05);
+        box-shadow: 
+          0 8px 25px rgba(0,0,0,0.4),
+          0 0 20px rgba(243,185,58,0.4),
+          inset 0 1px 0 rgba(255,255,255,0.3);
+      }
+      
+      .cat-card .card-cta:hover::before {
+        opacity: 1;
+      }
 
       /* Category chips above cards */
       .chips-track { display:flex; gap:10px; overflow-x:auto; -webkit-overflow-scrolling: touch; padding: 4px 2px 0; }
       .chips-track::-webkit-scrollbar { height: 0; }
       .chip { flex: 0 0 auto; padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); border:1px solid rgba(243,185,58,0.25); color:#e8eef1; font-size:12px; font-weight:700; }
       .chip.active { background: rgba(243,185,58,0.25); color:#111; }
+      
+      @keyframes borderFlow {
+        0% { 
+          background: linear-gradient(0deg, var(--accent), transparent, var(--accent-strong), transparent);
+        }
+        25% { 
+          background: linear-gradient(90deg, var(--accent), transparent, var(--accent-strong), transparent);
+        }
+        50% { 
+          background: linear-gradient(180deg, var(--accent), transparent, var(--accent-strong), transparent);
+        }
+        75% { 
+          background: linear-gradient(270deg, var(--accent), transparent, var(--accent-strong), transparent);
+        }
+        100% { 
+          background: linear-gradient(360deg, var(--accent), transparent, var(--accent-strong), transparent);
+        }
+      }
 
       /* Make dropdowns and sheets more tappable */
       .hbtn { min-height: 36px; }
 
-      /* Space for bottom app nav */
-      body { padding-bottom: calc(var(--bottom-nav-h) + 12px); }
-    .app-bottom-nav { display:flex; position:fixed; left:0; right:0; bottom:0; height: var(--bottom-nav-h); background: rgba(10,10,10,0.96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid rgba(243,185,58,0.18); z-index: 60; padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .app-bottom-nav .bn-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#e8eef1; text-decoration:none; font-size:11px; gap:4px; position:relative; }
-    .app-bottom-nav .bn-item .ico { width:22px; height:22px; display:block; }
-    .app-bottom-nav .bn-item.active, .app-bottom-nav .bn-item:focus { color: #fbbf24; }
+
     .bn-count{
       position:absolute;
       top:6px;
@@ -711,86 +1348,130 @@
     }
     @media (max-width:1024px){
       .hero-layout{flex-direction:column;gap:28px}
-      .hero-left{width:min(64vw, 450px);height:min(48vh, 520px)}
-      .hero-right{text-align:center}
+      .hero-left{width:min(70vw, 520px);height:min(54vh, 560px)}
+      .hero-right{text-align:center;align-items:center}
       .avatar-track{justify-content:center}
+    }
+    @media (max-height:820px){
+      .hero-left{width:min(30vw, 440px);height:min(40vh, 420px)}
+      .hero-benefits li:last-child{display:none}
+      .store-buttons img{height:34px !important}
+    }
+    @media (max-width:900px){
+      .hero-benefits{grid-template-columns:1fr}
+    }
+    @media (max-height:760px){
+      .hero{padding:16px 0 8px}
+      .hero-left{width:min(28vw, 400px);height:min(36vh, 380px)}
+      .hero-right{gap:6px}
+      h1{font-size:clamp(24px,3.4vw,38px)}
+      .hero-title-sub{font-size:clamp(16px,2.1vw,22px)}
+      .lead{font-size:clamp(13px,1.5vw,16px)}
+      .hero-benefits li{font-size:11px}
+      .hero-disclaimer{display:none}
     }
 
     /* ===================== Phone stack styles ===================== */
     .phone{
       position:absolute;
-      width:340px;
-      height:690px;
-      background:linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
-      border-radius:50px;
-      padding:14px;
+      width:360px;
+      height:720px;
+      background:linear-gradient(180deg, #1d2026 0%, #12151a 100%);
+      border-radius:44px;
+      padding:12px;
       box-shadow:
-        0 40px 80px rgba(0,0,0,0.8),
-        0 20px 40px rgba(0,0,0,0.6), 
-        inset 0 1px 2px rgba(255,255,255,0.1);
-      transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
+        0 60px 120px rgba(0,0,0,0.7),
+        0 24px 50px rgba(0,0,0,0.6), 
+        inset 0 1px 1px rgba(255,255,255,0.08);
+      border:1px solid rgba(255,255,255,0.06);
+      transition:all 0.6s cubic-bezier(0.2,0.8,0.2,1), opacity 0.4s ease;
       cursor:pointer;
       transform-style:preserve-3d;
-      will-change: transform, opacity; /* smoother GPU-accelerated anims */
-      display:none;            /* hidden until categories load */
-      opacity:0;               /* no flash on first paint */
+      backface-visibility:hidden;
+      transform-origin:center center;
+      will-change: transform, opacity;
+      display:none;
+      opacity:0;
       pointer-events:none;
     }
     
     .phone2{
       position:absolute;
-      width:340px;
-      height:690px;
+      width:360px;
+      height:720px;
       background:transparent;
       border-radius:38px;
       padding:0;
-      box-shadow:0 40px 80px rgba(0,0,0,0.8),0 20px 40px rgba(0,0,0,0.6);
-      transition:all 0.7s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.5s ease;
+      box-shadow:0 60px 120px rgba(0,0,0,0.7),0 24px 50px rgba(0,0,0,0.6);
+      border:1px solid rgba(255,255,255,0.05);
+      transition:all 0.6s cubic-bezier(0.2,0.8,0.2,1), opacity 0.4s ease;
       cursor:pointer;
       transform-style:preserve-3d;
-      will-change: transform, opacity; /* smoother GPU-accelerated anims */
-      display:none;            /* hidden until categories load */
-      opacity:0;               /* no flash on first paint */
+      backface-visibility:hidden;
+      transform-origin:center center;
+      will-change: transform, opacity;
+      display:none;
+      opacity:0;
       pointer-events:none;
     }
     
-    .phone-showcase{position:relative;width:1100px;height:700px;transform-style:preserve-3d;opacity:0;transform:translateY(10px) scale(.985);transition:opacity .45s var(--ease), transform .45s var(--ease)}
+    .phone-showcase{position:relative;width:1400px;height:760px;transform-style:preserve-3d;perspective:2200px;opacity:0;transform:translateY(14px) scale(.98);transition:opacity .55s var(--ease), transform .55s var(--ease);isolation:isolate}
     .phones-wrap.loaded .phone-showcase{opacity:1;transform:none}
 
     .phone-1{top:50%;left:0px;transform:translateY(-50%) perspective(2000px) rotateY(35deg) rotateX(0deg) scale(0.95);z-index:1}
-    .phone-2{top:50%;left:240px;transform:translateY(-50%) perspective(2000px) rotateY(28deg) rotateX(0deg) scale(0.98);z-index:2}
-    .phone-3{top:50%;left:500px;transform:translateY(-50%) perspective(2000px) rotateY(20deg) rotateX(0deg) scale(1);z-index:3}
-    .phone-4{top:50%;left:780px;transform:translateY(-50%) perspective(2000px) rotateY(12deg) rotateX(0deg) scale(1.02);z-index:4}
+    .phone-2{top:50%;left:210px;transform:translateY(-50%) perspective(2000px) rotateY(28deg) rotateX(0deg) scale(0.98);z-index:2}
+    .phone-3{top:50%;left:420px;transform:translateY(-50%) perspective(2000px) rotateY(20deg) rotateX(0deg) scale(1);z-index:3}
+    .phone-4{top:50%;left:630px;transform:translateY(-50%) perspective(2000px) rotateY(12deg) rotateX(0deg) scale(1.02);z-index:4}
+    .phone-5{top:50%;left:840px;transform:translateY(-50%) perspective(2000px) rotateY(5deg) rotateX(0deg) scale(1.05);z-index:5}
 
     .phone:hover, .phone2:hover{
-      transform:translateY(-50%) perspective(1800px) rotateY(0deg) rotateX(0deg) translateZ(100px) scale(1.1);
+      transform:translateY(-50%) perspective(1800px) rotateY(0deg) rotateX(0deg) translateZ(80px) scale(1.06);
       box-shadow:
-        0 80px 160px rgba(255,165,0,0.6),
-        0 40px 80px rgba(0,0,0,0.8),
-        0 0 60px rgba(255,165,0,0.3);
+        0 90px 160px rgba(0,0,0,0.75),
+        0 0 60px rgba(243,185,58,0.22);
       z-index:150 !important;
     }
 
-    .phone-screen{width:100%;height:100%;background:#000;border-radius:38px;overflow:hidden;position:relative;box-shadow:inset 0 0 10px rgba(0,0,0,0.5)}
-    .dynamic-island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:120px;height:35px;background:#000;border-radius:25px;z-index:100;display:flex;align-items:center;justify-content:space-around;padding:0 15px;box-shadow:0 4px 15px rgba(0,0,0,0.8)}
-    .island-dot{width:8px;height:8px;background:#FFA500;border-radius:50%;animation:islandPulse 2s infinite}
+    .phone-screen{width:100%;height:100%;background:#08090b;border-radius:36px;overflow:hidden;position:relative;box-shadow:inset 0 0 18px rgba(0,0,0,0.7)}
+    .dynamic-island{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#050507;border-radius:24px;z-index:100;display:flex;align-items:center;justify-content:space-around;padding:0 15px;box-shadow:0 6px 16px rgba(0,0,0,0.85)}
+    .island-dot{width:8px;height:8px;background:#f3b93a;border-radius:50%;animation:islandPulse 2s infinite}
     @keyframes islandPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
     .island-camera{width:12px;height:12px;background:#1a1a1a;border-radius:50%;border:2px solid #333}
 
-    .status-bar{height:60px;background:linear-gradient(135deg,#f0b739 0%,#f0b739 100%);display:flex;align-items:center;justify-content:space-between;padding:0 25px;color:#000;font-size:13px;font-weight:700;position:relative;z-index:2}
+    .status-bar{height:60px;background:linear-gradient(135deg,#f3b93a 0%,#f5c04f 100%);display:flex;align-items:center;justify-content:space-between;padding:0 24px;color:#111;font-size:12px;font-weight:700;letter-spacing:0.03em;position:relative;z-index:2}
     .status-left,.status-right{display:flex;align-items:center;gap:10px}
 
     .screen-content{height:calc(100% - 60px);overflow:hidden;background:#000;position:relative}
-    .screen-bg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;z-index:0}
 
-    .bottom-nav{position:absolute;bottom:0;left:0;right:0;background:#f0b939;display:flex;justify-content:space-around;padding:12px 0 18px;box-shadow:0 -5px 20px rgba(0,0,0,0.3);z-index:2}
+    /* Phone background image should sit inside a framed viewport (not under the bottom nav) */
+    .screen-bg-link{
+      position:absolute;
+      inset:0;
+      z-index:1;
+      display:block;
+      cursor:pointer;
+    }
+
+    .screen-bg-wrap{
+      position:absolute;
+      inset:0;
+      border-radius:0;
+      overflow:hidden;
+      background:#000;
+      box-shadow:none;
+      z-index:0;
+    }
+
+    .screen-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;object-position:center;z-index:0}
+
+    .bottom-nav{position:absolute;bottom:0;left:0;right:0;background:#f3b93a;display:flex;justify-content:space-around;padding:12px 0 18px;box-shadow:0 -8px 22px rgba(0,0,0,0.35);z-index:2}
     .nav-item{display:flex;flex-direction:column;align-items:center;color:rgba(0,0,0,0.6);font-size:10px;font-weight:700;transition:all .3s ease;cursor:pointer}
     .nav-item i{font-size:18px;margin-bottom:4px}
     .nav-item.active{color:#000}
     .nav-item.active i{transform:scale(1.15)}
 
     /* Wrapper to scale all layered phones as a group */
-    .phones-wrap{transform-origin:center center}
+    .phones-wrap{position:relative;transform-origin:center center;z-index:2;will-change:transform}
 
     @media (max-width:500px){.phone,.phone2{max-width:100%}}
   </style>
@@ -824,31 +1505,7 @@
   }
   $cartCount = max(0, (int) $cartCount);
 @endphp
-  <!-- Compact mobile top bar: logo left, user right -->
-  <div class="mobile-topbar" role="banner">
-    <div class="container mtb-inner">
-      <a class="logo-wrap" href="/" title="Toonga - Save While Spending">
-        <div class="logo-badge">
-          <img src="/image/logo.png" alt="Toonga logo" width="20" height="20">
-          <span class="logo-dot" aria-hidden="true"></span>
-        </div>
-        <div class="logo-text">
-          <div class="logo-title">Toonga</div>
-          <div class="logo-sub">Save While Spending</div>
-        </div>
-      </a>
-      <div class="spacer"></div>
-      @guest
-        <a href="/login" class="mtb-btn" aria-label="Account">
-          <i class="fas fa-user"></i>
-        </a>
-      @else
-        <a href="/profile" class="mtb-avatar" aria-label="Account">
-          <span class="mtb-initial">{{ strtoupper(substr(auth()->user()->name ?? 'U',0,1)) }}</span>
-        </a>
-      @endguest
-    </div>
-  </div>
+
   @include('partials.site-header')
 
   <main>
@@ -877,10 +1534,14 @@
                       <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
                     </div>
                     <div class="screen-content">
-                      <img class="screen-bg" src="/image/Layer 1.png" alt="Layer 1">
+                      <a class="screen-bg-link" href="#" aria-label="Open category">
+                        <div class="screen-bg-wrap">
+                          <img class="screen-bg" src="{{ $landingLayerImages['beverage'] }}" alt="Beverage">
+                        </div>
+                      </a>
                       <div class="bottom-nav">
                         <div class="nav-item active"><i class="fas fa-home"></i><span>Home</span></div>
-                        <div class="nav-item"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <a class="nav-item nav-fire" href="#" aria-label="Open category"><i class="fas fa-fire"></i><span>Trending</span></a>
                         <div class="nav-item"><i class="fas fa-star"></i><span>Premium</span></div>
                         <div class="nav-item"><i class="fas fa-user"></i><span>Profile</span></div>
                       </div>
@@ -900,10 +1561,14 @@
                       <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
                     </div>
                     <div class="screen-content">
-                      <img class="screen-bg" src="/image/Layer 2.png" alt="Layer 2">
+                      <a class="screen-bg-link" href="#" aria-label="Open category">
+                        <div class="screen-bg-wrap">
+                          <img class="screen-bg" src="{{ $landingLayerImages['nightlife'] }}" alt="Night Life">
+                        </div>
+                      </a>
                       <div class="bottom-nav">
                         <div class="nav-item"><i class="fas fa-home"></i><span>Home</span></div>
-                        <div class="nav-item active"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <a class="nav-item nav-fire active" href="#" aria-label="Open category"><i class="fas fa-fire"></i><span>Trending</span></a>
                         <div class="nav-item"><i class="fas fa-star"></i><span>Premium</span></div>
                         <div class="nav-item"><i class="fas fa-user"></i><span>Profile</span></div>
                       </div>
@@ -923,10 +1588,14 @@
                       <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
                     </div>
                     <div class="screen-content">
-                      <img class="screen-bg" src="/image/Layer 3.png" alt="Layer 3">
+                      <a class="screen-bg-link" href="#" aria-label="Open category">
+                        <div class="screen-bg-wrap">
+                          <img class="screen-bg" src="{{ $landingLayerImages['travel'] }}" alt="Travel">
+                        </div>
+                      </a>
                       <div class="bottom-nav">
                         <div class="nav-item"><i class="fas fa-home"></i><span>Home</span></div>
-                        <div class="nav-item"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <a class="nav-item nav-fire" href="#" aria-label="Open category"><i class="fas fa-fire"></i><span>Trending</span></a>
                         <div class="nav-item active"><i class="fas fa-star"></i><span>Premium</span></div>
                         <div class="nav-item"><i class="fas fa-user"></i><span>Profile</span></div>
                       </div>
@@ -946,10 +1615,41 @@
                       <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
                     </div>
                     <div class="screen-content">
-                      <img class="screen-bg" src="/image/Layer 4.png" alt="Layer 4">
+                      <a class="screen-bg-link" href="#" aria-label="Open category">
+                        <div class="screen-bg-wrap">
+                          <img class="screen-bg" src="{{ $landingLayerImages['electronics'] }}" alt="Electronics">
+                        </div>
+                      </a>
                       <div class="bottom-nav">
                         <div class="nav-item"><i class="fas fa-home"></i><span>Home</span></div>
-                        <div class="nav-item"><i class="fas fa-fire"></i><span>Trending</span></div>
+                        <a class="nav-item nav-fire" href="#" aria-label="Open category"><i class="fas fa-fire"></i><span>Trending</span></a>
+                        <div class="nav-item"><i class="fas fa-star"></i><span>Premium</span></div>
+                        <div class="nav-item active"><i class="fas fa-user"></i><span>Profile</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Phone 5 (frameless) -->
+                <div class="phone2 phone-5">
+                  <div class="phone-screen">
+                    <div class="dynamic-island">
+                      <div class="island-dot"></div>
+                      <div class="island-camera"></div>
+                    </div>
+                    <div class="status-bar">
+                      <div class="status-left"><i class="fas fa-arrow-left"></i><span>Cars</span></div>
+                      <div class="status-right"><i class="fas fa-search"></i><i class="fas fa-shopping-bag"></i></div>
+                    </div>
+                    <div class="screen-content">
+                      <a class="screen-bg-link" href="#" aria-label="Open category">
+                        <div class="screen-bg-wrap">
+                          <img class="screen-bg" src="{{ $landingLayerImages['cars'] }}" alt="Cars">
+                        </div>
+                      </a>
+                      <div class="bottom-nav">
+                        <div class="nav-item"><i class="fas fa-home"></i><span>Home</span></div>
+                        <a class="nav-item nav-fire" href="#" aria-label="Open category"><i class="fas fa-fire"></i><span>Trending</span></a>
                         <div class="nav-item"><i class="fas fa-star"></i><span>Premium</span></div>
                         <div class="nav-item active"><i class="fas fa-user"></i><span>Profile</span></div>
                       </div>
@@ -963,59 +1663,35 @@
 
           <!-- Right: hero copy -->
           <div class="hero-right">
-            <div class="eyebrow">SAVE WHILE SPENDING</div>
-            <h1>Elevate your <span class="highlight">moment</span></h1>
-            <p class="lead muted-2">Toonga is your gateway to an elevated lifestyle filled with flavor, rhythm, and connection.</p>
+            <div class="eyebrow" id="hero-eyebrow">DOWNLOAD THE APP</div>
+            <h1 id="hero-title"><span class="highlight">SAVE</span> <span class="hero-title-sub">WHILE SPENDING</span></h1>
+            <p class="lead" id="hero-lead">Unlock nightlife, premium offers, and instant rewards with our native app experience built for Kigali.</p>
+            <a id="hero-proceed" class="hero-proceed" href="#" aria-label="Proceed to category">Browse categories</a>
+            <ul class="hero-benefits">
+              <li><i class="fas fa-check-circle"></i>Earn and redeem Toonga Miles automatically on every purchase.</li>
+              <li><i class="fas fa-check-circle"></i>Pay securely with Toonga Pay and track deliveries in real time.</li>
+              <li><i class="fas fa-check-circle"></i>Unlock priority access to limited events, drops, and flash deals.</li>
+            </ul>
+            <div class="hero-downloads">
+              <div class="store-buttons">
+                <a href="https://apps.apple.com/app/toonga" target="_blank" rel="noopener noreferrer" aria-label="Download Toonga on the App Store">
+                  <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on the App Store" style="height: 40px;">
+                </a>
+                <a href="https://play.google.com/store/apps" target="_blank" rel="noopener noreferrer" aria-label="Get Toonga on Google Play">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" style="height: 40px;">
+                </a>
+              </div>
+              <p class="hero-disclaimer">Available on iOS and Android - Free to download - Kigali-first experiences</p>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Bottom categories bar placed at hero bottom (green line area) -->
-      <div class="hero-categories">
-        <div class="container">
-          <div id="cat-avatars" class="avatar-track" aria-live="polite"></div>
-        </div>
-      </div>
-
-      <!-- Mobile card slider for categories -->
-      <div class="hero-categories-mobile">
-        <div class="container">
-          <div id="cat-chips" class="chips-track" aria-label="Category filters"></div>
-          <div id="cat-cards" class="cards-track" aria-live="polite"></div>
-        </div>
-      </div>
     </section>
+
   </main>
   
-  <!-- Bottom app navigation (mobile) -->
-  <nav class="app-bottom-nav" role="navigation" aria-label="App Navigation">
-    <a href="/" class="bn-item" data-nav="home" aria-label="Home">
-      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
-      <span>Home</span>
-    </a>
-    <a href="#" id="toongaOpenNavBottom" class="bn-item" data-nav="pay" aria-label="Pay with Toonga">
-      <img src="/image/logo.png" alt="Toonga" class="ico" style="border-radius:6px"/>
-      <span>Pay</span>
-    </a>
-    <a href="{{ route('cart.index') }}" class="bn-item" data-nav="cart" aria-label="Cart">
-      <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2S15.9 22 17 22s2-.9 2-2-.9-2-2-2zM7.17 14h9.66c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0018.89 5H6.21l-.94-2H2v2h2l3.6 7.59-1.35 2.44A2 2 0 006 17h12v-2H7.42a.25.25 0 01-.25-.25c0-.04.01-.08.03-.11L7.17 14z"/></svg>
-      <span>Cart</span>
-      @if(($cartCount ?? 0) > 0)
-        <span class="bn-count" aria-hidden="true">{{ min($cartCount, 99) }}</span>
-      @endif
-    </a>
-    @guest
-      <a href="/login" class="bn-item" data-nav="account" aria-label="Account">
-        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
-        <span>Account</span>
-      </a>
-    @else
-      <a href="/profile" class="bn-item" data-nav="account" aria-label="Account">
-        <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.31 0-10 1.66-10 5v3h20v-3c0-3.34-6.69-5-10-5z"/></svg>
-        <span>Account</span>
-      </a>
-    @endguest
-  </nav>
+
 
   <script>
     // ========== Header + dropdown logic (from provided page) ==========
@@ -1121,115 +1797,26 @@
       }
 
       // Store all categories and their layer assignments
-      let allCategories = [];
-      let categoryLayerMap = {}; // Maps category slug to layer number (1-4)
-
-      // Assign categories to layers dynamically
-      function assignCategoriesToLayers(cats) {
-        categoryLayerMap = {};
-        cats.forEach((cat, index) => {
-          const slug = (cat.slug || String(cat.name||'').toLowerCase().replace(/\s+/g,'-'));
-          const layerNum = (index % 4) + 1; // Distribute across layers 1-4
-          categoryLayerMap[slug] = layerNum;
-          console.log(`Assigned category "${cat.name}" (${slug}) to Layer ${layerNum}`);
-        });
-        console.log('Category to Layer Map:', categoryLayerMap);
-      }
-
-      // Update phone layers visibility based on active categories
-      function updatePhoneLayers() {
-        console.log('Updating phone layers...');
-        
-        // Get all active category slugs
-        const activeCategorySlugs = allCategories.map(c => 
-          (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'))
-        );
-        
-        // Determine which layers should be visible
-        const activeLayers = new Set();
-        activeCategorySlugs.forEach(slug => {
-          const layerNum = categoryLayerMap[slug];
-          if (layerNum) {
-            activeLayers.add(layerNum);
-            console.log(`Layer ${layerNum} activated for category: ${slug}`);
-          }
-        });
-
-        // Phone elements with their layer numbers
-        const phoneElements = [
-          { el: document.querySelector('.phone-1'), layer: 1, name: 'Layer 1' },
-          { el: document.querySelector('.phone-2'), layer: 2, name: 'Layer 2' },
-          { el: document.querySelector('.phone-3'), layer: 3, name: 'Layer 3' },
-          { el: document.querySelector('.phone-4'), layer: 4, name: 'Layer 4' }
-        ];
-
-        // Show/hide layers based on active categories
-        phoneElements.forEach(phone => {
-          if (!phone.el) return;
-
-          const isActive = activeLayers.has(phone.layer);
-          
-          if (isActive) {
-            console.log(`Ô£ô Showing ${phone.name} (has active category)`);
-            phone.el.style.display = 'block';
-            phone.el.style.opacity = '1';
-            phone.el.style.pointerEvents = 'auto';
-            
-            // Update status bar with category name
-            const statusText = phone.el.querySelector('.status-left span');
-            if (statusText) {
-              const categoryForLayer = Object.keys(categoryLayerMap).find(
-                slug => categoryLayerMap[slug] === phone.layer
-              );
-              if (categoryForLayer) {
-                const cat = allCategories.find(c => {
-                  const slug = (c.slug || String(c.name||'').toLowerCase().replace(/\s+/g,'-'));
-                  return slug === categoryForLayer;
-                });
-                if (cat) {
-                  statusText.textContent = cat.name;
-                  console.log(`  - ${phone.name} status bar updated to: ${cat.name}`);
-                }
-              }
-            }
-          } else {
-            console.log(`Ô£ù Hiding ${phone.name} (no active category)`);
-            phone.el.style.opacity = '0';
-            phone.el.style.pointerEvents = 'none';
-            setTimeout(() => {
-              if (phone.el.style.opacity === '0') {
-                phone.el.style.display = 'none';
-              }
-            }, 500);
-          }
-        });
-
-        // If we have at least one active layer, fade in the whole showcase wrapper once
-        const wrap = document.querySelector('.phones-wrap');
-        if (wrap && activeLayers.size > 0) {
-          wrap.classList.add('loaded');
-        }
-
-        console.log(`Active layers: [${Array.from(activeLayers).sort().join(', ')}]`);
-      }
+      const landingImages = @json($landingLayerImages);
+      const fallbackLandingImage = landingImages.beverage || Object.values(landingImages)[0] || '';
+      const categoryImageMap = {
+        beverage: landingImages.beverage,
+        travel: landingImages.travel,
+        cars: landingImages.cars,
+        houses: landingImages.housing,
+        housing: landingImages.housing,
+        nightlife: landingImages.nightlife,
+        'night-life': landingImages.nightlife,
+        electronics: landingImages.electronics
+      };
 
       function buildAvatars(cats) {
-        const base = '/image/';
-        const known = {
-          beverage: base + 'beverage.png',
-          travel: base + 'travel.png',
-          cars: base + 'cars.png',
-          houses: base + 'house.png',
-          housing: base + 'house.png',
-          nightlife: base + 'night.png',
-          'night-life': base + 'night.png',
-          electronics: base + 'electronics.png'
-        };
+        const known = categoryImageMap;
 
         function normalizeKey(k){
           const s = String(k || '').toLowerCase();
           if (s.includes('night')) return 'nightlife';
-          if (s.includes('house') || s.includes('home')) return 'houses';
+          if (s.includes('house') || s.includes('home') || s.includes('housing')) return 'housing';
           if (s.includes('car') || s.includes('auto')) return 'cars';
           if (s.includes('travel') || s.includes('tour') || s.includes('trip')) return 'travel';
           if (s.includes('electro') || s.includes('gadget') || s.includes('tech')) return 'electronics';
@@ -1244,25 +1831,30 @@
           if (!name) return;
           const rawKey = (c.slug || name).toLowerCase().replace(/\s+/g,'-');
           const key = normalizeKey(rawKey);
-          const img = known[key] || known['beverage'];
+          const img = known[key] || fallbackLandingImage;
+          
+          // All buttons will be text-only now
+          const hasImage = false;
+          const ringClass = 'ring no-image';
 
           const a = document.createElement('a');
           const targetHref = (key === 'nightlife') ? '/reels' : ('/categories/' + rawKey);
           a.href = targetHref;
           a.className = 'avatar-item';
           a.title = name;
-          a.innerHTML = `
-            <div class="ring" aria-hidden="true">
-              <div class="inner"><img src="${img}" alt="${name}"></div>
-            </div>
-            <span>${name}</span>
-          `;
+          // Create simple button
+          const button = document.createElement('div');
+          button.className = 'ring';
+          button.textContent = name.toLowerCase();
+          a.appendChild(button);
 
-          const imgEl = a.querySelector('img');
-          if (imgEl) {
-            imgEl.addEventListener('error', () => {
-              imgEl.src = known['beverage'];
-            }, { once: true });
+          if (hasImage) {
+            const imgEl = a.querySelector('img');
+            if (imgEl) {
+              imgEl.addEventListener('error', () => {
+                imgEl.src = fallbackLandingImage;
+              }, { once: true });
+            }
           }
 
           elCatAvatars.appendChild(a);
@@ -1272,21 +1864,11 @@
       function buildCards(cats) {
         if (!elCatCards) return;
         elCatCards.innerHTML = '';
-        const base = '/image/';
-        const known = {
-          beverage: base + 'beverage.png',
-          travel: base + 'travel.png',
-          cars: base + 'cars.png',
-          houses: base + 'house.png',
-          housing: base + 'house.png',
-          nightlife: base + 'night.png',
-          'night-life': base + 'night.png',
-          electronics: base + 'electronics.png'
-        };
+        const known = categoryImageMap;
         function normalizeKey(k){
           const s = String(k || '').toLowerCase();
           if (s.includes('night')) return 'nightlife';
-          if (s.includes('house') || s.includes('home')) return 'houses';
+          if (s.includes('house') || s.includes('home') || s.includes('housing')) return 'housing';
           if (s.includes('car') || s.includes('auto')) return 'cars';
           if (s.includes('travel') || s.includes('tour') || s.includes('trip')) return 'travel';
           if (s.includes('electro') || s.includes('gadget') || s.includes('tech')) return 'electronics';
@@ -1298,21 +1880,25 @@
           if (!name) return;
           const rawKey = (c.slug || name).toLowerCase().replace(/\s+/g,'-');
           const key = normalizeKey(rawKey);
-          const img = known[key] || known['beverage'];
+          const img = known[key] || fallbackLandingImage;
           const href = (key === 'nightlife') ? '/reels' : ('/categories/' + rawKey);
           const a = document.createElement('a');
           a.className = 'cat-card';
           a.href = href;
           a.setAttribute('data-cat', rawKey);
           a.innerHTML = `
-            <img class="card-img" src="${img}" alt="${name}">
+            <div class="card-img-wrap">
+              <div class="card-img-inner">
+                <img class="card-img" src="${img}" alt="${name}">
+              </div>
+            </div>
             <div class="card-body">
               <div class="card-title">${name}</div>
               <div class="card-cta">Explore</div>
             </div>
           `;
           const imgEl = a.querySelector('img');
-          imgEl?.addEventListener('error', () => { imgEl.src = known['beverage']; }, { once: true });
+          imgEl?.addEventListener('error', () => { imgEl.src = fallbackLandingImage; }, { once: true });
           elCatCards.appendChild(a);
         });
       }
@@ -1345,22 +1931,98 @@
             document.documentElement.style.removeProperty('--card-img-h');
             return;
           }
-          const topbar = document.querySelector('.mobile-topbar');
           const right = document.querySelector('.hero-right');
-          const chips = document.getElementById('cat-chips');
-          const navHStr = getComputedStyle(document.documentElement).getPropertyValue('--bottom-nav-h').trim();
-          const navH = parseFloat(navHStr) || 64;
-          const topH = (topbar?.offsetHeight || 0);
           const rightH = (right?.offsetHeight || 0);
-          const chipsH = (chips?.offsetHeight || 0);
           const extra = 34; // small breathing space
-          let target = window.innerHeight - navH - (topH + rightH + chipsH + extra);
+          let target = window.innerHeight - rightH - extra;
           // Reserve space for card body area (~56px)
           target -= 56;
           const min = 260, max = 520;
           target = Math.max(min, Math.min(max, target));
           document.documentElement.style.setProperty('--card-img-h', target + 'px');
         } catch (e) { /* ignore */ }
+      }
+
+      function normalizeKey(k){
+        const s = String(k || '').toLowerCase();
+        if (s.includes('night')) return 'nightlife';
+        if (s.includes('house') || s.includes('home') || s.includes('housing')) return 'housing';
+        if (s.includes('car') || s.includes('auto')) return 'cars';
+        if (s.includes('travel') || s.includes('tour') || s.includes('trip')) return 'travel';
+        if (s.includes('electro') || s.includes('gadget') || s.includes('tech')) return 'electronics';
+        if (s.includes('bever') || s.includes('drink') || s.includes('wine') || s.includes('spirit')) return 'beverage';
+        return s;
+      }
+
+      function assignCategoriesToLayers(cats) {
+        const phones = document.querySelectorAll('.phone, .phone2');
+        const known = categoryImageMap;
+        phones.forEach((phone, index) => {
+          if (index < cats.length) {
+            const cat = cats[index];
+            const key = normalizeKey(cat.slug || cat.name);
+            const img = phone.querySelector('.screen-bg');
+            if (img) {
+              img.src = known[key] || fallbackLandingImage;
+              img.alt = cat.name;
+            }
+            const bgLink = phone.querySelector('.screen-bg-link');
+            if (bgLink) {
+              const href = (key === 'nightlife') ? '/reels' : ('/categories/' + key);
+              bgLink.setAttribute('href', href);
+              bgLink.setAttribute('aria-label', 'Open ' + cat.name);
+            }
+            const status = phone.querySelector('.status-bar .status-left span');
+            if (status) {
+              status.textContent = cat.name;
+            }
+            phone.setAttribute('data-cat-slug', key);
+            const href = (key === 'nightlife') ? '/reels' : ('/categories/' + key);
+            phone.querySelectorAll('.nav-fire').forEach((link) => {
+              link.setAttribute('href', href);
+              link.setAttribute('data-cat', key);
+              link.setAttribute('aria-label', 'Open ' + cat.name);
+            });
+          } else {
+            // Hide extra phones if more phones than categories
+            phone.style.display = 'none';
+          }
+        });
+      }
+
+      function updatePhoneLayers() {
+        // Show only the phones that have been assigned categories
+        const phones = document.querySelectorAll('.phone, .phone2');
+        const activeCount = allCategories ? allCategories.length : 0;
+        const visibleCount = Math.min(activeCount, phones.length);
+        phones.forEach((phone, index) => {
+          if (index < visibleCount) {
+            phone.style.display = 'block';
+            phone.style.opacity = '1';
+            phone.style.pointerEvents = 'auto';
+          } else {
+            phone.style.display = 'none';
+            phone.style.left = '';
+          }
+        });
+
+        // When only 1-3 categories are active, the default left offsets leave a visible gap.
+        // Keep the same phone stack styling, but center the visible cluster within the showcase.
+        if (visibleCount > 0) {
+          const showcaseW = 1400;
+          const phoneW = 360;
+          const baseLeft = [0, 210, 420, 630, 840];
+          const groupW = (baseLeft[visibleCount - 1] + phoneW) - baseLeft[0];
+          const shift = (showcaseW - groupW) / 2 - baseLeft[0];
+          for (let i = 0; i < visibleCount; i++) {
+            phones[i].style.left = (baseLeft[i] + shift) + 'px';
+          }
+        }
+
+        // Re-apply responsive scaling now that visibleCount changed.
+        window.__scalePhonesGroup?.();
+        // Trigger show
+        document.querySelector('.phones-wrap').classList.add('loaded');
       }
 
       async function loadCategories() {
@@ -1370,7 +2032,7 @@
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error('bad-data');
           // Only display categories that are explicitly marked active
-          const cats = data.filter(c => c && c.is_active === true).slice(0,12);
+          const cats = data.filter(c => c && c.is_active === true);
           if (cats.length === 0) throw new Error('empty');
           
           // Store categories globally
@@ -1508,12 +2170,23 @@
         const wrap = document.querySelector('.phones-wrap');
         const container = document.querySelector('.hero-left');
         if (!wrap || !container) return;
-        const baseW = 1000, baseH = 600;
+        const baseW = 1200, baseH = 700;
         const targetW = container.clientWidth || window.innerWidth * 0.25;
         const targetH = container.clientHeight || window.innerHeight * 0.25;
-        const s = Math.min(targetW / baseW, targetH / baseH, 1);
+
+        const fitScale = Math.min(targetW / baseW, targetH / baseH);
+        const activeCount = Array.isArray(window.allCategories) ? window.allCategories.length : 0;
+        const visibleCount = Math.min(activeCount, 5);
+
+        // When fewer categories are active, scale up a bit to avoid a "gap".
+        // Keep some upper cap so it doesn't explode on large screens.
+        const boost = (visibleCount <= 3) ? 1.18 : (visibleCount === 4 ? 1.10 : 1);
+        const s = Math.min(fitScale * boost, 1.25);
         wrap.style.transform = `scale(${s})`;
       }
+
+      // Allow other scripts (category loader) to re-trigger scaling after the phones change.
+      window.__scalePhonesGroup = scalePhonesGroup;
       window.addEventListener('resize', scalePhonesGroup);
       window.addEventListener('load', scalePhonesGroup);
       scalePhonesGroup();
@@ -1558,6 +2231,240 @@
       document.addEventListener('toonga:open', ()=> setActive('pay'));
       document.addEventListener('toonga:close', ()=> updateActiveFromPath());
     })();
+  </script>
+  <script>
+    // Swipeable Layered Categories Showcase
+    document.addEventListener('DOMContentLoaded', function() {
+      const categoryItems = document.querySelectorAll('.category-icon-item');
+      const layerSlider = document.getElementById('layerSlider');
+      const layerNavLeft = document.getElementById('layerNavLeft');
+      const layerNavRight = document.getElementById('layerNavRight');
+      const indicators = document.querySelectorAll('.indicator');
+      const activeCategoryName = document.getElementById('activeCategory');
+      const showcase = document.getElementById('layeredShowcase');
+      
+      let currentIndex = 0;
+      const totalSlides = 4;
+      
+      // Category data
+      const categories = [
+        { key: 'beverage', name: 'Beverages' },
+        { key: 'nightlife', name: 'Nightlife' },
+        { key: 'travel', name: 'Travel' },
+        { key: 'electronics', name: 'Electronics' }
+      ];
+
+      // Update slider position
+      function updateSlider(index, animate = true) {
+        if (!layerSlider) return;
+        
+        const translateX = -(index * 25); // 25% per slide
+        layerSlider.style.transition = animate ? 'transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : 'none';
+        layerSlider.style.transform = `translateX(${translateX}%)`;
+        
+        // Update indicators
+        indicators.forEach((indicator, i) => {
+          indicator.classList.toggle('active', i === index);
+        });
+        
+        // Update category icons
+        categoryItems.forEach(item => {
+          item.classList.remove('active');
+          if (item.getAttribute('data-category') === categories[index].key) {
+            item.classList.add('active');
+          }
+        });
+        
+        // Update active category name
+        if (activeCategoryName) {
+          activeCategoryName.textContent = categories[index].name;
+        }
+        
+        currentIndex = index;
+      }
+
+      // Navigation functions
+      function goToSlide(index) {
+        if (index < 0) index = totalSlides - 1;
+        if (index >= totalSlides) index = 0;
+        updateSlider(index);
+      }
+
+      function nextSlide() {
+        goToSlide(currentIndex + 1);
+      }
+
+      function prevSlide() {
+        goToSlide(currentIndex - 1);
+      }
+
+      // Button event listeners
+      layerNavRight?.addEventListener('click', nextSlide);
+      layerNavLeft?.addEventListener('click', prevSlide);
+
+      // Indicator click handlers
+      indicators.forEach((indicator, index) => {
+        indicator.addEventListener('click', () => goToSlide(index));
+      });
+
+      // Category icon synchronization
+      categoryItems.forEach(item => {
+        item.addEventListener('click', function() {
+          const category = this.getAttribute('data-category');
+          const index = categories.findIndex(c => c.key === category);
+          if (index !== -1) {
+            goToSlide(index);
+          }
+        });
+      });
+
+      // Touch/Swipe functionality
+      let startX = 0;
+      let startY = 0;
+      let isDragging = false;
+      let currentX = 0;
+
+      function handleTouchStart(e) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        isDragging = true;
+        layerSlider.style.transition = 'none';
+      }
+
+      function handleTouchMove(e) {
+        if (!isDragging) return;
+        
+        e.preventDefault();
+        currentX = e.touches[0].clientX;
+        const deltaX = currentX - startX;
+        const deltaY = Math.abs(e.touches[0].clientY - startY);
+        
+        // Only process horizontal swipes
+        if (deltaY > 50) {
+          isDragging = false;
+          return;
+        }
+        
+        // Real-time drag effect
+        const currentTranslateX = -(currentIndex * 25);
+        const dragPercentage = (deltaX / showcase.offsetWidth) * 100;
+        const newTranslateX = currentTranslateX + dragPercentage;
+        
+        layerSlider.style.transform = `translateX(${newTranslateX}%)`;
+      }
+
+      function handleTouchEnd(e) {
+        if (!isDragging) return;
+        
+        isDragging = false;
+        const deltaX = currentX - startX;
+        const threshold = 80; // Minimum swipe distance
+        
+        layerSlider.style.transition = 'transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+        
+        if (Math.abs(deltaX) > threshold) {
+          if (deltaX > 0) {
+            // Swipe right - go to previous
+            prevSlide();
+          } else {
+            // Swipe left - go to next
+            nextSlide();
+          }
+        } else {
+          // Snap back to current position
+          updateSlider(currentIndex);
+        }
+      }
+
+      // Add touch event listeners
+      if (showcase) {
+        showcase.addEventListener('touchstart', handleTouchStart, { passive: false });
+        showcase.addEventListener('touchmove', handleTouchMove, { passive: false });
+        showcase.addEventListener('touchend', handleTouchEnd);
+      }
+
+      // Mouse drag support for desktop
+      let isMouseDown = false;
+
+      function handleMouseDown(e) {
+        startX = e.clientX;
+        isMouseDown = true;
+        layerSlider.style.transition = 'none';
+        e.preventDefault();
+      }
+
+      function handleMouseMove(e) {
+        if (!isMouseDown) return;
+        
+        currentX = e.clientX;
+        const deltaX = currentX - startX;
+        
+        const currentTranslateX = -(currentIndex * 25);
+        const dragPercentage = (deltaX / showcase.offsetWidth) * 100;
+        const newTranslateX = currentTranslateX + dragPercentage;
+        
+        layerSlider.style.transform = `translateX(${newTranslateX}%)`;
+      }
+
+      function handleMouseUp(e) {
+        if (!isMouseDown) return;
+        
+        isMouseDown = false;
+        const deltaX = currentX - startX;
+        const threshold = 80;
+        
+        layerSlider.style.transition = 'transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+        
+        if (Math.abs(deltaX) > threshold) {
+          if (deltaX > 0) {
+            prevSlide();
+          } else {
+            nextSlide();
+          }
+        } else {
+          updateSlider(currentIndex);
+        }
+      }
+
+      if (showcase) {
+        showcase.addEventListener('mousedown', handleMouseDown);
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+      }
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+          prevSlide();
+        } else if (e.key === 'ArrowRight') {
+          nextSlide();
+        }
+      });
+
+      // Auto-play functionality (optional)
+      let autoPlayInterval;
+      
+      function startAutoPlay() {
+        autoPlayInterval = setInterval(nextSlide, 5000);
+      }
+
+      function stopAutoPlay() {
+        if (autoPlayInterval) {
+          clearInterval(autoPlayInterval);
+          autoPlayInterval = null;
+        }
+      }
+
+      // Start auto-play after delay
+      setTimeout(startAutoPlay, 3000);
+
+      // Stop auto-play on user interaction
+      showcase?.addEventListener('mouseenter', stopAutoPlay);
+      showcase?.addEventListener('touchstart', stopAutoPlay);
+
+      // Initialize
+      updateSlider(0, false);
+    });
   </script>
   <script>
     document.addEventListener('DOMContentLoaded', function(){
@@ -1771,7 +2678,7 @@
           <div class="toonga-field">
             <label class="toonga-label" for="toongaVendor">Vendor</label>
             <select id="toongaVendor" name="vendor_id" class="toonga-select" required>
-              <option value="" disabled selected>Loading vendorsÔÇª</option>
+              <option value="" disabled selected>Loading vendors...</option>
             </select>
           </div>
           <div class="toonga-field">
@@ -1865,132 +2772,8 @@
       })();
   </script>
 
-  <!-- Footer -->
-  <footer style="background: linear-gradient(180deg, #000 0%, #0a0a0a 100%); border-top: 1px solid rgba(243,185,58,0.1); padding: 60px 0 30px; margin-top: 80px;">
-    <div class="container">
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 40px; margin-bottom: 40px;">
-        <!-- Brand Column -->
-        <div>
-          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-            <img src="/image/logo.png" alt="Toonga" width="32" height="32" style="border-radius: 8px;">
-            <span style="font-size: 20px; font-weight: 800; background: linear-gradient(135deg, #fef3c7, #f3b93a); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Toonga</span>
-          </div>
-          <p style="color: var(--muted-2); font-size: 14px; line-height: 1.6; margin-bottom: 20px;">
-            Your gateway to an elevated lifestyle filled with flavor, rhythm, and connection. Save while spending.
-          </p>
-          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="Facebook">
-              <i class="fab fa-facebook-f"></i>
-            </a>
-            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="Twitter">
-              <i class="fab fa-twitter"></i>
-            </a>
-            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="Instagram">
-              <i class="fab fa-instagram"></i>
-            </a>
-            <a href="#" style="width: 36px; height: 36px; border-radius: 8px; background: rgba(243,185,58,0.1); display: flex; align-items: center; justify-content: center; color: var(--accent); transition: all 0.3s;" aria-label="LinkedIn">
-              <i class="fab fa-linkedin-in"></i>
-            </a>
-          </div>
-        </div>
-
-        <!-- Legal -->
-        <div>
-          <h3 style="font-size: 16px; font-weight: 700; color: #e9eef8; margin-bottom: 16px; letter-spacing: 0.05em;">Legal</h3>
-          <ul style="list-style: none; padding: 0; margin: 0;">
-            <li style="margin-bottom: 10px;"><a href="/privacy" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Privacy Policy</a></li>
-            <li style="margin-bottom: 10px;"><a href="/terms" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Terms of Service</a></li>
-            <li style="margin-bottom: 10px;"><a href="/cookies" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Cookie Policy</a></li>
-          </ul>
-        </div>
-
-        <!-- Support -->
-        <div>
-          <h3 style="font-size: 16px; font-weight: 700; color: #e9eef8; margin-bottom: 16px; letter-spacing: 0.05em;">Support</h3>
-          <ul style="list-style: none; padding: 0; margin: 0;">
-            <li style="margin-bottom: 10px;"><a href="/about" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">About Us</a></li>
-            <li style="margin-bottom: 10px;"><a href="/contact" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Contact</a></li>
-            <li style="margin-bottom: 10px;"><a href="/faq" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">FAQ</a></li>
-            <li style="margin-bottom: 10px;"><a href="/privacy" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Privacy Policy</a></li>
-            <li style="margin-bottom: 10px;"><a href="/terms" style="color: var(--muted-2); font-size: 14px; transition: color 0.3s; display: inline-block;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">Terms of Service</a></li>
-          </ul>
-        </div>
-
-        <!-- Contact Info -->
-        <div>
-          <h3 style="font-size: 16px; font-weight: 700; color: #e9eef8; margin-bottom: 16px; letter-spacing: 0.05em;">Get in Touch</h3>
-          <ul style="list-style: none; padding: 0; margin: 0;">
-            <li style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px; color: var(--muted-2); font-size: 14px;">
-              <i class="fas fa-phone" style="color: var(--accent);"></i>
-              <a href="tel:1111" style="color: var(--muted-2);" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">1111</a>
-            </li>
-            <li style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px; color: var(--muted-2); font-size: 14px;">
-              <i class="fas fa-envelope" style="color: var(--accent);"></i>
-              <a href="mailto:info@toonga.com" style="color: var(--muted-2); word-break: break-all;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted-2)'">info@toonga.com</a>
-            </li>
-            <li style="margin-bottom: 12px; display: flex; align-items: start; gap: 10px; color: var(--muted-2); font-size: 14px;">
-              <i class="fas fa-map-marker-alt" style="color: var(--accent); margin-top: 2px;"></i>
-              <span>Kigali, Rwanda</span>
-            </li>
-          </ul>
-          <div style="margin-top: 20px;">
-            <p style="color: var(--muted-2); font-size: 13px; margin-bottom: 8px;">Download our app</p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <a href="https://apps.apple.com/app/toonga" target="_blank" rel="noopener noreferrer" style="display: inline-block;">
-                <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on App Store" style="height: 36px; max-width: 120px;">
-              </a>
-              <a href="https://play.google.com/store/apps" target="_blank" rel="noopener noreferrer" style="display: inline-block;">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Get it on Google Play" style="height: 36px; max-width: 135px;">
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bottom Bar -->
-      <div style="border-top: 1px solid rgba(243,185,58,0.08); padding-top: 24px; text-align: center;">
-        <p style="color: var(--muted); font-size: 13px; margin: 0;">
-          &copy; {{ date('Y') }} Toonga. All rights reserved.
-        </p>
-      </div>
-    </div>
-    
-    <!-- Footer Responsive Styles -->
-    <style>
-      @media (max-width: 767px) {
-        footer {
-          padding: 40px 0 24px !important;
-          margin-top: 50px !important;
-        }
-        footer .container > div:first-child {
-          grid-template-columns: 1fr !important;
-          gap: 32px !important;
-          margin-bottom: 32px !important;
-        }
-        footer h3 {
-          font-size: 15px !important;
-          margin-bottom: 12px !important;
-        }
-        footer p, footer li, footer a {
-          font-size: 13px !important;
-        }
-        footer .container > div:last-child {
-          padding-top: 20px !important;
-        }
-      }
-      
-      @media (max-width: 479px) {
-        footer {
-          padding: 32px 0 20px !important;
-          margin-top: 40px !important;
-        }
-        footer .container > div:first-child {
-          gap: 28px !important;
-          margin-bottom: 28px !important;
-        }
-      }
-    </style>
-  </footer>
 </body>
 </html>
+
+
 

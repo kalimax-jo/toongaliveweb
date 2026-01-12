@@ -1,16 +1,6 @@
 <template>
   <SalesLayout pageTitle="Profile Settings" pageDescription="Keep your sales account up to date">
     <div class="bg-white border border-gray-200 rounded-xl shadow-sm max-w-3xl">
-      <div class="border-b border-gray-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500">
-        <div>
-          <p class="text-xs uppercase tracking-wide text-gray-400">Role</p>
-          <p class="font-semibold text-gray-800">{{ meta.role || 'Sales' }}</p>
-        </div>
-        <div>
-          <p class="text-xs uppercase tracking-wide text-gray-400">Last active</p>
-          <p class="font-semibold text-gray-800">{{ meta.last_seen || 'N/A' }}</p>
-        </div>
-      </div>
       <form class="space-y-6 p-6" @submit.prevent="save">
         <div class="flex items-center gap-4">
           <img v-if="avatarPreview" :src="avatarPreview" class="h-16 w-16 rounded-full object-cover border" alt="Profile photo preview">
@@ -26,30 +16,17 @@
 
         <div>
           <label class="text-sm font-medium text-gray-700">Full Name</label>
-          <input v-model="form.name" type="text" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500">
+          <input v-model="form.name" type="text" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500">
         </div>
 
         <div>
           <label class="text-sm font-medium text-gray-700">Email</label>
-          <input v-model="form.email" type="email" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2">
+          <input v-model="form.email" type="email" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2">
         </div>
 
         <div>
           <label class="text-sm font-medium text-gray-700">Phone</label>
-          <input v-model="form.phone" type="text" required class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2">
-        </div>
-
-        <div>
-          <label class="text-sm font-medium text-gray-700 flex items-center justify-between">
-            Bio
-            <span class="text-xs text-gray-400">Visible to admins</span>
-          </label>
-          <textarea
-            v-model="form.bio"
-            rows="3"
-            class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500"
-            placeholder="Share a short description, territory or responsibilities"
-          ></textarea>
+          <input v-model="form.phone" type="text" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2">
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -83,14 +60,10 @@ export default {
   components: { SalesLayout },
   data() {
     return {
-      form: { name: '', email: '', phone: '', bio: '', password: '', password_confirmation: '' },
+      form: { name: '', email: '', phone: '', password: '', password_confirmation: '' },
       avatarPreview: '',
       avatarFile: null,
       saving: false,
-      meta: {
-        role: '',
-        last_seen: '',
-      },
     }
   },
   mounted() {
@@ -111,14 +84,11 @@ export default {
           name: data.user?.name || '',
           email: data.user?.email || '',
           phone: data.user?.phone || '',
-          bio: data.user?.bio || '',
           password: '',
           password_confirmation: '',
         }
         this.avatarPreview = data.user?.avatar_url || ''
         this.avatarFile = null
-        this.meta.role = (data.user?.role || 'sales').toUpperCase()
-        this.meta.last_seen = data.user?.last_login_at ? new Date(data.user.last_login_at).toLocaleString() : 'N/A'
       } catch (error) {
         console.error('Failed to load profile', error)
       }

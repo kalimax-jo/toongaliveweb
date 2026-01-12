@@ -24,6 +24,7 @@ class SettingsController extends Controller
      */
     public function getSettings()
     {
+        $this->ensureDefaultSettings();
         $settings = Setting::all()->groupBy('category');
         $currencies = Currency::where('is_active', true)->get();
 
@@ -42,6 +43,7 @@ class SettingsController extends Controller
             'currencies' => $currencies,
             'categories' => [
                 'general' => 'General Settings',
+                'landing' => 'Landing Page',
                 'currency' => 'Currency & Pricing',
                 'commission' => 'Commission Settings',
                 'payments' => 'Payment Methods',
@@ -93,15 +95,26 @@ class SettingsController extends Controller
             }
 
             // Handle file uploads
+            $flameDimensions = [
+                'landing_flame_beverage' => [800, 1000],
+                'landing_flame_travel' => [800, 1000],
+                'landing_flame_cars' => [800, 1000],
+                'landing_flame_housing' => [800, 1000],
+                'landing_flame_nightlife' => [800, 1000],
+                'landing_flame_electronics' => [800, 1000],
+            ];
+
             foreach ($request->allFiles() as $key => $file) {
                 if (str_ends_with($key, '_file')) {
                     $settingKey = str_replace('_file', '', $key);
                     $setting = Setting::where('key', $settingKey)->first();
                     
                     if ($setting && $setting->type === 'file') {
+                        $isFlame = array_key_exists($settingKey, $flameDimensions);
+                        $mimeRule = $isFlame ? 'mimes:jpeg,jpg,png' : 'mimes:jpeg,jpg,png,svg';
                         // Validate file
                         $validator = Validator::make(['file' => $file], [
-                            'file' => 'required|image|mimes:jpeg,jpg,png,svg|max:2048'
+                            'file' => 'required|image|' . $mimeRule . '|max:2048'
                         ]);
                         
                         if ($validator->fails()) {
@@ -109,6 +122,24 @@ class SettingsController extends Controller
                                 'success' => false,
                                 'message' => 'Invalid file for ' . $setting->label . ': ' . implode(', ', $validator->errors()->all())
                             ], 422);
+                        }
+
+                        if ($isFlame) {
+                            $size = @getimagesize($file->getRealPath());
+                            if (!$size || count($size) < 2) {
+                                return response()->json([
+                                    'success' => false,
+                                    'message' => 'Unable to read image dimensions for ' . $setting->label . '.'
+                                ], 422);
+                            }
+                            [$width, $height] = $size;
+                            [$minWidth, $minHeight] = $flameDimensions[$settingKey];
+                            if ($width < $minWidth || $height < $minHeight) {
+                                return response()->json([
+                                    'success' => false,
+                                    'message' => $setting->label . ' must be at least ' . $minWidth . 'px wide and at least ' . $minHeight . 'px tall. Uploaded image is ' . $width . 'x' . $height . 'px.'
+                                ], 422);
+                            }
                         }
                         
                         // Store file with a meaningful name
@@ -197,6 +228,21 @@ class SettingsController extends Controller
     }
 
     /**
+     * Ensure default settings exist without overwriting current values.
+     */
+    private function ensureDefaultSettings()
+    {
+        $defaultSettings = $this->getDefaultSettings();
+
+        foreach ($defaultSettings as $setting) {
+            Setting::firstOrCreate(
+                ['key' => $setting['key']],
+                $setting
+            );
+        }
+    }
+
+    /**
      * Get default settings configuration
      */
     private function getDefaultSettings()
@@ -255,6 +301,70 @@ class SettingsController extends Controller
                 'category' => 'general',
                 'label' => 'Business Address',
                 'description' => 'Physical business address',
+                'is_public' => true
+            ],
+            // Landing Page Visuals
+            [
+                'key' => 'landing_hero_bg',
+                'value' => '',
+                'type' => 'file',
+                'category' => 'landing',
+                'label' => 'Hero Background Image',
+                'description' => 'Background image used in the desktop landing hero section',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_flame_beverage',
+                'value' => '',
+                'type' => 'file',
+                'category' => 'landing',
+                'label' => 'Beverage Category Flame',
+                'description' => 'Image used for beverage category in landing visuals',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_flame_travel',
+                'value' => '',
+                'type' => 'file',
+                'category' => 'landing',
+                'label' => 'Travel Category Flame',
+                'description' => 'Image used for travel category in landing visuals',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_flame_cars',
+                'value' => '',
+                'type' => 'file',
+                'category' => 'landing',
+                'label' => 'Cars Category Flame',
+                'description' => 'Image used for cars category in landing visuals',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_flame_housing',
+                'value' => '',
+                'type' => 'file',
+                'category' => 'landing',
+                'label' => 'Housing Category Flame',
+                'description' => 'Image used for housing category in landing visuals',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_flame_nightlife',
+                'value' => '',
+                'type' => 'file',
+                'category' => 'landing',
+                'label' => 'Nightlife Category Flame',
+                'description' => 'Image used for nightlife category in landing visuals',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_flame_electronics',
+                'value' => '',
+                'type' => 'file',
+                'category' => 'landing',
+                'label' => 'Electronics Category Flame',
+                'description' => 'Image used for electronics category in landing visuals',
                 'is_public' => true
             ],
             [

@@ -8,12 +8,15 @@ use App\Models\Reel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 
 class ReelAdminController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Reel::with(['vendor', 'vendorProfile', 'product.vendor', 'offer'])->orderByDesc('created_at');
+        $query = Reel::with(['vendor', 'vendorProfile', 'product.vendor', 'offer.ticket'])
+            ->withCount(['vendorFollowers as followers_count'])
+            ->orderByDesc('created_at');
 
         if ($request->has('status')) {
             $query->where('status', $request->input('status'));
@@ -22,6 +25,12 @@ class ReelAdminController extends Controller
         $perPage = $request->input('per_page', 15);
         $reels = $query->paginate($perPage);
         return response()->json($reels);
+    }
+
+    public function show($id)
+    {
+        $reel = Reel::with(['vendor', 'vendorProfile', 'product.vendor', 'offer.ticket'])->findOrFail($id);
+        return response()->json(['data' => $reel]);
     }
 
     public function approve($id)
@@ -72,7 +81,8 @@ class ReelAdminController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'video_url' => 'nullable|string|max:1000',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo|max:51200',
+            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,video/ogg,video/mpeg,video/x-m4v|max:204800',
+            'thumbnail_file' => 'nullable|image|max:5120',
             'duration' => 'nullable|string|max:50',
             'is_active' => 'nullable|boolean',
             'product_id' => 'nullable|integer|exists:products,id',
@@ -100,6 +110,16 @@ class ReelAdminController extends Controller
             if ($upload) {
                 $data['video_type'] = 'local';
                 $data['video_url'] = $upload['path'];
+                if (!empty($upload['thumbnail'])) {
+                    $data['thumbnail'] = $upload['thumbnail'];
+                }
+            }
+        }
+
+        if ($request->hasFile('thumbnail_file')) {
+            $thumbPath = $this->handleThumbnailUpload($request->file('thumbnail_file'));
+            if ($thumbPath) {
+                $data['thumbnail'] = $thumbPath;
             }
         }
 
@@ -130,7 +150,8 @@ class ReelAdminController extends Controller
             'title' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string|max:1000',
             'video_url' => 'nullable|string|max:1000',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo|max:51200',
+            'video_file' => 'nullable|file|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,video/ogg,video/mpeg,video/x-m4v|max:204800',
+            'thumbnail_file' => 'nullable|image|max:5120',
             'duration' => 'nullable|string|max:50',
             'is_active' => 'nullable|boolean',
             'product_id' => 'nullable|integer|exists:products,id',
@@ -152,6 +173,16 @@ class ReelAdminController extends Controller
             if ($upload) {
                 $data['video_type'] = 'local';
                 $data['video_url'] = $upload['path'];
+                if (!empty($upload['thumbnail'])) {
+                    $data['thumbnail'] = $upload['thumbnail'];
+                }
+            }
+        }
+
+        if ($request->hasFile('thumbnail_file')) {
+            $thumbPath = $this->handleThumbnailUpload($request->file('thumbnail_file'));
+            if ($thumbPath) {
+                $data['thumbnail'] = $thumbPath;
             }
         }
 
@@ -203,11 +234,61 @@ class ReelAdminController extends Controller
     protected function handleUploadedFile($file)
     {
         $path = $file->store('reels', 'public');
+        $thumbPath = $this->generateThumbnail($file, $path);
 
         return [
             'path' => Storage::disk('public')->url($path),
             'raw_path' => $path,
+            'thumbnail' => $thumbPath,
         ];
+    }
+
+    protected function generateThumbnail($file, string $storedPath): ?string
+    {
+        try {
+            if (!class_exists(Process::class)) {
+                return null;
+            }
+
+            $tmpVideo = $file->getRealPath();
+            if (!$tmpVideo || !file_exists($tmpVideo)) {
+                return null;
+            }
+
+            $tmpThumb = sys_get_temp_dir() . '/' . uniqid('reel_thumb_', true) . '.jpg';
+            $process = new Process([
+                'ffmpeg',
+                '-y',
+                '-ss', '1',
+                '-i', $tmpVideo,
+                '-vframes', '1',
+                '-vf', 'scale=720:-1',
+                $tmpThumb,
+            ]);
+            $process->setTimeout(10);
+            $process->run();
+
+            if (!$process->isSuccessful() || !file_exists($tmpThumb)) {
+                return null;
+            }
+
+            $storedThumb = Storage::disk('public')->putFile('reels/thumbs', $tmpThumb);
+            @unlink($tmpThumb);
+
+            return $storedThumb;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    protected function handleThumbnailUpload($file): ?string
+    {
+        try {
+            $stored = $file->store('reels/thumbs', 'public');
+            return $stored;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     protected function detectVideoType($url)
@@ -274,6 +355,12 @@ class ReelAdminController extends Controller
             }
 
             $result['embed'] = $rebuilt;
+            return $result;
+        }
+
+        // direct video files should be treated as local playable clips
+        if (preg_match('/\.(?:mp4|m4v|mov|webm|ogg|ogv|mkv)(?:[\\?#].*)?$/i', $url)) {
+            $result['type'] = 'local';
             return $result;
         }
 

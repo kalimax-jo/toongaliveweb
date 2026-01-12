@@ -20,8 +20,7 @@ export function useSettings() {
   const fetchSettings = async () => {
     try {
       // Do not hit admin settings API when in vendor mode pages
-      if (typeof window !== 'undefined' && (window.vendorMode || window.salesMode)) {
-        isLoaded.value = true
+      if (typeof window !== 'undefined' && window.vendorMode) {
         return {}
       }
       const response = await fetch('/api/admin/settings')

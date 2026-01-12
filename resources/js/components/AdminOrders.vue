@@ -1,14 +1,14 @@
 <template>
   <AdminLayout pageTitle="Orders & Sales Management" pageDescription="Manage and track customer orders" activePage="Orders">
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-      <div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl shadow-lg p-6 transform hover:scale-105 transition-transform duration-200">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+      <div class="rounded-xl border border-admin-forest/40 bg-gradient-to-br from-admin-forest to-admin-black text-white shadow-sm p-4 hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-blue-100 text-sm font-medium uppercase tracking-wide">Total Orders</p>
-            <h3 class="text-3xl font-bold mt-2">{{ stats.total }}</h3>
+            <p class="text-white/70 text-xs font-semibold uppercase tracking-wider">Total Orders</p>
+            <h3 class="text-2xl font-bold mt-1">{{ stats.total }}</h3>
           </div>
-          <div class="bg-white bg-opacity-20 p-3 rounded-full">
+          <div class="bg-white/10 ring-1 ring-white/10 p-3 rounded-full">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
             </svg>
@@ -16,13 +16,13 @@
         </div>
       </div>
 
-      <div class="bg-gradient-to-br from-green-500 to-green-600 text-white rounded-xl shadow-lg p-6 transform hover:scale-105 transition-transform duration-200">
+      <div class="rounded-xl border border-admin-forest/40 bg-gradient-to-br from-admin-forest to-admin-black text-white shadow-sm p-4 hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-green-100 text-sm font-medium uppercase tracking-wide">Total Revenue</p>
-            <h3 class="text-3xl font-bold mt-2">{{ formatCurrency(stats.revenue) }}</h3>
+            <p class="text-white/70 text-xs font-semibold uppercase tracking-wider">Total Revenue</p>
+            <h3 class="text-2xl font-bold mt-1">{{ formatCurrency(stats.revenue) }}</h3>
           </div>
-          <div class="bg-white bg-opacity-20 p-3 rounded-full">
+          <div class="bg-white/10 ring-1 ring-white/10 p-3 rounded-full">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -30,13 +30,13 @@
         </div>
       </div>
 
-      <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 text-white rounded-xl shadow-lg p-6 transform hover:scale-105 transition-transform duration-200">
+      <div class="rounded-xl border border-admin-forest/40 bg-gradient-to-br from-admin-forest to-admin-black text-white shadow-sm p-4 hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-yellow-100 text-sm font-medium uppercase tracking-wide">Pending Orders</p>
-            <h3 class="text-3xl font-bold mt-2">{{ stats.pending }}</h3>
+            <p class="text-white/70 text-xs font-semibold uppercase tracking-wider">Pending Orders</p>
+            <h3 class="text-2xl font-bold mt-1">{{ stats.pending }}</h3>
           </div>
-          <div class="bg-white bg-opacity-20 p-3 rounded-full">
+          <div class="bg-white/10 ring-1 ring-white/10 p-3 rounded-full">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -44,13 +44,13 @@
         </div>
       </div>
 
-      <div class="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl shadow-lg p-6 transform hover:scale-105 transition-transform duration-200">
+      <div class="rounded-xl border border-admin-forest/40 bg-gradient-to-br from-admin-forest to-admin-black text-white shadow-sm p-4 hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-purple-100 text-sm font-medium uppercase tracking-wide">Completed</p>
-            <h3 class="text-3xl font-bold mt-2">{{ stats.completed }}</h3>
+            <p class="text-white/70 text-xs font-semibold uppercase tracking-wider">Completed</p>
+            <h3 class="text-2xl font-bold mt-1">{{ stats.completed }}</h3>
           </div>
-          <div class="bg-white bg-opacity-20 p-3 rounded-full">
+          <div class="bg-white/10 ring-1 ring-white/10 p-3 rounded-full">
             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -60,15 +60,15 @@
     </div>
 
     <!-- Filters and Search -->
-    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mb-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
           <input 
             v-model="search" 
             type="text" 
             placeholder="Order ID, customer name..."
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-admin-green focus:border-transparent"
             @input="handleSearch"
           >
         </div>
@@ -77,7 +77,7 @@
           <select 
             v-model="statusFilter" 
             @change="filter"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-admin-green focus:border-transparent"
           >
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
@@ -93,7 +93,7 @@
           <select 
             v-model="paymentFilter" 
             @change="filter"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-admin-green focus:border-transparent"
           >
             <option value="all">All Payments</option>
             <option value="paid">Paid</option>
@@ -106,7 +106,7 @@
           <select 
             v-model="dateRange" 
             @change="filter"
-            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-admin-green focus:border-transparent"
           >
             <option value="all">All Time</option>
             <option value="today">Today</option>
@@ -119,14 +119,14 @@
     </div>
 
     <!-- Orders Table -->
-    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
       <div v-if="loading" class="flex justify-center items-center py-16">
-        <div class="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-blue-600"></div>
+        <div class="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-admin-green"></div>
       </div>
 
       <div v-else-if="error" class="text-center py-16">
         <div class="text-red-600 mb-4">{{ error }}</div>
-        <button @click="loadOrders" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+        <button @click="loadOrders" class="inline-flex items-center rounded-xl bg-gradient-to-r from-admin-green to-admin-forest px-4 py-2 text-sm font-semibold text-white shadow-sm hover:from-admin-forest hover:to-admin-black">
           Retry
         </button>
       </div>
@@ -136,26 +136,26 @@
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
               <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order ID</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Products</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Order ID</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Products</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Payment</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
               <tr v-for="order in paginatedOrders" :key="order.id" class="hover:bg-gray-50 transition-colors">
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <div class="text-sm font-medium text-gray-900">#{{ order.id }}</div>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <div class="text-sm font-medium text-gray-900">{{ order.customer_name || 'N/A' }}</div>
                   <div class="text-sm text-gray-500">{{ order.customer_email || '' }}</div>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-700">
                   <div v-if="order.item_names && order.item_names.length" class="flex flex-wrap gap-1 max-w-md">
                     <span 
                       v-for="(name, idx) in order.item_names" 
@@ -166,27 +166,27 @@
                     </span>
                     <span 
                       v-if="order.items_extra_count && order.items_extra_count > 0" 
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-admin-forest/10 text-admin-forest border border-admin-forest/30"
                     >
                       +{{ order.items_extra_count }} more
                     </span>
                   </div>
                   <span v-else class="text-gray-500">{{ order.items_count || 0 }} item(s)</span>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <div class="text-sm font-semibold text-gray-900">{{ formatCurrency(order.total) }}</div>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
                     :class="paymentStatusClass(order.payment_status)">
                     {{ capitalize(order.payment_status || 'pending') }}
                   </span>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap">
+                <td class="px-4 py-3 whitespace-nowrap">
                   <select 
                     v-model="order.status" 
                     @change="updateOrderStatus(order)"
-                    class="text-xs px-2 py-1 rounded-md border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                    class="text-xs px-2 py-1 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-admin-green"
                     :class="orderStatusClass(order.status)"
                   >
                     <option value="pending">Pending</option>
@@ -197,22 +197,34 @@
                     <option value="cancelled">Cancelled</option>
                   </select>
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
                   {{ formatDate(order.created_at) }}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button 
-                    @click="viewOrder(order)" 
-                    class="inline-flex items-center text-blue-600 hover:text-blue-900 cursor-pointer"
-                    title="View"
-                    aria-label="View order"
-                  >
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                    </svg>
-                    <span class="ml-2 hidden sm:inline text-xs font-medium">View</span>
-                  </button>
+                <td class="px-4 py-3 whitespace-nowrap text-right text-sm font-medium">
+                  <div class="inline-flex items-center gap-3">
+                    <button 
+                      @click="viewOrder(order)" 
+                      class="inline-flex items-center text-admin-green hover:text-admin-forest cursor-pointer"
+                      title="View"
+                      aria-label="View order"
+                    >
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                      </svg>
+                      <span class="ml-2 hidden sm:inline text-xs font-medium">View</span>
+                    </button>
+                    <a
+                      :href="order.invoice_url || `/admin/orders/${order.id}/invoice`"
+                      class="inline-flex items-center text-blue-600 hover:text-blue-700"
+                      title="Download invoice"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v8m0 0l3-3m-3 3l-3-3M4 17h16"/>
+                      </svg>
+                      <span class="ml-2 hidden sm:inline text-xs font-medium">Invoice</span>
+                    </a>
+                  </div>
                 </td>
               </tr>
 
@@ -231,11 +243,11 @@
         </div>
 
         <!-- Pagination Controls -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between px-6 py-4 border-t">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between px-4 py-3 border-t border-gray-100">
           <div class="flex items-center space-x-2 mb-3 sm:mb-0">
             <span class="text-sm text-gray-600">Rows per page</span>
             <select v-model.number="perPage" @change="currentPage = 1"
-                    class="px-2 py-1 text-sm border border-gray-300 rounded">
+                    class="px-2 py-1 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-admin-green">
               <option :value="10">10</option>
               <option :value="20">20</option>
               <option :value="50">50</option>
@@ -245,13 +257,13 @@
           </div>
           <div class="flex items-center space-x-1">
             <button @click="currentPage = Math.max(1, currentPage - 1)" :disabled="currentPage <= 1"
-                    class="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-50">Prev</button>
+                    class="px-3 py-1 text-sm rounded-lg border border-gray-200 bg-white disabled:opacity-50 hover:bg-gray-50">Prev</button>
             <button v-for="p in pagesToShow" :key="p" @click="currentPage = p"
-                    :class="['px-3 py-1 text-sm rounded border', p === currentPage ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300']">
+                    :class="['px-3 py-1 text-sm rounded-lg border', p === currentPage ? 'bg-admin-forest text-white border-admin-forest' : 'border-gray-200 bg-white hover:bg-gray-50']">
               {{ p }}
             </button>
             <button @click="currentPage = Math.min(totalPages, currentPage + 1)" :disabled="currentPage >= totalPages"
-                    class="px-3 py-1 text-sm rounded border border-gray-300 disabled:opacity-50">Next</button>
+                    class="px-3 py-1 text-sm rounded-lg border border-gray-200 bg-white disabled:opacity-50 hover:bg-gray-50">Next</button>
           </div>
         </div>
       </div>
@@ -274,6 +286,13 @@
                     :class="paymentStatusClass(selectedOrder.payment_status)">
                 {{ capitalize(selectedOrder.payment_status) }}
               </span>
+              <a
+                v-if="selectedOrder.id"
+                :href="selectedOrder.invoice_url || `/admin/orders/${selectedOrder.id}/invoice`"
+                class="ml-2 inline-flex items-center text-xs font-medium text-blue-600 hover:text-blue-700"
+              >
+                Invoice PDF
+              </a>
             </div>
             <button @click="selectedOrder = null" class="text-gray-400 hover:text-gray-600">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -283,8 +302,8 @@
           </div>
           <div class="px-6 py-4 max-h-[70vh] overflow-y-auto space-y-6">
             <div v-if="modalLoading" class="w-full mb-2">
-              <div class="h-1 bg-blue-100">
-                <div class="h-1 bg-blue-500 animate-pulse w-2/3"></div>
+              <div class="h-1 bg-admin-forest/10">
+                <div class="h-1 bg-admin-green animate-pulse w-2/3"></div>
               </div>
             </div>
             <!-- Summary cards -->
@@ -314,15 +333,15 @@
                   <h4 class="mb-3 text-sm font-semibold text-gray-900">Commission Split</h4>
                   <dl class="space-y-2 text-sm">
                     <div v-if="selectedOrder.commission_amount != null" class="flex items-center justify-between"><dt class="text-gray-500">Commission</dt><dd class="text-gray-900 font-medium">{{ formatCurrency(selectedOrder.commission_amount) }}</dd></div>
-                    <div v-if="selectedOrder.vendor_amount != null" class="flex items-center justify-between"><dt class="text-gray-500">Vendor Share</dt><dd class="text-green-700 font-medium">{{ formatCurrency(selectedOrder.vendor_amount) }}</dd></div>
-                    <div v-if="selectedOrder.toonga_amount != null" class="flex items-center justify-between"><dt class="text-gray-500">Toonga Net</dt><dd class="text-purple-700 font-medium">{{ formatCurrency(selectedOrder.toonga_amount) }}</dd></div>
+                    <div v-if="selectedOrder.vendor_amount != null" class="flex items-center justify-between"><dt class="text-gray-500">Vendor Share</dt><dd class="text-admin-green font-semibold">{{ formatCurrency(selectedOrder.vendor_amount) }}</dd></div>
+                    <div v-if="selectedOrder.toonga_amount != null" class="flex items-center justify-between"><dt class="text-gray-500">Toonga Net</dt><dd class="text-admin-forest font-semibold">{{ formatCurrency(selectedOrder.toonga_amount) }}</dd></div>
                   </dl>
                 </div>
                 <div class="rounded-lg border border-gray-100 bg-white p-4 shadow-sm">
                   <h4 class="mb-3 text-sm font-semibold text-gray-900">Rewards</h4>
                   <dl class="space-y-2 text-sm">
                     <div v-if="selectedOrder.cashback_amount != null" class="flex items-center justify-between"><dt class="text-gray-500">Cashback</dt><dd class="text-gray-900 font-medium">{{ formatCurrency(selectedOrder.cashback_amount) }}</dd></div>
-                    <div v-if="selectedOrder.reward_type === 'miles'" class="flex items-center justify-between"><dt class="text-gray-500">Miles</dt><dd class="text-blue-700 font-medium">{{ (selectedOrder.reward_amount || 0).toLocaleString() }}</dd></div>
+                    <div v-if="selectedOrder.reward_type === 'miles'" class="flex items-center justify-between"><dt class="text-gray-500">Miles</dt><dd class="text-admin-green font-semibold">{{ (selectedOrder.reward_amount || 0).toLocaleString() }}</dd></div>
                     <div class="flex items-center justify-between"><dt class="text-gray-500">Reward Type</dt><dd class="text-gray-900 font-medium">{{ (selectedOrder.reward_type || 'none').toUpperCase() }}</dd></div>
                   </dl>
                 </div>
@@ -605,19 +624,19 @@ export default {
     const paymentStatusClass = (status) => {
       const s = (status || 'pending').toLowerCase();
       return {
-        'bg-green-100 text-green-800': s === 'paid',
-        'bg-yellow-100 text-yellow-800': s === 'pending',
-        'bg-red-100 text-red-800': s === 'failed'
+        'bg-admin-green/10 text-admin-green ring-1 ring-admin-green/20': s === 'paid',
+        'bg-admin-forest/10 text-admin-forest ring-1 ring-admin-forest/20': s === 'pending',
+        'bg-red-100 text-red-800 ring-1 ring-red-200': s === 'failed'
       };
     };
 
     const orderStatusClass = (status) => {
       const s = (status || 'pending').toLowerCase();
       return {
-        'bg-yellow-50 border-yellow-300 text-yellow-800': s === 'pending',
-        'bg-blue-50 border-blue-300 text-blue-800': s === 'processing',
-        'bg-purple-50 border-purple-300 text-purple-800': s === 'shipped',
-        'bg-green-50 border-green-300 text-green-800': ['delivered', 'completed'].includes(s),
+        'bg-admin-forest/10 border-admin-forest/30 text-admin-forest': s === 'pending',
+        'bg-admin-forest/10 border-admin-forest/30 text-admin-forest': s === 'processing',
+        'bg-admin-forest/10 border-admin-forest/30 text-admin-forest': s === 'shipped',
+        'bg-admin-green/10 border-admin-green/30 text-admin-green': ['delivered', 'completed'].includes(s),
         'bg-red-50 border-red-300 text-red-800': s === 'cancelled'
       };
     };
@@ -659,7 +678,6 @@ export default {
   }
 };
 </script>
-
 
 
 

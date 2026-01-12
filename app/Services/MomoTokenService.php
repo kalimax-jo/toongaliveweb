@@ -4,7 +4,7 @@ namespace App\Services;
 
 use Exception;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
+use App\Services\Momo\MomoHttpClient;
 
 /**
  * Retrieve and cache MTN MoMo OAuth tokens for collection and disbursement APIs.
@@ -45,11 +45,13 @@ class MomoTokenService
     {
         $config = $this->channelConfig($channel);
 
-        $response = Http::withHeaders([
+        $tokenPath = $channel === self::DISBURSEMENT ? '/disbursement/token/' : '/collection/token/';
+
+        $response = MomoHttpClient::request()->withHeaders([
             'Authorization' => 'Basic ' . $config['auth'],
             'Ocp-Apim-Subscription-Key' => $config['primary_key'],
             'Content-Type' => 'application/json',
-        ])->post($config['base_url'] . '/token/');
+        ])->post($config['base_url'] . $tokenPath);
 
         if ($response->failed()) {
             throw new Exception("Failed to fetch {$channel} token: {$response->body()}");
@@ -60,13 +62,26 @@ class MomoTokenService
 
     protected function channelConfig(string $channel): array
     {
-        $config = config("services.momo.{$channel}");
+        if ($channel === self::DISBURSEMENT) {
+            $config = config('services.momo.disbursement', []);
+            $baseUrl = rtrim((string) ($config['base_url'] ?? config('services.momo.base_url')) , '/');
+        } else {
+            $config = config('services.momo', []);
+            $baseUrl = rtrim((string) ($config['base_url'] ?? ''), '/');
+        }
 
-        if (!$config || empty($config['base_url']) || empty($config['primary_key']) || empty($config['auth'])) {
+        $primaryKey = $config['primary_key'] ?? null;
+        $auth = $config['auth'] ?? null;
+
+        if (!$baseUrl || !$primaryKey || !$auth) {
             throw new Exception("Missing MoMo configuration for channel [{$channel}]");
         }
 
-        return $config;
+        return [
+            'primary_key' => $primaryKey,
+            'auth' => $auth,
+            'base_url' => $baseUrl,
+        ];
     }
 
     protected function cacheKey(string $channel): string

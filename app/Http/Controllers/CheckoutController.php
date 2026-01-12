@@ -9,7 +9,10 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Setting;
+use App\Models\TicketSeat;
+use App\Models\User;
 use App\Services\Payments\MomoPaymentService;
+use App\Services\DeliveryAssignmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,39 +47,96 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function pay(Request $request, MomoPaymentService $paymentService): JsonResponse
+    public function pay(Request $request, MomoPaymentService $paymentService, DeliveryAssignmentService $deliveryService): JsonResponse
     {
         $data = $request->validate([
             'msisdn' => ['required', 'regex:/^(?:\+?2507|07)\d{7,8}$/'],
+            'delivery_requested' => ['nullable', 'boolean'],
+            'delivery_request_note' => ['nullable', 'string', 'max:500'],
         ]);
 
         $cart = $this->getCart($request);
-        if (empty($cart['items'])) {
+        $cartItems = collect($cart['items'] ?? []);
+        if ($cartItems->isEmpty()) {
             throw ValidationException::withMessages([
                 'cart' => 'Your cart is empty. Add products before attempting payment.',
             ]);
         }
 
-        $productIds = array_keys($cart['items']);
-        $products = Product::with('vendor')->whereIn('id', $productIds)->get()->keyBy('id');
-        if ($products->count() !== count($productIds)) {
+        $vendorIds = $cartItems->pluck('vendor_id')->filter()->unique();
+        if ($vendorIds->isEmpty()) {
             throw ValidationException::withMessages([
-                'cart' => 'One or more items in your cart are no longer available.',
+                'cart' => 'Unable to resolve vendor for the items in your cart.',
             ]);
         }
-
-        $vendorIds = $products->pluck('vendor_id')->unique();
         if ($vendorIds->count() > 1) {
             throw ValidationException::withMessages([
                 'cart' => 'Please checkout items from a single vendor at a time.',
             ]);
         }
 
-        $vendor = $products->first()->vendor;
+        $vendor = User::find($vendorIds->first());
         if (!$vendor) {
             throw ValidationException::withMessages([
                 'cart' => 'Vendor information is missing for this order.',
             ]);
+        }
+
+        $productItems = $cartItems->filter(fn ($item) => ($item['type'] ?? 'product') === 'product');
+        $ticketItems = $cartItems->filter(fn ($item) => ($item['type'] ?? null) === 'ticket');
+
+        $productIds = $productItems->pluck('product_id')->filter()->values()->all();
+        $ticketSeatIds = $ticketItems->pluck('seat_id')->filter()->values()->all();
+
+        $products = collect();
+        if (!empty($productIds)) {
+            $products = Product::with('vendor')->whereIn('id', $productIds)->get()->keyBy('id');
+            if ($products->count() !== count($productIds)) {
+                throw ValidationException::withMessages([
+                    'cart' => 'One or more items in your cart are no longer available.',
+                ]);
+            }
+        }
+
+        $ticketSeats = collect();
+        if (!empty($ticketSeatIds)) {
+            $ticketSeats = TicketSeat::with(['ticket.reel', 'ticket.reel.vendor', 'ticket.reel.vendorProfile'])
+                ->whereIn('id', $ticketSeatIds)
+                ->get()
+                ->keyBy('id');
+
+            if ($ticketSeats->count() !== count($ticketSeatIds)) {
+                throw ValidationException::withMessages([
+                    'cart' => 'One or more selected seats are no longer available.',
+                ]);
+            }
+        }
+
+        foreach ($ticketItems as $item) {
+            $seat = $ticketSeats->get($item['seat_id']);
+            if (!$seat) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Selected seat is no longer available.',
+                ]);
+            }
+            if ($seat->is_sold) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Selected seat has already been sold.',
+                ]);
+            }
+            if ($seat->is_reserved && $seat->reserved_until && $seat->reserved_until->isFuture()) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Selected seat is currently reserved. Please try again shortly.',
+                ]);
+            }
+            $seatVendorId = $seat->ticket->reel->vendor_id
+                ?? $seat->ticket->reel->vendor?->id
+                ?? $seat->ticket->reel->vendorProfile?->id;
+            if (!$seatVendorId || $seatVendorId !== $vendor->id) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Seat vendor mismatch. Please contact support.',
+                ]);
+            }
         }
 
         $hasCashbackProducts = $products->contains(fn ($product) => (bool) $product->can_have_cashback);
@@ -95,20 +155,22 @@ class CheckoutController extends Controller
         }
 
         $user = $request->user();
-        $subtotal = $this->calculateCartTotal($cart['items']);
+        $orderSubtotal = $cartItems->reduce(function ($carry, $item) {
+            return $carry + ((float) ($item['price'] ?? 0) * (int) ($item['quantity'] ?? 1));
+        }, 0.0);
 
         DB::beginTransaction();
         try {
             $orderData = [
                 'user_id' => $user->id,
                 'vendor_id' => $vendor->id,
-                'category_id' => $products->first()->category_id ?? $vendor->category_id ?? Category::query()->value('id'),
+                'category_id' => $products->first()?->category_id ?? $vendor->category_id ?? Category::query()->value('id'),
                 'order_number' => 'ORD-' . now()->format('Ymd') . '-' . Str::upper(Str::random(6)),
-                'subtotal' => $subtotal,
+                'subtotal' => $orderSubtotal,
                 'tax_amount' => 0,
                 'shipping_amount' => 0,
                 'discount_amount' => 0,
-                'total_amount' => $subtotal,
+                'total_amount' => $orderSubtotal,
                 'status' => 'pending',
                 'payment_status' => 'pending',
             ];
@@ -167,7 +229,7 @@ class CheckoutController extends Controller
 
             $order = Order::create($orderData);
 
-            foreach ($cart['items'] as $item) {
+            foreach ($productItems as $item) {
                 $product = $products->get($item['product_id']);
                 OrderItem::create([
                     'order_id' => $order->id,
@@ -180,7 +242,32 @@ class CheckoutController extends Controller
                 ]);
             }
 
+            foreach ($ticketItems as $item) {
+                $seat = $ticketSeats->get($item['seat_id']);
+                $ticket = $seat->ticket;
+                $seatPrice = (float) ($seat->seat_price ?? $ticket->price ?? 0);
+                $orderItem = OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => null,
+                    'ticket_id' => $ticket->id,
+                    'ticket_seat_id' => $seat->id,
+                    'product_name' => $ticket->ticket_name,
+                    'product_sku' => $seat->seat_label,
+                    'price' => $seatPrice,
+                    'quantity' => 1,
+                    'total' => $seatPrice,
+                ]);
+
+                $seat->update([
+                    'order_item_id' => $orderItem->id,
+                    'is_reserved' => false,
+                    'is_sold' => true,
+                    'reserved_until' => null,
+                ]);
+            }
+
             DB::commit();
+            $request->session()->forget('cart');
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('checkout.order_creation_failed', ['message' => $e->getMessage()]);
@@ -209,6 +296,15 @@ class CheckoutController extends Controller
         if ($simulated) {
             $payment->refresh();
             $order->refresh();
+        }
+
+        if (!empty($data['delivery_requested'])) {
+            $deliveryService->requestDelivery(
+                $order->fresh(),
+                $user->id,
+                $data['delivery_request_note'] ?? null,
+                true
+            );
         }
 
         return response()->json([

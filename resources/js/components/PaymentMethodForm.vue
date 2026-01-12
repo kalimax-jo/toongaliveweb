@@ -372,7 +372,10 @@ const paymentMethods = ref([])
     }
 
     const deleteMethod = async (id) => {
-      if (!confirm('Are you sure you want to delete this payment method?')) return
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm('Are you sure you want to delete this payment method?')
+        : Promise.resolve(false))
+      if (!confirmed) return
 
       try {
         const response = await fetch(`/account/payment-methods/${id}`, {

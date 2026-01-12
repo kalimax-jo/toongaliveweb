@@ -1,7 +1,7 @@
 <template>
   <AdminLayout :pageTitle="pageTitle" :pageDescription="pageDescription" activePage="Ads Management">
     <template #headerActions>
-      <button @click="goBack" class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 mr-2"><i class="fas fa-arrow-left mr-2"></i>Back</button>
+      <button @click="goBack" class="px-4 py-2 bg-gray-600 text-white text-sm font-medium rounded-md hover:bg-gray-700 mr-2"><i class="fa-solid fa-arrow-left mr-2"></i>Back</button>
       <button @click="saveAd" :disabled="isSaving" class="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700">{{ isSaving ? 'Saving...' : 'Save Ad' }}</button>
     </template>
 

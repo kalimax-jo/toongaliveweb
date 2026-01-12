@@ -1,64 +1,84 @@
 <template>
-  <VendorLayout pageTitle="Product Listings" pageDescription="Keep your catalog in sync with the Toonga experience">
-    <div class="space-y-8">
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <article
-          v-for="card in summaryCards"
-          :key="card.label"
-          class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow"
-        >
-          <p class="text-xs uppercase tracking-[0.4em] text-amber-500/80">{{ card.label }}</p>
-          <p class="mt-3 text-3xl font-semibold text-gray-900">{{ card.value }}</p>
-          <p class="text-xs text-gray-500">{{ card.helper }}</p>
-        </article>
-      </section>
-
-      <section v-if="!loading" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <article
-          v-for="indicator in healthIndicators"
-          :key="indicator.label"
-          class="rounded-3xl border border-gray-200 bg-gray-50 p-5 shadow-sm"
-        >
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <p class="text-xs uppercase tracking-[0.35em] text-amber-600/80">{{ indicator.label }}</p>
-              <p class="mt-2 text-2xl font-semibold text-gray-900">
-                {{ indicator.value }}
-                <span class="ml-1 text-sm text-gray-500">{{ indicator.helper }}</span>
-              </p>
-            </div>
-            <span class="px-3 py-1 rounded-full text-[10px] uppercase tracking-[0.4em] border border-amber-200 text-amber-600/80 bg-white">{{ indicator.tag }}</span>
+  <VendorLayout pageTitle="Product Listings" pageDescription="Manage your products">
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white p-5 rounded-lg shadow-sm ring-1 ring-gray-200 hover:shadow-md transition-shadow duration-200">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Total Products</div>
+            <div class="mt-2 text-3xl font-bold text-gray-900">{{ stats.total }}</div>
           </div>
-          <div class="mt-5 h-1.5 w-full rounded-full bg-white overflow-hidden border border-amber-100/60">
-            <span
-              class="block h-full rounded-full bg-gradient-to-r"
-              :class="indicator.barClass"
-              :style="{ width: indicator.percent + '%' }"
-            ></span>
+          <div class="bg-blue-100 p-3 rounded-full">
+            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+            </svg>
           </div>
-        </article>
-      </section>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow-sm ring-1 ring-gray-200 hover:shadow-md transition-shadow duration-200">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Approved</div>
+            <div class="mt-2 text-3xl font-bold text-green-600">{{ stats.approved }}</div>
+          </div>
+          <div class="bg-green-100 p-3 rounded-full">
+            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow-sm ring-1 ring-gray-200 hover:shadow-md transition-shadow duration-200">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Pending Review</div>
+            <div class="mt-2 text-3xl font-bold text-yellow-600">{{ stats.pending }}</div>
+          </div>
+          <div class="bg-yellow-100 p-3 rounded-full">
+            <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-lg shadow-sm ring-1 ring-gray-200 hover:shadow-md transition-shadow duration-200">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-medium text-gray-500 uppercase tracking-wide">Out of Stock</div>
+            <div class="mt-2 text-3xl font-bold text-red-600">{{ stats.outOfStock }}</div>
+          </div>
+          <div class="bg-red-100 p-3 rounded-full">
+            <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
 
-      <section class="rounded-3xl border border-gray-200 bg-white shadow-sm">
-        <header class="px-6 py-5 border-b border-gray-100 space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between gap-4">
+    <div class="admin-card">
+      <!-- Toolbar -->
+      <div class="admin-card-header">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <!-- Search and Filters -->
           <div class="flex flex-col sm:flex-row gap-3 flex-1">
-            <div class="relative flex-1">
+            <div class="relative flex-1 max-w-md">
               <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                 </svg>
               </div>
-              <input
-                v-model="search"
-                @input="onSearch"
-                placeholder="Search products by name or SKU"
-                class="pl-10 pr-4 py-2.5 w-full rounded-2xl bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-amber-400/60 focus:border-amber-300 text-sm"
+              <input 
+                v-model="search" 
+                @input="onSearch" 
+                placeholder="Search products by name or SKU..." 
+                class="pl-10 pr-4 py-2.5 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-admin-green focus:border-transparent text-sm"
               />
             </div>
-            <select
-              v-model="status"
-              @change="filter"
-              class="px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-amber-400/60 focus:border-amber-300"
+            <select 
+              v-model="status" 
+              @change="filter" 
+              class="px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-admin-green focus:border-transparent text-sm font-medium"
             >
               <option value="all">All Statuses</option>
               <option value="active">Active</option>
@@ -67,10 +87,10 @@
               <option value="approved">Approved</option>
               <option value="rejected">Rejected</option>
             </select>
-            <select
-              v-model="stockFilter"
-              @change="filter"
-              class="px-4 py-2.5 rounded-2xl bg-gray-50 border border-gray-200 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-amber-400/60 focus:border-amber-300"
+            <select 
+              v-model="stockFilter" 
+              @change="filter" 
+              class="px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-admin-green focus:border-transparent text-sm font-medium"
             >
               <option value="all">All Stock Levels</option>
               <option value="in-stock">In Stock</option>
@@ -78,228 +98,294 @@
               <option value="out-of-stock">Out of Stock</option>
             </select>
           </div>
+          <!-- Actions -->
           <div class="flex gap-2">
-            <button
-              @click="toggleView"
-              class="px-4 py-2.5 rounded-2xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+            <button 
+              @click="toggleView" 
+              class="px-4 py-2.5 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium flex items-center gap-2"
             >
               <svg v-if="viewMode === 'table'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
               </svg>
               <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
               </svg>
               <span class="hidden sm:inline">{{ viewMode === 'table' ? 'Grid' : 'List' }}</span>
             </button>
-            <a
-              href="/vendor/products/create"
-              class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-semibold text-black hover:from-amber-300 hover:to-orange-400 flex items-center gap-2"
+            <a 
+              href="/vendor/products/create" 
+              class="px-4 py-2.5 bg-admin-green text-white rounded-lg hover:bg-admin-forest transition-colors text-sm font-medium flex items-center gap-2"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
               </svg>
-              Add Product
+              <span>Add Product</span>
             </a>
           </div>
-        </header>
-
-        <div class="px-6 py-3 flex flex-wrap items-center gap-3 text-sm text-gray-600" v-if="!loading && !error">
-          <span>Showing <span class="font-semibold text-gray-900">{{ filteredSorted.length }}</span> of <span class="font-semibold text-gray-900">{{ all.length }}</span> products</span>
-          <button
-            v-if="search || status !== 'all' || stockFilter !== 'all'"
+        </div>
+        
+        <!-- Results count -->
+        <div class="mt-4 flex items-center justify-between text-sm">
+          <div class="text-gray-600" v-if="!loading && !error">
+            Showing <span class="font-semibold text-gray-900">{{ filteredSorted.length }}</span> of <span class="font-semibold text-gray-900">{{ all.length }}</span> products
+          </div>
+          <button 
+            v-if="search || status !== 'all' || stockFilter !== 'all'" 
             @click="clearFilters"
-            class="text-amber-600 hover:text-amber-700 font-semibold text-xs uppercase tracking-[0.3em]"
+            class="text-admin-green hover:text-admin-forest font-medium"
           >
             Clear filters
           </button>
         </div>
-        <div v-if="!loading && !error" class="px-6 pb-5 border-b border-gray-100">
-          <div class="flex flex-wrap items-center gap-3">
-            <div
-              v-for="chip in insightChips"
-              :key="chip.label"
-              class="flex items-center gap-3 rounded-2xl border px-4 py-2 text-xs uppercase tracking-[0.35em] backdrop-blur-sm transition"
-              :class="[chip.accent, !chip.value ? 'opacity-60' : '']"
-            >
-              <span class="text-lg font-semibold tracking-normal text-gray-900">{{ chip.displayValue }}</span>
-              <span class="text-gray-500">{{ chip.label }}</span>
-            </div>
-          </div>
-        </div>
+      </div>
 
-        <div v-if="loading" class="py-16 flex flex-col items-center text-gray-500">
-          <div class="h-12 w-12 rounded-full border-4 border-gray-100 border-t-amber-400 animate-spin"></div>
-          <p class="mt-4 text-sm">Loading products...</p>
-        </div>
+      <!-- Loading State -->
+      <div v-if="loading" class="py-16 text-center">
+        <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-admin-green"></div>
+        <p class="mt-4 text-gray-500">Loading products...</p>
+      </div>
 
-        <div v-else-if="error" class="py-16 text-center space-y-4">
-          <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-50 text-red-500 mx-auto">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </div>
-          <p class="text-red-600 font-medium">{{ error }}</p>
-          <button @click="loadProducts" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-semibold text-white shadow">
-            Retry
-          </button>
+      <!-- Error State -->
+      <div v-else-if="error" class="py-16 text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
+          <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
         </div>
+        <p class="text-red-600 font-medium">{{ error }}</p>
+        <button @click="loadProducts" class="mt-4 px-4 py-2 bg-admin-green text-white rounded-lg hover:bg-admin-forest">
+          Retry
+        </button>
+      </div>
 
-        <div v-else-if="viewMode === 'table'" class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-100 text-sm text-gray-700">
-            <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
-              <tr>
-                <th class="px-6 py-3 text-left">Product</th>
-                <th class="px-6 py-3 text-left">Price</th>
-                <th class="px-6 py-3 text-left">Approval</th>
-                <th class="px-6 py-3 text-left">Status</th>
-                <th class="px-6 py-3 text-left">Payout split</th>
-                <th class="px-6 py-3 text-left">Inventory</th>
-                <th class="px-6 py-3 text-left">Created</th>
-                <th class="px-6 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100 bg-white">
-              <tr v-for="p in filteredSorted" :key="p.id" class="hover:bg-gray-50 transition-colors">
-                <td class="px-6 py-4">
-                  <div class="flex items-center gap-4">
-                    <div class="w-16 h-16 rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden flex-shrink-0">
-                      <img
-                        v-if="productImage(p)"
-                        :src="productImage(p)"
-                        alt=""
-                        class="w-full h-full object-cover"
-                        @error="handleImageError"
-                      />
-                      <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                      </div>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                      <p class="font-semibold text-gray-900 truncate">{{ p.name }}</p>
-                      <p class="text-xs text-gray-500 mt-0.5">SKU: {{ p.sku || '-' }}</p>
+      <!-- Table View -->
+      <div v-else-if="viewMode === 'table'" class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Approval Status</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rewards</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Inventory</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <tr v-for="p in filteredSorted" :key="p.id" class="hover:bg-gray-50 transition-colors">
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-4">
+                  <div class="relative w-16 h-16 flex-shrink-0">
+                    <img 
+                      v-if="p.featured_image" 
+                      :src="normalizeImg(p.featured_image)" 
+                      alt="" 
+                      class="w-full h-full rounded-lg object-cover ring-2 ring-gray-200"
+                      @error="handleImageError"
+                    />
+                    <div v-else class="w-full h-full rounded-lg bg-gray-100 flex items-center justify-center">
+                      <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                      </svg>
                     </div>
                   </div>
-                </td>
-                <td class="px-6 py-4">
-                  <p class="font-semibold text-gray-900">{{ formatCurrency(p.price) }}</p>
-                </td>
-                <td class="px-6 py-4">
-                  <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border" :class="approvalStatusClass(p)">
-                    <span class="w-1.5 h-1.5 rounded-full mr-2" :class="approvalStatusDotClass(p)"></span>
-                    {{ approvalStatusLabel(p) }}
-                  </span>
-                </td>
-                <td class="px-6 py-4">
-                  <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border" :class="productStatusClass(p)">
-                    <span class="w-1.5 h-1.5 rounded-full mr-2" :class="productStatusDotClass(p)"></span>
-                    {{ productStatusLabel(p) }}
-                  </span>
-                </td>
-                <td class="px-6 py-4">
-                  <div v-for="share in [shareBreakdown(p)]" :key="`share-${p.id || p.sku || p.name}`" class="space-y-2 text-sm text-gray-700">
-                    <div class="flex items-center justify-between">
-                      <span class="font-semibold text-gray-900">Vendor share</span>
-                      <span>{{ formatCurrency(share.vendorAmount) }}</span>
-                    </div>
-                    <p class="text-xs text-gray-500">{{ formatPercent(share.vendorRate) }}</p>
-                    <div class="flex items-center justify-between pt-1 border-t border-dashed border-gray-200">
-                      <span class="font-semibold text-gray-900">Toonga share</span>
-                      <span>{{ formatCurrency(share.toongaAmount) }}</span>
-                    </div>
-                    <p class="text-xs text-gray-500">
-                      {{ formatPercent(share.toongaRate) }}
-                      <span v-if="share.cashbackRate" class="text-amber-600">
-                        (includes cashback {{ formatPercent(share.cashbackRate) }})
-                      </span>
-                    </p>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-medium text-gray-900 truncate">{{ p.name }}</div>
+                    <div class="text-sm text-gray-500 mt-1">SKU: {{ p.sku || '—' }}</div>
                   </div>
-                </td>
-                <td class="px-6 py-4">
-                  <span v-if="(p.quantity ?? 0) <= 0" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border border-red-200 bg-red-50 text-red-700">
-                    <span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>
-                    Out of stock
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm font-semibold text-gray-900">{{ formatCurrency(p.price) }}</div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium"
+                  :class="approvalStatusClass(p)">
+                  <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="approvalStatusDotClass(p)"></span>
+                  {{ approvalStatusLabel(p) }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium"
+                  :class="productStatusClass(p)">
+                  <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="productStatusDotClass(p)"></span>
+                  {{ productStatusLabel(p) }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="flex flex-col gap-1">
+                  <span v-if="p.can_have_cashback && p.cashback_percentage" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    Cashback {{ p.cashback_percentage }}%
                   </span>
-                  <span v-else-if="(p.quantity ?? 0) <= 5" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-700">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                    Low: {{ p.quantity }}
+                  <span v-if="p.can_have_miles" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                    </svg>
+                    Miles Enabled
                   </span>
-                  <span v-else class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border border-green-200 bg-green-50 text-green-700">
-                    <span class="w-1.5 h-1.5 rounded-full bg-green-400"></span>
-                    In stock: {{ p.quantity }}
-                  </span>
-                </td>
-                <td class="px-6 py-4 text-gray-500 text-sm">{{ formatDate(p.created_at) }}</td>
-                <td class="px-6 py-4 text-right text-sm">
-                  <div class="inline-flex items-center gap-3">
-                    <a :href="`/vendor/products/${p.id}/edit`" class="text-amber-600 hover:text-amber-700 font-semibold">Edit</a>
-                    <button @click="confirmDelete(p)" class="text-red-600 hover:text-red-700 font-semibold">Delete</button>
-                  </div>
-                </td>
-              </tr>
-              <tr v-if="!filteredSorted.length">
-                <td colspan="8" class="px-6 py-12 text-center text-gray-500">No products match your filters.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div v-else class="px-6 py-6 grid gap-4 md:grid-cols-2">
-          <article
-            v-for="p in filteredSorted"
-            :key="p.id"
-            class="rounded-3xl border border-gray-200 bg-white p-5 space-y-4 shadow-sm hover:shadow-md transition"
-          >
-            <div class="flex items-center gap-4">
-              <div class="w-20 h-20 rounded-2xl bg-gray-100 border border-gray-200 overflow-hidden">
-                <img v-if="productImage(p)" :src="productImage(p)" class="w-full h-full object-cover" @error="handleImageError" />
-                <div v-else class="w-full h-full flex items-center justify-center text-gray-400">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  <span v-if="!p.can_have_cashback && !p.can_have_miles" class="text-xs text-gray-400">—</span>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span v-if="(p.quantity ?? 0) <= 0" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                  <span class="w-1.5 h-1.5 bg-red-600 rounded-full mr-1.5"></span>
+                  Out of stock
+                </span>
+                <span v-else-if="(p.quantity ?? 0) <= 5" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                  <span class="w-1.5 h-1.5 bg-yellow-600 rounded-full mr-1.5"></span>
+                  Low: {{ p.quantity }}
+                </span>
+                <span v-else class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                  <span class="w-1.5 h-1.5 bg-green-600 rounded-full mr-1.5"></span>
+                  In stock: {{ p.quantity }}
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {{ formatDate(p.created_at) }}
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
+                <a 
+                  :href="`/vendor/products/${p.id}/edit`" 
+                  class="inline-flex items-center gap-1 text-admin-green hover:text-admin-forest font-medium mr-4"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                  Edit
+                </a>
+                <button 
+                  @click="confirmDelete(p)" 
+                  class="inline-flex items-center gap-1 text-red-600 hover:text-red-800 font-medium"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                  Delete
+                </button>
+              </td>
+            </tr>
+            <tr v-if="filteredSorted.length === 0">
+              <td colspan="6" class="px-6 py-16 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
+                  <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
                   </svg>
                 </div>
+                <p class="text-gray-900 font-medium mb-1">No products found</p>
+                <p class="text-gray-500 text-sm">Try adjusting your filters or add your first product</p>
+                <a href="/vendor/products/create" class="inline-block mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                  Add Product
+                </a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Grid View -->
+      <div v-else class="p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div 
+            v-for="p in filteredSorted" 
+            :key="p.id" 
+            class="bg-white rounded-lg border border-gray-200 hover:shadow-lg transition-shadow duration-200 overflow-hidden group"
+          >
+            <div class="relative aspect-square overflow-hidden bg-gray-100">
+              <img 
+                v-if="p.featured_image" 
+                :src="normalizeImg(p.featured_image)" 
+                alt="" 
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                @error="handleImageError"
+              />
+              <div v-else class="w-full h-full flex items-center justify-center">
+                <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
               </div>
-              <div class="flex-1 min-w-0">
-                <p class="text-lg font-semibold text-gray-900 truncate">{{ p.name }}</p>
-                <p class="text-xs text-gray-500">SKU: {{ p.sku || '-' }}</p>
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border" :class="approvalStatusClass(p)">{{ approvalStatusLabel(p) }}</span>
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border" :class="productStatusClass(p)">{{ productStatusLabel(p) }}</span>
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border border-gray-200 text-gray-700">{{ formatCurrency(p.price) }}</span>
-            </div>
-            <div class="space-y-2 text-sm text-gray-700" v-for="share in [shareBreakdown(p)]" :key="`split-${p.id || p.sku || p.name}`">
-              <div class="flex items-center justify-between">
-                <span>Vendor share</span>
-                <span class="font-semibold text-gray-900">{{ formatCurrency(share.vendorAmount) }}</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span>Toonga share</span>
-                <span class="font-semibold text-gray-900">{{ formatCurrency(share.toongaAmount) }}</span>
-              </div>
-              <p class="text-xs text-gray-500">
-                {{ formatPercent(share.vendorRate) }} / {{ formatPercent(share.toongaRate) }}
-                <span v-if="share.cashbackRate" class="text-amber-600">
-                  Cashback {{ formatPercent(share.cashbackRate) }} from Toonga
+              <div class="absolute top-2 right-2 flex gap-2">
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium backdrop-blur-sm" :class="approvalStatusClass(p)">
+                  {{ approvalStatusLabel(p) }}
                 </span>
-              </p>
+              </div>
+              <div class="absolute top-2 left-2">
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium backdrop-blur-sm" :class="productStatusClass(p)">
+                  {{ productStatusLabel(p) }}
+                </span>
+              </div>
             </div>
-            <div class="flex items-center justify-between text-sm text-gray-600">
-              <span>Inventory: {{ p.quantity ?? 0 }}</span>
-              <span class="text-gray-500">{{ formatDate(p.created_at) }}</span>
+            <div class="p-4">
+              <h3 class="font-semibold text-gray-900 truncate mb-1">{{ p.name }}</h3>
+              <p class="text-xs text-gray-500 mb-2">SKU: {{ p.sku || '—' }}</p>
+              
+              <!-- Rewards Badges -->
+              <div v-if="p.can_have_cashback || p.can_have_miles" class="flex flex-wrap gap-1 mb-2">
+                <span v-if="p.can_have_cashback && p.cashback_percentage" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                  <svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  {{ p.cashback_percentage }}%
+                </span>
+                <span v-if="p.can_have_miles" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                  <svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                  </svg>
+                  Miles
+                </span>
+              </div>
+              
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-lg font-bold text-gray-900">{{ formatCurrency(p.price) }}</span>
+                <span class="text-xs px-2 py-1 rounded-full" 
+                  :class="{
+                    'bg-red-100 text-red-800': (p.quantity ?? 0) <= 0,
+                    'bg-yellow-100 text-yellow-800': (p.quantity ?? 0) > 0 && (p.quantity ?? 0) <= 5,
+                    'bg-green-100 text-green-800': (p.quantity ?? 0) > 5
+                  }">
+                  {{ (p.quantity ?? 0) <= 0 ? 'Out' : (p.quantity ?? 0) <= 5 ? `Low: ${p.quantity}` : `Stock: ${p.quantity}` }}
+                </span>
+              </div>
+              <div class="flex gap-2">
+                <a 
+                  :href="`/vendor/products/${p.id}/edit`" 
+                  class="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium text-center"
+                >
+                  Edit
+                </a>
+                <button 
+                  v-if="!isApproved(p)"
+                  @click="confirmDelete(p)" 
+                  class="px-3 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+                <span v-else class="px-3 py-2 text-xs text-gray-400">Deletion restricted (admin only)</span>
+              </div>
             </div>
-            <div class="flex items-center gap-3">
-              <a :href="`/vendor/products/${p.id}/edit`" class="flex-1 text-center rounded-2xl border border-gray-200 text-gray-700 font-semibold py-2 hover:bg-gray-50 transition">Edit</a>
-              <button @click="confirmDelete(p)" class="flex-1 text-center rounded-2xl border border-red-200 text-red-600 font-semibold py-2 hover:bg-red-50 transition">Delete</button>
-            </div>
-          </article>
-          <div v-if="!filteredSorted.length" class="col-span-full text-center text-gray-500 py-12">
-            Start by adding your first product.
           </div>
         </div>
-      </section>
+        
+        <!-- Empty state for grid -->
+        <div v-if="filteredSorted.length === 0" class="py-16 text-center">
+          <div class="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
+            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+            </svg>
+          </div>
+          <p class="text-gray-900 font-medium mb-1">No products found</p>
+          <p class="text-gray-500 text-sm">Try adjusting your filters or add your first product</p>
+          <a href="/vendor/products/create" class="inline-block mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            Add Product
+          </a>
+        </div>
+      </div>
     </div>
   </VendorLayout>
 </template>
@@ -311,17 +397,16 @@ import axios from 'axios'
 export default {
   components: { VendorLayout },
   data() {
-    return {
-      loading: true,
-      search: '',
+    return { 
+      loading: true, 
+      search: '', 
       status: 'all',
       stockFilter: 'all',
-      viewMode: 'table',
-      all: [],
-      filtered: [],
+      viewMode: 'table', // 'table' or 'grid'
+      all: [], 
+      filtered: [], 
       error: '',
-      searchTimer: null,
-      siteSettings: typeof window !== 'undefined' ? window.siteSettings || {} : {},
+      searchTimer: null
     }
   },
   computed: {
@@ -329,134 +414,50 @@ export default {
       const arr = Array.isArray(this.filtered) ? this.filtered : []
       try {
         return [...arr].sort((a, b) => {
-          const ad = a?.created_at ? new Date(a.created_at).getTime() : 0
-          const bd = b?.created_at ? new Date(b.created_at).getTime() : 0
+          const ad = a && a.created_at ? new Date(a.created_at).getTime() : 0
+          const bd = b && b.created_at ? new Date(b.created_at).getTime() : 0
           return bd - ad
         })
-      } catch (error) {
-        return arr
-      }
+      } catch (e) { return arr }
     },
     stats() {
       const list = Array.isArray(this.all) ? this.all : []
-      let approved = 0
-      let pending = 0
-      let rejected = 0
-      let draft = 0
-      let outOfStock = 0
-      let lowStock = 0
-
+      const statusOf = (p) => (p.approval_status || '').toLowerCase()
+      let approved=0,pending=0,rejected=0,draft=0,outOfStock=0
       for (const p of list) {
-        const s = this.resolveApprovalStatus(p)
-        if (s === 'approved') approved++
+        const s = statusOf(p)
+        if (s === 'approved' || s === 'active') approved++
         else if (s === 'pending') pending++
-        else if (s === 'rejected') rejected++
+        else if (s === 'rejected' || s === 'inactive') rejected++
         else if (s === 'draft') draft++
-
-        const qty = Number(p.quantity ?? 0)
+        const qty = (p.quantity ?? 0)
         if (!qty || qty <= 0) outOfStock++
-        else if (qty <= 5) lowStock++
       }
-      return { total: list.length, approved, pending, rejected, draft, outOfStock, lowStock }
-    },
-    summaryCards() {
-      return [
-        { label: 'Total products', value: this.formatNumber(this.stats.total), helper: 'All listings' },
-        { label: 'Approved', value: this.formatNumber(this.stats.approved), helper: 'Live on Toonga' },
-        { label: 'Pending review', value: this.formatNumber(this.stats.pending), helper: 'Waiting for QC' },
-        { label: 'Out of stock', value: this.formatNumber(this.stats.outOfStock), helper: 'Needs restock' },
-      ]
-    },
-    healthIndicators() {
-      const total = this.stats.total || 0
-      const safeTotal = total || 1
-      const clamp = (value) => Math.max(0, Math.min(100, Math.round(value)))
-      const approvalPercent = total ? (this.stats.approved / safeTotal) * 100 : 0
-      const pendingPercent = total ? (this.stats.pending / safeTotal) * 100 : 0
-      const riskTotal = (this.stats.outOfStock || 0) + (this.stats.lowStock || 0)
-      const stockPercent = total ? (riskTotal / safeTotal) * 100 : 0
-
-      return [
-        {
-          label: 'Approval rate',
-          value: `${clamp(approvalPercent)}%`,
-          helper: `${this.formatNumber(this.stats.approved)} live`,
-          tag: 'Quality',
-          percent: clamp(approvalPercent),
-          barClass: 'from-emerald-500/80 to-green-400/40',
-        },
-        {
-          label: 'Pending review',
-          value: `${clamp(pendingPercent)}%`,
-          helper: `${this.formatNumber(this.stats.pending)} queued`,
-          tag: 'Review',
-          percent: clamp(pendingPercent),
-          barClass: 'from-amber-400/80 to-orange-500/40',
-        },
-        {
-          label: 'Inventory at risk',
-          value: `${clamp(stockPercent)}%`,
-          helper: `${this.formatNumber(riskTotal)} alerts`,
-          tag: 'Stock',
-          percent: clamp(stockPercent),
-          barClass: 'from-rose-400/80 to-red-500/40',
-        },
-      ]
-    },
-    insightChips() {
-      const chips = [
-        {
-          label: 'Approved',
-          value: this.stats.approved,
-          accent: 'border-green-200 bg-green-50 text-green-700',
-        },
-        {
-          label: 'Pending',
-          value: this.stats.pending,
-          accent: 'border-amber-200 bg-amber-50 text-amber-700',
-        },
-        {
-          label: 'Rejected',
-          value: this.stats.rejected,
-          accent: 'border-red-200 bg-red-50 text-red-700',
-        },
-        {
-          label: 'Out of stock',
-          value: this.stats.outOfStock,
-          accent: 'border-gray-200 bg-gray-50 text-gray-600',
-        },
-        {
-          label: 'Low stock',
-          value: this.stats.lowStock,
-          accent: 'border-orange-200 bg-orange-50 text-orange-700',
-        },
-      ]
-
-      return chips.map((chip) => ({
-        ...chip,
-        displayValue: this.formatNumber(chip.value || 0),
-      }))
-    },
+      return { total: list.length, approved, pending, rejected, draft, outOfStock }
+    }
   },
   async mounted() {
     await this.loadProducts()
+    // Load view preference from localStorage
     const savedView = localStorage.getItem('vendorProductsView')
-    if (savedView) this.viewMode = savedView
+    if (savedView) {
+      this.viewMode = savedView
+    }
   },
   methods: {
     async loadProducts() {
       this.loading = true
       this.error = ''
       try {
-        const response = await axios.get('/api/vendor/products', { withCredentials: true })
-        const payload = response.data?.products ?? response.data?.data ?? []
-        this.all = Array.isArray(payload) ? payload : []
-        this.filter()
-      } catch (error) {
-        console.error('Failed to load products', error)
-        this.error = 'Failed to load products.'
-      } finally {
-        this.loading = false
+        const r = await axios.get('/api/vendor/products');
+        // Laravel pagination returns data in r.data.data
+        this.all = Array.isArray(r.data.data) ? r.data.data : [];
+        this.filtered = this.all;
+      } catch(e) { 
+        console.error(e); 
+        this.error = 'Failed to load products.' 
+      } finally { 
+        this.loading = false 
       }
     },
     onSearch() {
@@ -464,28 +465,32 @@ export default {
       this.searchTimer = setTimeout(() => this.filter(), 300)
     },
     filter() {
-      const q = this.search.trim().toLowerCase()
-      const statusFilter = (this.status || 'all').toLowerCase()
+      const s = this.search.trim().toLowerCase()
+      const st = (this.status || 'all').toLowerCase()
       const stock = (this.stockFilter || 'all').toLowerCase()
       const statusOf = (p) => (p.approval_status || '').toLowerCase()
-
-      this.filtered = this.all.filter((product) => {
-        const matchesSearch =
-          !q ||
-          (product.name || '').toLowerCase().includes(q) ||
-          (product.sku || '').toLowerCase().includes(q)
-
-        const matchesStatus = statusFilter === 'all' || statusOf(product) === statusFilter
-
-        let matchesStock = true
-        const qty = product.quantity ?? 0
+      
+      this.filtered = this.all.filter(p => {
+        // Search filter (name or SKU)
+        const nameOk = !s || (p.name || '').toLowerCase().includes(s) || (p.sku || '').toLowerCase().includes(s)
+        
+        // Status filter
+        const statusOk = st === 'all' || statusOf(p) === st
+        
+        // Stock filter
+        let stockOk = true
         if (stock !== 'all') {
-          if (stock === 'out-of-stock') matchesStock = qty <= 0
-          else if (stock === 'low-stock') matchesStock = qty > 0 && qty <= 5
-          else if (stock === 'in-stock') matchesStock = qty > 5
+          const qty = p.quantity ?? 0
+          if (stock === 'out-of-stock') {
+            stockOk = qty <= 0
+          } else if (stock === 'low-stock') {
+            stockOk = qty > 0 && qty <= 5
+          } else if (stock === 'in-stock') {
+            stockOk = qty > 5
+          }
         }
-
-        return matchesSearch && matchesStatus && matchesStock
+        
+        return nameOk && statusOk && stockOk
       })
     },
     clearFilters() {
@@ -496,179 +501,119 @@ export default {
     },
     toggleView() {
       this.viewMode = this.viewMode === 'table' ? 'grid' : 'table'
+      // Save preference
       localStorage.setItem('vendorProductsView', this.viewMode)
     },
-    formatCurrency(value) {
-      return 'RWF ' + Number(value || 0).toLocaleString()
-    },
-    formatNumber(value) {
-      return Number(value || 0).toLocaleString()
+    formatCurrency(v) { 
+      return 'RWF ' + Number(v||0).toLocaleString() 
     },
     formatDate(date) {
-      if (!date) return '-'
-      const parsed = new Date(date)
-      if (Number.isNaN(parsed.getTime())) return '-'
-      return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      if (!date) return '—'
+      const d = new Date(date)
+      const options = { year: 'numeric', month: 'short', day: 'numeric' }
+      return d.toLocaleDateString('en-US', options)
     },
-    normalizeImg(path) {
-      if (typeof path === 'string' && (path.startsWith('http://') || path.startsWith('https://'))) {
-        return path
-      }
-      return '/' + String(path || '').replace(/^\/+/, '')
+    normalizeImg(path) { 
+      return (typeof path === 'string' && (path.startsWith('http://') || path.startsWith('https://'))) 
+        ? path 
+        : ('/' + String(path||'').replace(/^\/+/, '')) 
     },
-    productImage(product) {
-      if (!product) return null
-      const collection = Array.isArray(product.images) ? product.images : []
-      const candidates = [
-        product.featured_image_url,
-        product.image_url,
-        product.featured_image,
-        collection[0]?.url,
-        collection[0]?.path,
-      ]
-      for (const item of candidates) {
-        if (typeof item === 'string' && item.trim().length) {
-          return this.normalizeImg(item.trim())
-        }
-      }
-      return null
+    handleImageError(e) {
+      e.target.style.display = 'none'
     },
-    handleImageError(event) {
-      event.target.style.display = 'none'
+    rawStatus(p){ 
+      return String(p.approval_status || '').toLowerCase() 
     },
-    rawStatus(product) {
-      return String(product.approval_status || '').toLowerCase()
+    statusLabel(p){
+      const s = this.rawStatus(p)
+      if (s === 'approved' || s === 'active') return 'Approved'
+      if (s === 'pending') return 'Pending'
+      if (s === 'rejected' || s === 'inactive') return 'Rejected'
+      if (s === 'draft') return 'Draft'
+      return s ? (s.charAt(0).toUpperCase()+s.slice(1)) : 'Unknown'
     },
-    statusLabel(product) {
-      const status = this.rawStatus(product)
-      if (status === 'approved' || status === 'active') return 'Approved'
-      if (status === 'pending') return 'Pending'
-      if (status === 'rejected' || status === 'inactive') return 'Rejected'
-      if (status === 'draft') return 'Draft'
-      return status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown'
-    },
-    statusClass(product) {
-      const status = this.rawStatus(product)
+    statusClass(p){
+      const s = this.rawStatus(p)
       return {
-        'bg-green-500/10 text-green-100 border border-green-400/20': status === 'approved' || status === 'active',
-        'bg-amber-500/10 text-amber-100 border border-amber-400/20': status === 'pending',
-        'bg-red-500/10 text-red-100 border border-red-400/20': status === 'rejected' || status === 'inactive',
-        'bg-white/10 text-white border border-white/10': !status || status === 'draft',
+        'bg-green-100 text-green-800': (s === 'approved' || s === 'active'),
+        'bg-yellow-100 text-yellow-800': s === 'pending',
+        'bg-red-100 text-red-800': (s === 'rejected' || s === 'inactive'),
+        'bg-gray-100 text-gray-800': (!s || s === 'draft'),
       }
     },
-    approvalStatusLabel(product) {
-      const status = this.resolveApprovalStatus(product)
-      if (status === 'approved') return 'Approved'
-      if (status === 'pending') return 'Pending'
-      if (status === 'rejected') return 'Rejected'
-      return status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown'
+    // Approval Status methods
+    approvalStatusLabel(p){
+      const s = String(p.approval_status || '').toLowerCase()
+      if (s === 'approved') return 'Approved'
+      if (s === 'pending') return 'Pending'
+      if (s === 'rejected') return 'Rejected'
+      return s ? (s.charAt(0).toUpperCase()+s.slice(1)) : 'Unknown'
     },
-    approvalStatusClass(product) {
-      const status = this.resolveApprovalStatus(product)
+    approvalStatusClass(p){
+      const s = String(p.approval_status || '').toLowerCase()
       return {
-        'bg-green-50 text-green-700 border border-green-200': status === 'approved',
-        'bg-amber-50 text-amber-700 border border-amber-200': status === 'pending',
-        'bg-red-50 text-red-700 border border-red-200': status === 'rejected',
-        'bg-gray-50 text-gray-600 border border-gray-200': !status,
+        'bg-green-100 text-green-800': s === 'approved',
+        'bg-yellow-100 text-yellow-800': s === 'pending',
+        'bg-red-100 text-red-800': s === 'rejected',
+        'bg-gray-100 text-gray-800': !s,
       }
     },
-    approvalStatusDotClass(product) {
-      const status = this.resolveApprovalStatus(product)
+    approvalStatusDotClass(p){
+      const s = String(p.approval_status || '').toLowerCase()
       return {
-        'bg-green-400': status === 'approved',
-        'bg-amber-400': status === 'pending',
-        'bg-red-400': status === 'rejected',
-        'bg-gray-300': !status,
+        'bg-green-600': s === 'approved',
+        'bg-yellow-600': s === 'pending',
+        'bg-red-600': s === 'rejected',
+        'bg-gray-600': !s,
       }
     },
-    productStatusLabel(product) {
-      const s = this.resolveProductStatus(product)
+    // Product Status methods
+    productStatusLabel(p){
+      const s = String(p.product_status || '').toLowerCase()
       if (s === 'active') return 'Active'
       if (s === 'inactive') return 'Inactive'
-      return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Unknown'
+      return s ? (s.charAt(0).toUpperCase()+s.slice(1)) : 'Unknown'
     },
-    productStatusClass(product) {
-      const s = this.resolveProductStatus(product)
+    productStatusClass(p){
+      const s = String(p.product_status || '').toLowerCase()
       return {
-        'bg-blue-50 text-blue-700 border border-blue-200': s === 'active',
-        'bg-gray-50 text-gray-600 border border-gray-200': s === 'inactive' || !s,
+        'bg-blue-100 text-blue-800': s === 'active',
+        'bg-gray-100 text-gray-800': s === 'inactive' || !s,
       }
     },
-    productStatusDotClass(product) {
-      const s = this.resolveProductStatus(product)
+    productStatusDotClass(p){
+      const s = String(p.product_status || '').toLowerCase()
       return {
-        'bg-blue-400': s === 'active',
-        'bg-gray-300': s === 'inactive' || !s,
+        'bg-blue-600': s === 'active',
+        'bg-gray-600': s === 'inactive' || !s,
       }
     },
-    commissionRate(product) {
-      const candidates = [
-        product?.commission_rate,
-        product?.category?.default_commission_rate,
-        product?.vendor?.commission_rate,
-        this.siteSettings?.default_commission_rate,
-      ]
-      for (const value of candidates) {
-        const num = Number(value)
-        if (!Number.isNaN(num) && num > 0) {
-          return Math.min(100, Math.max(0, num))
-        }
-      }
-      return 10
+    isApproved(p){
+      const s = String(p.approval_status || '').toLowerCase()
+      return s === 'approved'
     },
-    shareBreakdown(product) {
-      const price = Number(product?.price || 0)
-      const toongaRate = this.commissionRate(product)
-      const vendorRate = Math.max(0, Math.min(100, 100 - toongaRate))
-      const vendorAmount = (price * vendorRate) / 100
-      const toongaAmount = Math.max(price - vendorAmount, 0)
-      const cashbackRate = Number(product?.cashback_percentage || 0)
+    statusDotClass(p){
+      const s = this.rawStatus(p)
       return {
-        price,
-        vendorRate,
-        toongaRate,
-        vendorAmount,
-        toongaAmount,
-        cashbackRate: cashbackRate > 0 ? cashbackRate : 0,
+        'bg-green-600': (s === 'approved' || s === 'active'),
+        'bg-yellow-600': s === 'pending',
+        'bg-red-600': (s === 'rejected' || s === 'inactive'),
+        'bg-gray-600': (!s || s === 'draft'),
       }
     },
-    formatPercent(value) {
-      const num = Number(value || 0)
-      if (Number.isNaN(num)) return '0%'
-      if (Number.isInteger(num)) return `${num}%`
-      return `${(Math.round(num * 10) / 10).toFixed(1)}%`
-    },
-    resolveApprovalStatus(product) {
-      const candidates = [product?.approval_status, product?.status, product?.product_status]
-      const normalized = (candidates.find((val) => typeof val === 'string' && val.trim().length) || '').toString().toLowerCase()
-      if (normalized === 'active') return 'approved'
-      if (normalized === 'inactive' && product?.approval_status) return product.approval_status.toString().toLowerCase()
-      return normalized
-    },
-    resolveProductStatus(product) {
-      const candidates = [product?.product_status, product?.status]
-      let normalized = (candidates.find((val) => typeof val === 'string' && val.trim().length) || '').toString().toLowerCase()
-      if (!normalized && product?.approval_status) {
-        normalized = product.approval_status.toString().toLowerCase() === 'approved' ? 'active' : 'inactive'
+    async confirmDelete(p) {
+      const ok = await window.AppConfirm?.(`Delete product "${p.name}"? This cannot be undone.`)
+      if (!ok) return
+      try {
+        await axios.delete(`/api/vendor/products/${p.id}`)
+        this.all = this.all.filter(x => x.id !== p.id)
+        this.filter()
+      } catch (e) {
+        console.error('Delete failed', e)
+        alert('Failed to delete product. Please try again.')
       }
-      if (['approved', 'pending', 'rejected'].includes(normalized)) {
-        return normalized === 'approved' ? 'active' : 'inactive'
-      }
-      return normalized
-    },
-    confirmDelete(product) {
-      if (!window.confirm(`Delete product "${product.name}"? This cannot be undone.`)) return
-      axios
-        .delete(`/api/vendor/products/${product.id}`, { withCredentials: true })
-        .then(() => {
-          this.all = this.all.filter((item) => item.id !== product.id)
-          this.filter()
-        })
-        .catch((error) => {
-          console.error('Delete failed', error)
-          alert('Failed to delete product. Please try again.')
-        })
-    },
-  },
+    }
+  }
 }
 </script>
+

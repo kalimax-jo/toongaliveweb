@@ -90,12 +90,25 @@
         @endif
       </a>
 
-      <!-- Contact + Stores -->
-      <div class="header-cta" style="display:flex;align-items:center;gap:8px;margin:0 8px;">
-        <a class="hbtn small" href="mailto:support@toonga.rw" title="Email" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
-        <a class="hbtn small" href="tel:+250788000000" title="Call" aria-label="Call"><i class="fa-solid fa-phone"></i></a>
-        <a class="hbtn small" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i></a>
-        <a class="hbtn small" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i></a>
+      <!-- Contact + Stores Dropdown -->
+      <div id="contact-dropdown" class="dropdown" data-dropdown style="margin:0 8px;">
+        <button id="contact-toggle" class="hbtn small" aria-haspopup="menu" aria-expanded="false" title="Contact & Apps" style="background:#000; color:#e8eef1;">
+          <span style="margin-left:6px;font-weight:600;">Contact & Apps</span>
+        </button>
+        <div class="dropdown-panel" style="min-width:180px;">
+          <div class="dropdown-head">
+            <div class="dropdown-head-title">Contact & Apps</div>
+          </div>
+          <div style="padding:6px;display:flex;flex-direction:column;gap:6px;">
+            <a class="dropdown-item" style="gap:4px;" href="{{ route('support') }}" title="Help & Support" aria-label="Help & Support"><i class="fa-solid fa-life-ring"></i> Help & Support</a>
+            <a class="dropdown-item" style="gap:4px;" href="#" title="App Store" aria-label="App Store"><i class="fa-brands fa-apple"></i> App Store</a>
+            <a class="dropdown-item" style="gap:4px;" href="#" title="Google Play" aria-label="Google Play"><i class="fa-brands fa-google-play"></i> Google Play</a>
+            <div style="height:1px;background:rgba(243,185,58,0.18);margin:6px 0;"></div>
+            <a class="dropdown-item" style="gap:4px;" href="{{ route('team.access') }}" title="Team Member Access" aria-label="Team Member Access">
+              <i class="fa-solid fa-users"></i> Team Member Access
+            </a>
+          </div>
+        </div>
       </div>
 
       <!-- Auth -->
@@ -127,8 +140,20 @@
 
   <style>
     /* minimal tweaks for compact icon buttons if page lacks them */
-    .hbtn.small{ padding:6px 8px; border-radius:10px; min-height:32px }
+    .hbtn.small{ padding:6px 8px; border-radius:10px; min-height:32px; background:#000 !important; color:#e8eef1 !important; box-shadow:none !important; }
     .header-cta .hbtn i{ font-size:14px }
+    .hbtn, .hbtn.small {
+      transition: background-color .25s var(--ease), color .25s var(--ease);
+      background: #000 !important;
+      color: #e8eef1 !important;
+      box-shadow: none !important;
+    }
+    .hbtn:hover, .hbtn.small:hover {
+      background: #181818 !important;
+      color: #f3b93a !important;
+      transform: none !important;
+      box-shadow: none !important;
+    }
     /* Hide header Pay button if present */
     #toongaOpenNav{ display:none !important }
     /* Hide Search button if present */
@@ -150,9 +175,31 @@
       align-items:center;
       justify-content:center;
     }
+
+    header.site-header {
+      box-shadow: 0 8px 32px -8px rgba(0,0,0,0.45), 0 2px 8px rgba(243,185,58,0.08);
+      padding-top: 22px;
+      padding-bottom: 32px;
+      margin-top: 0;
+      margin-bottom: 0;
+    }
+    /* Added horizontal padding so items do not touch edges */
+    header.site-header .header-inner { padding-left:20px; padding-right:20px; }
+    @media (max-width:640px){ header.site-header .header-inner { padding-left:16px; padding-right:16px; } }
   </style>
 
   <script>
+        // Contact dropdown logic
+        document.getElementById('contact-toggle')?.addEventListener('click', function(e) {
+          e.stopPropagation();
+          const dd = document.getElementById('contact-dropdown');
+          const willOpen = !dd.classList.contains('open');
+          dd.classList.toggle('open', willOpen);
+          const btn = dd.querySelector('button[aria-haspopup]');
+          const panel = dd.querySelector('.dropdown-panel');
+          if(btn) btn.setAttribute('aria-expanded', String(willOpen));
+          if(panel) panel.setAttribute('aria-hidden', String(!willOpen));
+        });
     (function(){
       const dropdowns = document.querySelectorAll('[data-dropdown]');
       function openDropdown(el, open){ if(!el) return; el.classList.toggle('open', open); const btn=el.querySelector('button[aria-haspopup]'); const panel=el.querySelector('.dropdown-panel'); if(btn) btn.setAttribute('aria-expanded', String(open)); if(panel) panel.setAttribute('aria-hidden', String(!open)); }
@@ -163,6 +210,46 @@
       const elCatItems=document.getElementById('cat-items'); const elCatLabel=document.getElementById('cat-label'); const elCatDropdown=document.getElementById('cat-dropdown');
       async function loadCats(){ try{ const res=await fetch('/api/categories',{headers:{Accept:'application/json'}}); const data=await res.json(); const cats=Array.isArray(data)?data:(data.data||[]); if(!elCatItems) return; elCatItems.innerHTML=''; cats.filter(c=>c&&c.is_active).forEach(c=>{ const slug=(c.slug||(c.name||'').toLowerCase().replace(/\s+/g,'-')); const a=document.createElement('a'); a.className='dropdown-item'; a.href=(slug==='nightlife')?'/reels':('/categories/'+slug); a.setAttribute('data-cat',slug); a.textContent=c.name||slug; elCatItems.appendChild(a); }); elCatItems.querySelectorAll('[data-cat]').forEach(a=>a.addEventListener('click',(ev)=>{ const s=ev.currentTarget.getAttribute('data-cat'); if(s&&elCatLabel){ elCatLabel.textContent=s.charAt(0).toUpperCase()+s.slice(1); openDropdown(elCatDropdown,false);} })); }catch(e){} }
       loadCats();
+
+      // Populate offers into rewards panel for global header
+      (async function loadRewardsPanel(){
+        try{
+          const endpoints = ['/api/offers','/api/rewards','/api/special-offers','/api/miles/offers'];
+          let offers = null;
+          for(const ep of endpoints){
+            try{
+              const r = await fetch(ep, { headers:{ Accept: 'application/json' } });
+              if(!r.ok) continue;
+              const j = await r.json();
+              if(Array.isArray(j)) { offers = j; break; }
+              if(Array.isArray(j.offers)) { offers = j.offers; break; }
+              if(Array.isArray(j.data)) { offers = j.data; break; }
+            }catch(e){ }
+          }
+          const list = document.getElementById('rewards-list');
+          const badge = document.getElementById('rewards-badge');
+          if(!list) return;
+          list.innerHTML = '';
+          if(!offers || offers.length === 0){
+            const d = document.createElement('div');
+            d.className = 'dropdown-item';
+            d.style.cursor = 'default';
+            d.style.opacity = '0.6';
+            d.textContent = 'No offers available right now.';
+            list.appendChild(d);
+            if(badge) badge.style.display = 'none';
+            return;
+          }
+          offers.forEach(o=>{
+            const it = document.createElement('a');
+            it.className = 'dropdown-item';
+            it.href = o.url || ('/offers/' + (o.id || ''));
+            it.textContent = o.title || o.name || ('Offer ' + (o.id || ''));
+            list.appendChild(it);
+          });
+          if(badge) { badge.style.display = 'flex'; badge.textContent = String(Math.min(offers.length,99)); }
+        }catch(e){ /* ignore */ }
+      })();
       document.getElementById('cat-toggle')?.addEventListener('click',(e)=>{ e.stopPropagation(); const dd=document.getElementById('cat-dropdown'); const willOpen=!dd.classList.contains('open'); openDropdown(dd,willOpen); });
       document.getElementById('rewards-toggle')?.addEventListener('click',(e)=>{ e.stopPropagation(); const dd=document.getElementById('rewards-dropdown'); const willOpen=!dd.classList.contains('open'); openDropdown(dd,willOpen); });
       document.getElementById('rewards-close')?.addEventListener('click',()=>{ openDropdown(document.getElementById('rewards-dropdown'),false); });

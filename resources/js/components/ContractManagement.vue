@@ -1,6 +1,6 @@
 <template>
   <AdminLayout>
-    <div class="space-y-6">
+    <div class="space-y-4">
       <!-- Header -->
       <div class="flex justify-between items-center">
         <div>
@@ -47,9 +47,9 @@
       </div>
 
       <!-- Stats Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="bg-white overflow-hidden shadow rounded-lg">
-          <div class="p-5">
+          <div class="p-4">
             <div class="flex items-center">
               <div class="flex-shrink-0">
                 <div class="w-8 h-8 bg-yellow-100 rounded-md flex items-center justify-center">

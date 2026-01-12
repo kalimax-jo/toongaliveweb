@@ -5,8 +5,8 @@
     @page-changed="handlePageChange"
   >
     <!-- Statistics Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+      <div v-if="hasStat('total_offers')" class="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:scale-[1.02] transition-all duration-300 p-4">
         <div class="flex items-center">
           <div class="bg-purple-100 p-3 rounded-lg">
             <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -14,13 +14,13 @@
             </svg>
           </div>
           <div class="ml-4">
-            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.total_offers || 0 }}</h3>
+            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.total_offers }}</h3>
             <p class="text-sm text-gray-600">Total Offers</p>
           </div>
         </div>
       </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div v-if="hasStat('active_offers')" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div class="flex items-center">
           <div class="bg-green-100 p-3 rounded-lg">
             <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -28,13 +28,13 @@
             </svg>
           </div>
           <div class="ml-4">
-            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.active_offers || 0 }}</h3>
+            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.active_offers }}</h3>
             <p class="text-sm text-gray-600">Active Offers</p>
           </div>
         </div>
       </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div v-if="hasStat('expiring_offers')" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div class="flex items-center">
           <div class="bg-orange-100 p-3 rounded-lg">
             <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -42,13 +42,13 @@
             </svg>
           </div>
           <div class="ml-4">
-            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.expiring_offers || 0 }}</h3>
+            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.expiring_offers }}</h3>
             <p class="text-sm text-gray-600">Expiring Soon</p>
           </div>
         </div>
       </div>
 
-      <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      <div v-if="hasStat('total_redemptions')" class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div class="flex items-center">
           <div class="bg-blue-100 p-3 rounded-lg">
             <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -56,7 +56,7 @@
             </svg>
           </div>
           <div class="ml-4">
-            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.total_redemptions || 0 }}</h3>
+            <h3 class="text-2xl font-bold text-gray-900">{{ statistics.total_redemptions }}</h3>
             <p class="text-sm text-gray-600">Total Redemptions</p>
           </div>
         </div>
@@ -64,7 +64,7 @@
     </div>
 
     <!-- Quick Actions -->
-    <div class="mb-6 flex flex-wrap gap-3">
+    <div class="mb-4 flex flex-wrap gap-3">
       <a
         href="/admin/offers/create"
         class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 flex items-center"
@@ -170,7 +170,7 @@
       <span class="ml-2 text-gray-600">Loading offers...</span>
     </div>
 
-    <div v-else-if="offers.data && offers.data.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div v-else-if="offers.data && offers.data.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       <div
         v-for="offer in offers.data"
         :key="offer.id"
@@ -225,32 +225,32 @@
           <p class="text-sm text-gray-600 mb-3 line-clamp-2">{{ offer.description }}</p>
           
           <!-- Partner Info -->
-          <div class="flex items-center mb-3">
+          <div v-if="offer.partner?.company_name" class="flex items-center mb-3">
             <div class="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center mr-2">
-              <span class="text-xs font-semibold text-blue-600">{{ offer.partner?.company_name?.charAt(0) || 'P' }}</span>
+              <span class="text-xs font-semibold text-blue-600">{{ offer.partner.company_name.charAt(0) }}</span>
             </div>
-            <span class="text-sm text-gray-700">{{ offer.partner?.company_name || 'Unknown Partner' }}</span>
+            <span class="text-sm text-gray-700">{{ offer.partner.company_name }}</span>
           </div>
 
           <!-- Offer Stats -->
           <div class="space-y-2 text-sm">
-            <div class="flex justify-between">
+            <div v-if="hasOfferField(offer, 'miles_required')" class="flex justify-between">
               <span class="text-gray-600">Miles Required:</span>
               <span class="font-semibold text-purple-600">{{ formatNumber(offer.miles_required) }}</span>
             </div>
-            <div class="flex justify-between">
+            <div v-if="hasOfferField(offer, 'value')" class="flex justify-between">
               <span class="text-gray-600">Value:</span>
               <span class="font-semibold text-green-600">RWF {{ formatNumber(offer.value) }}</span>
             </div>
-            <div class="flex justify-between">
+            <div v-if="hasOfferField(offer, 'quantity_available')" class="flex justify-between">
               <span class="text-gray-600">Available:</span>
               <span class="font-semibold text-gray-900">
-                {{ offer.quantity_available ? `${offer.quantity_available - (offer.quantity_redeemed || 0)} left` : 'Unlimited' }}
+                {{ hasOfferField(offer, 'quantity_redeemed') ? `${offer.quantity_available - offer.quantity_redeemed} left` : `${offer.quantity_available} total` }}
               </span>
             </div>
-            <div class="flex justify-between">
+            <div v-if="hasOfferField(offer, 'quantity_redeemed')" class="flex justify-between">
               <span class="text-gray-600">Redeemed:</span>
-              <span class="font-semibold text-blue-600">{{ offer.quantity_redeemed || 0 }} times</span>
+              <span class="font-semibold text-blue-600">{{ offer.quantity_redeemed }} times</span>
             </div>
           </div>
 
@@ -401,6 +401,9 @@ export default {
       }
     }
 
+    const hasStat = (key) => Object.prototype.hasOwnProperty.call(statistics.value || {}, key)
+    const hasOfferField = (offer, key) => Object.prototype.hasOwnProperty.call(offer || {}, key)
+
     const debouncedSearch = (() => {
       let timeout
       return () => {
@@ -422,6 +425,8 @@ export default {
       const end = Math.min(lastPage, currentPage + 2)
       
       for (let i = start; i <= end; i++) {
+        hasStat,
+        hasOfferField,
         pages.push(i)
       }
       
@@ -459,7 +464,10 @@ export default {
     }
 
     const duplicateOffer = async (offer) => {
-      if (!confirm('Are you sure you want to duplicate this offer?')) return
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm('Are you sure you want to duplicate this offer?')
+        : Promise.resolve(false))
+      if (!confirmed) return
       
       try {
         const data = { ...offer }
@@ -478,7 +486,10 @@ export default {
     }
 
     const deleteOffer = async (offer) => {
-      if (!confirm(`Are you sure you want to delete "${offer.title}"?`)) return
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm(`Are you sure you want to delete "${offer.title}"?`)
+        : Promise.resolve(false))
+      if (!confirmed) return
       
       try {
         await axios.delete(`/api/admin/offers/${offer.id}`)

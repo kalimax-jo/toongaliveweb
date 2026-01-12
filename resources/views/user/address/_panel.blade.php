@@ -17,9 +17,31 @@
         @foreach($addresses as $addr)
           <li class="p-3 border border-neutral-700 bg-neutral-800 rounded flex items-start justify-between">
             <div>
-              <div class="font-medium text-gray-100">{{ $addr->label ?? ($addr->address_line1) }}</div>
-              <div class="text-xs text-gray-400">{{ $addr->address_line1 }} {{ $addr->address_line2 ? ', '.$addr->address_line2 : '' }} • {{ $addr->city }} {{ $addr->postal_code }}</div>
-              <div class="text-xs text-gray-500">{{ $addr->phone }}</div>
+              <div class="font-medium text-gray-100">{{ $addr->label ?? ($addr->address_line1 ?? ($addr->street_address ?? 'Address')) }}</div>
+              <div class="text-xs text-gray-400">
+                {{ $addr->address_line1 ?? ($addr->street_address ?? '') }}
+                @if(!empty($addr->address_line2))
+                  {{ ', ' . $addr->address_line2 }}
+                @endif
+                @if(!empty($addr->city) || !empty($addr->state) || !empty($addr->district) || !empty($addr->postal_code) || !empty($addr->country))
+                  <span class="text-gray-500"> • </span>
+                  {{ $addr->city ?? '' }}
+                  @if(!empty($addr->state))
+                    {{ ($addr->city ? ', ' : '') . $addr->state }}
+                  @elseif(!empty($addr->district))
+                    {{ ($addr->city ? ', ' : '') . $addr->district }}
+                  @endif
+                  @if(!empty($addr->postal_code))
+                    {{ ' ' . $addr->postal_code }}
+                  @endif
+                  @if(!empty($addr->country))
+                    {{ ' • ' . $addr->country }}
+                  @endif
+                @endif
+              </div>
+              @if(!empty($addr->phone))
+                <div class="text-xs text-gray-500">{{ $addr->phone }}</div>
+              @endif
             </div>
             <div class="flex items-center gap-2">
               @unless($addr->is_default)
@@ -33,7 +55,7 @@
 
               <a href="{{ url('/account?tab=address&edit='.$addr->id) }}" class="px-3 py-1 text-sm bg-neutral-700 text-gray-300 border border-neutral-600 rounded hover:bg-neutral-600">Edit</a>
 
-              <form method="POST" action="{{ route('account.address.delete', ['id' => $addr->id]) }}" onsubmit="return confirm('Delete this address?');">
+              <form method="POST" action="{{ route('account.address.destroy', ['id' => $addr->id]) }}" data-confirm="Delete this address?">
                 @csrf
                 @method('DELETE')
                 <button class="px-3 py-1 text-sm bg-neutral-700 border border-red-800/50 rounded text-red-400 hover:bg-red-900/20">Remove</button>

@@ -17,7 +17,7 @@
           <button 
             @click="saveSettings"
             :disabled="saving"
-            class="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 disabled:opacity-50"
+            class="px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-admin-green to-admin-forest border border-transparent rounded-lg hover:shadow-lg hover:scale-105 disabled:opacity-50 transition-all duration-200"
           >
             {{ saving ? 'Saving...' : 'Save Changes' }}
           </button>
@@ -231,17 +231,24 @@
         <div class="bg-white shadow rounded-lg">
           <div class="px-6 py-4 border-b border-gray-200">
             <h2 class="text-lg font-medium text-gray-900">Contract Preview</h2>
-            <p class="text-sm text-gray-500">See how your contract will look with sample vendor data</p>
+            <p class="text-sm text-gray-500">Preview updates from your saved settings</p>
           </div>
           <div class="px-6 py-4">
             <div class="bg-gray-50 p-6 rounded-md text-sm max-h-96 overflow-y-auto">
               <!-- Preview content -->
-              <div class="text-center font-bold text-lg mb-4">{{ settings.company_name?.value || 'COMPANY NAME' }}</div>
-              <div class="text-center font-bold text-md mb-6">{{ settings.contract_title?.value || 'VENDOR PARTNERSHIP AGREEMENT' }}</div>
+              <div v-if="settings.company_name?.value" class="text-center font-bold text-lg mb-4">{{ settings.company_name.value }}</div>
+              <div v-if="settings.contract_title?.value" class="text-center font-bold text-md mb-6">{{ settings.contract_title.value }}</div>
+
+              <div
+                v-if="!settings.company_name?.value && !settings.contract_title?.value && !settings.contract_introduction?.value && activeArticles.length === 0 && !settings.contract_closing?.value"
+                class="text-center text-gray-500"
+              >
+                Add contract details above to see a preview.
+              </div>
               
               <!-- Introduction -->
-              <div class="mb-6">
-                {{ settings.contract_introduction?.value || 'This agreement establishes the terms and conditions for vendor partnership...' }}
+              <div v-if="settings.contract_introduction?.value" class="mb-6">
+                {{ settings.contract_introduction.value }}
               </div>
               
               <!-- Articles -->
@@ -251,8 +258,8 @@
               </div>
               
               <!-- Closing -->
-              <div class="mb-4">
-                {{ settings.contract_closing?.value || 'By signing below, both parties agree to the terms outlined in this agreement.' }}
+              <div v-if="settings.contract_closing?.value" class="mb-4">
+                {{ settings.contract_closing.value }}
               </div>
               
               <!-- Signature section -->
@@ -264,7 +271,9 @@
                   </div>
                   <div>
                     <div class="border-b border-gray-400 mb-2 h-8"></div>
-                    <div class="text-sm">{{ settings.company_name?.value || 'Company' }} Representative & Date</div>
+                    <div class="text-sm">
+                      <span v-if="settings.company_name?.value">{{ settings.company_name.value }} </span>Representative & Date
+                    </div>
                   </div>
                 </div>
               </div>
@@ -412,8 +421,9 @@ export default {
       this.contractArticles.push(newArticle)
     },
     
-    removeArticle(index) {
-      if (confirm('Are you sure you want to remove this article?')) {
+    async removeArticle(index) {
+      const ok = await window.AppConfirm?.('Remove this article?')
+      if (ok) {
         this.contractArticles.splice(index, 1)
         this.reorderArticles()
       }
@@ -483,7 +493,8 @@ export default {
     },
     
     async resetToDefaults() {
-      if (confirm('Are you sure you want to reset all contract settings to defaults? This cannot be undone.')) {
+      const ok = await window.AppConfirm?.('Reset all contract settings to defaults? This cannot be undone.')
+      if (ok) {
         this.settings = JSON.parse(JSON.stringify(this.originalSettings))
         this.contractArticles = this.getDefaultArticles()
         this.nextArticleId = 5

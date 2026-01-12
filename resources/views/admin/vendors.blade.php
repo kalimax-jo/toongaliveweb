@@ -7,11 +7,8 @@
     <title>{{ $siteSettings['site_name'] ?? 'Toonga' }} - Vendor Management</title>
     
     <!-- Favicon -->
-    @if(isset($siteSettings['favicon']) && $siteSettings['favicon'])
-        <link rel="icon" type="image/x-icon" href="/storage/{{ $siteSettings['favicon'] }}">
-    @else
-        <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563eb'><path d='M13 7h8m0 0v8m0-8l-8 8-4-4-6 6'/></svg>">
-    @endif
+    
+    @include('partials.favicon', ['siteSettings' => $siteSettings ?? []])
     
     <!-- Meta Description -->
     <meta name="description" content="Vendor Management - {{ $siteSettings['site_description'] ?? 'Toonga Marketplace Admin' }}">

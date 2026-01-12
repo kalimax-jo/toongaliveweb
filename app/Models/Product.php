@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\Category;
 use App\Models\Subcategory;
 use App\Models\ProductAttributeValue;
+use App\Models\ProductReview;
 
 class Product extends Model
 {
@@ -163,6 +164,14 @@ class Product extends Model
     public function attributeValues(): HasMany
     {
         return $this->hasMany(ProductAttributeValue::class);
+    }
+
+    /**
+     * Product reviews submitted by customers.
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
     }
     
     // Accessor for backwards compatibility

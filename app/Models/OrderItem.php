@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Ticket;
+use App\Models\TicketSeat;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +14,8 @@ class OrderItem extends Model
         'product_id',
         'product_name',
         'product_sku',
+        'ticket_id',
+        'ticket_seat_id',
         'price',
         'quantity',
         'total',
@@ -31,6 +35,16 @@ class OrderItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class, 'ticket_id');
+    }
+
+    public function seat(): BelongsTo
+    {
+        return $this->belongsTo(TicketSeat::class, 'ticket_seat_id');
     }
 
     // Helper methods

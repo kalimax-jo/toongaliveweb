@@ -41,6 +41,17 @@ class Order extends Model
         'driver_phone',
         'driver_id',
         'delivery_qr_token',
+        'delivery_request_status',
+        'delivery_requested_at',
+        'delivery_requested_by',
+        'delivery_request_note',
+        'delivery_approved_at',
+        'delivery_approved_by',
+        'delivery_rejected_at',
+        'delivery_rejected_by',
+        'delivery_assigned_at',
+        'invoice_path',
+        'invoice_generated_at',
     ];
 
     protected $casts = [
@@ -55,6 +66,14 @@ class Order extends Model
         'picked_up_at' => 'datetime',
         'delivery_confirmed_at' => 'datetime',
         'driver_id' => 'integer',
+        'delivery_requested_at' => 'datetime',
+        'delivery_approved_at' => 'datetime',
+        'delivery_rejected_at' => 'datetime',
+        'delivery_assigned_at' => 'datetime',
+        'delivery_requested_by' => 'integer',
+        'delivery_approved_by' => 'integer',
+        'delivery_rejected_by' => 'integer',
+        'invoice_generated_at' => 'datetime',
     ];
 
     // Relationships

@@ -1,5 +1,28 @@
 <template>
   <DriverLayout pageTitle="All Deliveries" pageDescription="Search and report on every delivery assigned to you.">
+    <div
+      v-if="pendingAlertVisible"
+      class="fixed top-4 left-1/2 z-50 w-[min(92vw,560px)] -translate-x-1/2 rounded-2xl border border-rose-500/60 bg-rose-600/95 px-4 py-3 text-white shadow-2xl"
+    >
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-xs uppercase tracking-[0.35em] text-rose-100">Alert</p>
+          <p class="mt-1 text-sm font-semibold">
+            Pending: {{ pendingCounts.pending }}, Picked up: {{ pendingCounts.pickedUp }}
+          </p>
+          <p class="mt-1 text-xs text-rose-100">
+            Please follow up on pending deliveries until they are marked delivered.
+          </p>
+        </div>
+        <button
+          class="rounded-lg border border-rose-200/40 px-3 py-1 text-xs font-semibold text-rose-100 hover:bg-rose-500/30"
+          type="button"
+          @click="pendingAlertVisible = false"
+        >
+          Close
+        </button>
+      </div>
+    </div>
     <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-6">
       <div class="flex flex-wrap gap-3 items-end">
         <label class="flex-1 min-w-[200px]">
@@ -7,7 +30,7 @@
           <input
             v-model.trim="filters.search"
             type="text"
-            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
             placeholder="Order number, customer or vendor"
           />
         </label>
@@ -15,12 +38,11 @@
           <span class="text-xs font-semibold text-slate-500">Status</span>
           <select
             v-model="filters.status"
-            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-admin-green focus:border-transparent"
           >
             <option value="all">All statuses</option>
-            <option value="awaiting_pickup">Awaiting pickup</option>
+            <option value="awaiting_pickup">Pending</option>
             <option value="picked_up">Picked up</option>
-            <option value="in_transit">In transit</option>
             <option value="delivered">Delivered</option>
           </select>
         </label>
@@ -33,7 +55,7 @@
             Apply filters
           </button>
           <button
-            class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600"
+            class="rounded-xl bg-admin-green px-4 py-2 text-sm font-semibold text-white hover:bg-admin-forest"
             @click="downloadReport('csv')"
             :disabled="!orders.length"
           >
@@ -47,7 +69,7 @@
       <header class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="text-lg font-semibold text-slate-900">Delivery history</h3>
-          <p class="text-sm text-slate-500">Filter, review and confirm your assignments.</p>
+          <p class="text-sm text-slate-500">Filter and review your delivery assignments.</p>
         </div>
         <button
           @click="loadOrders"
@@ -84,7 +106,7 @@
               </td>
               <td class="px-6 py-4">
                 <p class="text-sm text-slate-900">{{ order.vendor || 'Not set' }}</p>
-                <p class="text-xs text-slate-500">{{ order.delivery_qr_url ? 'QR ready' : 'Waiting for QR' }}</p>
+                <p class="text-xs text-slate-500">{{ order.delivery_qr_token ? 'Pickup ready' : 'Waiting for assignment' }}</p>
               </td>
               <td class="px-6 py-4">
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium" :class="statusClass(order)">
@@ -92,7 +114,9 @@
                 </span>
               </td>
               <td class="px-6 py-4 text-sm text-slate-500">
-                <p>{{ order.delivery_confirmed_at ? `Delivered ${formatDate(order.delivery_confirmed_at)}` : 'Pending confirmation' }}</p>
+                <p v-if="order.delivery_confirmed_at">Delivered {{ formatDate(order.delivery_confirmed_at) }}</p>
+                <p v-else-if="order.picked_up_at">Picked up {{ formatDate(order.picked_up_at) }}</p>
+                <p v-else>Pending pickup</p>
               </td>
             </tr>
             <tr v-if="!orders.length">
@@ -120,11 +144,33 @@ export default {
       },
       orders: [],
       loading: true,
-      error: ''
+      error: '',
+      pendingAlertInterval: null,
+      pendingAlertVisible: false
     }
+  },
+  computed: {
+    pendingCounts() {
+      let pending = 0
+      let pickedUp = 0
+      this.orders.forEach((order) => {
+        if (order.delivery_confirmed_at) return
+        const status = String(order.pickup_status || '').toLowerCase()
+        if (status === 'picked_up') {
+          pickedUp += 1
+        } else {
+          pending += 1
+        }
+      })
+      return { pending, pickedUp }
+    },
   },
   mounted() {
     this.loadOrders()
+    this.startPendingAlert()
+  },
+  beforeUnmount() {
+    this.stopPendingAlert()
   },
   methods: {
     async loadOrders() {
@@ -139,6 +185,7 @@ export default {
           withCredentials: true
         })
         this.orders = Array.isArray(data?.orders) ? data.orders : []
+        this.checkPendingAlert()
       } catch (error) {
         console.error('Failed to load deliveries', error)
         this.error = error.response?.data?.message || 'Failed to load deliveries'
@@ -149,6 +196,52 @@ export default {
     applyFilters() {
       this.loadOrders()
     },
+    startPendingAlert() {
+      if (this.pendingAlertInterval) return
+      this.pendingAlertInterval = setInterval(() => {
+        this.checkPendingAlert()
+      }, 180000)
+    },
+    stopPendingAlert() {
+      if (this.pendingAlertInterval) {
+        clearInterval(this.pendingAlertInterval)
+        this.pendingAlertInterval = null
+      }
+    },
+    hasPendingDeliveries() {
+      return this.orders.some((order) => {
+        if (order.delivery_confirmed_at) return false
+        const status = String(order.pickup_status || '').toLowerCase()
+        return status !== 'delivered'
+      })
+    },
+    checkPendingAlert() {
+      if (!this.hasPendingDeliveries()) {
+        this.pendingAlertVisible = false
+        return
+      }
+      this.pendingAlertVisible = true
+      this.playBeep()
+    },
+    playBeep() {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext
+        if (!AudioContext) return
+        const context = new AudioContext()
+        const oscillator = context.createOscillator()
+        const gain = context.createGain()
+        oscillator.type = 'sine'
+        oscillator.frequency.value = 440
+        gain.gain.value = 0.05
+        oscillator.connect(gain)
+        gain.connect(context.destination)
+        oscillator.start()
+        oscillator.stop(context.currentTime + 0.25)
+        oscillator.onended = () => context.close()
+      } catch (error) {
+        console.warn('Beep failed', error)
+      }
+    },
     formatDate(value) {
       if (!value) return '—'
       const parsed = new Date(value)
@@ -157,15 +250,14 @@ export default {
     statusLabel(order) {
       if (order.delivery_confirmed_at) return 'Delivered'
       const status = String(order.pickup_status || order.status || '').toLowerCase()
-      if (status === 'picked_up') return 'Picked up'
-      if (status === 'in_transit') return 'In transit'
-      return 'Awaiting pickup'
+      if (order.picked_up_at || status === 'picked_up') return 'Picked up'
+      return 'Pending'
     },
     statusClass(order) {
       if (order.delivery_confirmed_at) return 'bg-emerald-100 text-emerald-700'
       const status = String(order.pickup_status || '').toLowerCase()
-      if (status === 'picked_up' || status === 'in_transit') {
-        return 'bg-amber-100 text-amber-700'
+      if (order.picked_up_at || status === 'picked_up') {
+        return 'bg-admin-forest/10 text-admin-forest'
       }
       return 'bg-slate-100 text-slate-600'
     },
@@ -174,13 +266,14 @@ export default {
     },
     downloadReport(format = 'csv') {
       if (!this.orders.length) return
-      const headers = ['Order', 'Customer', 'Vendor', 'Status', 'Created At', 'Confirmed At']
+      const headers = ['Order', 'Customer', 'Vendor', 'Status', 'Created At', 'Picked Up At', 'Delivered At']
       const rows = this.orders.map((order) => [
         `#${order.order_number}`,
         order.customer || '',
         order.vendor || '',
         this.statusLabel(order),
         this.formatDate(order.created_at),
+        order.picked_up_at ? this.formatDate(order.picked_up_at) : '',
         order.delivery_confirmed_at ? this.formatDate(order.delivery_confirmed_at) : ''
       ])
       const csv = [headers, ...rows].map((row) => row.map((cell) => `"${(cell || '').toString().replace(/"/g, '""')}"`).join(',')).join('\n')

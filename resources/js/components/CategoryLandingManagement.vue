@@ -2,7 +2,7 @@
   <AdminLayout pageTitle="Category Landing" pageDescription="Manage featured products on category landing pages" activePage="Category Management">
     <template #headerActions>
       <button @click="refresh" class="px-4 py-2 bg-gray-600 text-white text-sm rounded-md hover:bg-gray-700">
-        <i class="fas fa-sync-alt mr-2"></i>Refresh
+        <i class="fa-solid fa-arrows-rotate mr-2"></i>Refresh
       </button>
     </template>
 
@@ -10,10 +10,10 @@
       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
     </div>
 
-    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <!-- Categories list -->
-      <div class="bg-white rounded-lg shadow p-6">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Categories</h3>
+      <div class="bg-white rounded-lg shadow p-4">
+        <h3 class="text-lg font-medium text-gray-900 mb-3">Categories</h3>
         <div class="space-y-2 max-h-[480px] overflow-y-auto">
           <button 
             v-for="c in categories" :key="c.id"
@@ -32,8 +32,8 @@
       </div>
 
       <!-- Selected category details -->
-      <div class="lg:col-span-2 bg-white rounded-lg shadow p-6" v-if="selected">
-        <div class="flex items-center justify-between mb-4">
+      <div class="lg:col-span-2 bg-white rounded-lg shadow p-4" v-if="selected">
+        <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="text-lg font-medium text-gray-900">Featured for "{{ selected.name }}"</h3>
             <div class="text-xs text-gray-500">Slug: {{ selected.slug }}</div>
@@ -42,7 +42,7 @@
         </div>
 
         <!-- Product picker: filter by vendor, search by name, select multiple -->
-        <div class="mb-6 border rounded-lg p-4 bg-gray-50">
+        <div class="mb-4 border rounded-lg p-3 bg-gray-50">
           <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">Vendor</label>
@@ -308,7 +308,8 @@ export default {
 
     const removeItem = async (item) => {
       if (!selected.value) return
-      if (!confirm('Remove this featured item?')) return
+      const ok = await window.AppConfirm?.('Remove this featured item?')
+      if (!ok) return
       try {
         const res = await fetch(`/api/admin/category-landing/${selected.value.slug}/${item.id}`, {
           method: 'DELETE',

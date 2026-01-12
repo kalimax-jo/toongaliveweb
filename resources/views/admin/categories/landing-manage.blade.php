@@ -18,7 +18,7 @@
 
   @if (!isset($category))
     <div class="card mb-4">
-      <div class="card-header"><i class="fas fa-layer-group me-1"></i>Select a Category</div>
+      <div class="card-header"><i class="fa-solid fa-layer-group me-1"></i>Select a Category</div>
       <div class="card-body">
         <div class="row g-3">
           @foreach ($categories as $cat)
@@ -43,7 +43,7 @@
     <div class="card mb-4">
       <div class="card-header d-flex justify-content-between align-items-center">
         <div>
-          <i class="fas fa-layer-group me-1"></i> Featured for "{{ $category->name }}"
+          <i class="fa-solid fa-layer-group me-1"></i> Featured for "{{ $category->name }}"
         </div>
         <div>
           <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.categories.landing.index') }}">Back to Categories</a>
@@ -90,7 +90,7 @@
                           <button class="btn btn-sm btn-primary">Save</button>
                         </div>
                         <div class="col-auto">
-                          <form method="POST" action="{{ route('admin.categories.landing.destroy', [$category->slug, $item->id]) }}" onsubmit="return confirm('Remove this featured item?')">
+                          <form method="POST" action="{{ route('admin.categories.landing.destroy', [$category->slug, $item->id]) }}" data-confirm="Remove this featured item?">
                             @csrf
                             @method('DELETE')
                             <button class="btn btn-sm btn-danger">Delete</button>
@@ -108,7 +108,7 @@
     </div>
 
     <div class="card mb-4">
-      <div class="card-header"><i class="fas fa-plus me-1"></i> Add Featured Product</div>
+      <div class="card-header"><i class="fa-solid fa-plus me-1"></i> Add Featured Product</div>
       <div class="card-body">
         <form method="POST" action="{{ route('admin.categories.landing.store', $category->slug) }}">
           @csrf

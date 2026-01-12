@@ -54,12 +54,10 @@ class VendorPortalController extends Controller
             'customer_name' => $customerName,
             'pickup_status' => $order->pickup_status,
             'picked_up_at' => $order->picked_up_at,
-            'delivery_confirmed_at' => $order->delivery_confirmed_at,
             'driver_name' => $order->driver_name,
             'driver_phone' => $order->driver_phone,
             'driver_email' => $order->driver?->email,
             'delivery_qr_token' => $order->delivery_qr_token,
-            'delivery_qr_url' => $order->delivery_qr_token ? url('/driver/confirm/' . $order->delivery_qr_token) : null,
         ];
     }
 
@@ -348,13 +346,16 @@ class VendorPortalController extends Controller
             abort(403, 'You cannot modify this order');
         }
 
+        return response()->json([
+            'message' => 'Delivery updates are managed by drivers only.',
+        ], 403);
+
         $validated = $request->validate([
             'driver_name' => 'nullable|string|max:255',
             'driver_phone' => 'nullable|string|max:50',
             'driver_email' => 'nullable|email',
-            'pickup_status' => 'nullable|in:awaiting_pickup,picked_up,in_transit,delivered',
+            'pickup_status' => 'nullable|in:awaiting_pickup,picked_up,delivered',
             'mark_picked_up' => 'nullable|boolean',
-            'mark_delivered' => 'nullable|boolean',
         ]);
 
         $driverUser = null;
@@ -413,13 +414,6 @@ class VendorPortalController extends Controller
             if ($validated['pickup_status'] === 'picked_up' && !$order->picked_up_at) {
                 $order->picked_up_at = now();
             }
-        }
-
-        if (!empty($validated['mark_delivered'])) {
-            $order->pickup_status = 'delivered';
-            $order->delivery_confirmed_at = now();
-            $order->delivered_at = $order->delivered_at ?? now();
-            $order->status = 'delivered';
         }
 
         $order->save();

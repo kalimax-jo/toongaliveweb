@@ -385,7 +385,10 @@ export default {
     }
 
     const rejectPartner = async (partner) => {
-      if (!confirm(`Are you sure you want to reject ${partner.company_name}?`)) return
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm(`Are you sure you want to reject ${partner.company_name}?`)
+        : Promise.resolve(false))
+      if (!confirmed) return
       
       try {
         await axios.post(`/api/admin/partners/${partner.id}/reject`)
@@ -399,7 +402,10 @@ export default {
     }
 
     const approveAllPending = async () => {
-      if (!confirm('Are you sure you want to approve all pending partners?')) return
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm('Are you sure you want to approve all pending partners?')
+        : Promise.resolve(false))
+      if (!confirmed) return
       
       try {
         const pendingPartners = partners.value.data.filter(p => p.status === 'pending')
@@ -425,7 +431,10 @@ export default {
     }
 
     const deletePartner = async (partner) => {
-      if (!confirm(`Are you sure you want to delete ${partner.company_name}? This action cannot be undone.`)) return
+      const confirmed = await (window.AppConfirm
+        ? window.AppConfirm(`Are you sure you want to delete ${partner.company_name}? This action cannot be undone.`)
+        : Promise.resolve(false))
+      if (!confirmed) return
       
       try {
         await axios.delete(`/api/admin/partners/${partner.id}`)

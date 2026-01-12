@@ -15,8 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'track.admin' => \App\Http\Middleware\TrackAdminNavigation::class,
             'ensure.admin' => \App\Http\Middleware\EnsureAdmin::class,
+            'ensure.accountant' => \App\Http\Middleware\EnsureAccountant::class,
+            'ensure.driver' => \App\Http\Middleware\EnsureDriver::class,
+            'ensure.user' => \App\Http\Middleware\EnsureUser::class,
             'ensure.vendor' => \App\Http\Middleware\EnsureVendor::class,
             'ensure.sales' => \App\Http\Middleware\EnsureSales::class,
+            'ensure.partner' => \App\Http\Middleware\EnsurePartner::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

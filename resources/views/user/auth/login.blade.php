@@ -33,10 +33,12 @@
       <!-- Right: Form -->
       <div class="p-8 md:p-10 bg-neutral-900 relative">
         <div class="mb-6">
-          <div class="flex items-center gap-2">
-            <span class="text-2xl font-extrabold tracking-tight text-amber-400">TOONGA</span>
-            
-            <span class="text-xs text-neutral-400">Save While Spending</span>
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl font-extrabold tracking-tight text-amber-400">TOONGA</span>
+              <span class="text-xs text-neutral-400">Save While Spending</span>
+            </div>
+            <a href="{{ url('/') }}" class="inline-flex items-center text-xs text-neutral-300 hover:text-white border border-neutral-700/60 hover:border-amber-400/60 px-3 py-1.5 rounded-full transition-colors">Back to Home</a>
           </div>
           <p class="text-sm text-neutral-300 mt-1">Sign in to your account</p>
         </div>

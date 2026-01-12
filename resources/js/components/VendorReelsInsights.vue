@@ -1,6 +1,6 @@
 <template>
   <VendorLayout pageTitle="Reels Engagement" pageDescription="Understand how shoppers interact with your reels">
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
       <div class="bg-white border border-gray-200 rounded-xl p-4 text-center">
         <p class="text-xs text-gray-500 uppercase tracking-wide">Reels</p>
         <p class="text-2xl font-semibold text-gray-900 mt-1">{{ summary.total_reels }}</p>
@@ -16,10 +16,6 @@
       <div class="bg-white border border-gray-200 rounded-xl p-4 text-center">
         <p class="text-xs text-gray-500 uppercase tracking-wide">Comments</p>
         <p class="text-2xl font-semibold text-gray-900 mt-1">{{ formatNumber(summary.comments) }}</p>
-      </div>
-      <div class="bg-white border border-gray-200 rounded-xl p-4 text-center">
-        <p class="text-xs text-gray-500 uppercase tracking-wide">Followers</p>
-        <p class="text-2xl font-semibold text-gray-900 mt-1">{{ formatNumber(summary.followers) }}</p>
       </div>
     </div>
 
@@ -104,7 +100,7 @@ export default {
   components: { VendorLayout },
   data() {
     return {
-      summary: { total_reels: 0, views: 0, likes: 0, comments: 0, saves: 0, followers: 0 },
+      summary: { total_reels: 0, views: 0, likes: 0, comments: 0 },
       reels: [],
       filters: { search: '' },
       pagination: { page: 1, perPage: 10, lastPage: 1 },

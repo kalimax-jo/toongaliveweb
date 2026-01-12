@@ -75,8 +75,8 @@
         </div>
       </section>
 
-      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm">
-        <div class="p-5 border-b border-slate-100 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+      <section class="admin-card">
+        <div class="admin-card-header flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p class="text-sm font-semibold text-slate-900">Ticket queue</p>
             <p class="text-xs text-slate-500">Page {{ pagination.page }} of {{ pagination.lastPage }}</p>
@@ -84,8 +84,8 @@
           <p class="text-xs text-slate-500">{{ formatNumber(pagination.total) }} total tickets</p>
         </div>
         <div v-if="loading" class="p-10 text-center text-slate-500 text-sm">Loading tickets…</div>
-        <div v-else class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <div v-else class="admin-table-wrap">
+          <table class="admin-table">
             <thead class="bg-slate-50">
               <tr>
                 <th class="px-4 py-3 text-left font-semibold text-slate-500 uppercase text-xs">Ticket</th>
@@ -140,7 +140,7 @@
             </tbody>
           </table>
         </div>
-        <div class="p-4 border-t border-slate-100 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div class="admin-card-footer flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div class="text-xs text-slate-500">
             Showing {{ tickets.length }} of {{ formatNumber(pagination.total) }} tickets
           </div>

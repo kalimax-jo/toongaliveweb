@@ -53,7 +53,7 @@
     </template>
 
     <div class="nightlife-management">
-      <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="inline-flex rounded-2xl border border-gray-200 bg-white p-1 shadow-sm">
           <button
             type="button"
@@ -92,31 +92,41 @@
       <template v-if="activeTab === 'videos'">
       <div class="space-y-6">
         <!-- Inline Create/Edit Form -->
-        <div v-if="showForm" class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
-        <!-- Form Header -->
-        <div class="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <div class="bg-white/20 backdrop-blur-sm rounded-lg p-2">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div>
-                <h3 class="text-xl font-bold text-white">{{ isEditing ? 'Edit Reel' : 'Create New Reel' }}</h3>
-                <p class="text-purple-100 text-sm">{{ isEditing ? 'Update reel details' : 'Add a new reel to your collection' }}</p>
-              </div>
-            </div>
-            <button @click="closeForm" class="text-white hover:bg-white/20 rounded-lg p-2 transition-colors">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        </div>
+        <teleport to="body">
+          <div v-if="showForm" class="fixed inset-0 z-[70] flex items-start justify-center p-4 sm:p-6" data-admin-shell>
+            <button
+              type="button"
+              class="absolute inset-0 bg-black/60"
+              @click="closeForm"
+              aria-label="Close"
+            ></button>
 
-        <!-- Form Body -->
-        <div class="p-6 space-y-6">
+            <div class="relative w-full max-w-4xl" @click.stop>
+              <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden max-h-[calc(100vh-2rem)]">
+              <!-- Form Header -->
+              <div class="bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="bg-white/20 backdrop-blur-sm rounded-lg p-2">
+                      <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="text-xl font-bold text-white">{{ isEditing ? 'Edit Reel' : 'Create New Reel' }}</h3>
+                      <p class="text-purple-100 text-sm">{{ isEditing ? 'Update reel details' : 'Add a new reel to your collection' }}</p>
+                    </div>
+                  </div>
+                  <button @click="closeForm" class="text-white hover:bg-white/20 rounded-lg p-2 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Form Body -->
+              <div class="p-6 space-y-6 overflow-y-auto max-h-[calc(100vh-2rem-72px)]">
           <!-- Title and Description Row -->
           <div class="grid grid-cols-1 gap-6">
             <div>
@@ -190,32 +200,42 @@
                 <div class="absolute inset-0 flex items-center">
                   <div class="w-full border-t border-gray-300"></div>
                 </div>
-                <div class="relative flex justify-center text-sm">
-                  <span class="px-3 bg-gray-50 text-gray-500 font-medium">OR</span>
-                </div>
+              <div class="relative flex justify-center text-sm">
+                <span class="px-3 bg-gray-50 text-gray-500 font-medium">OR</span>
               </div>
-              
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Upload Video File</label>
-                <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-purple-400 transition-colors">
-                  <div class="space-y-1 text-center">
-                    <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-                      <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                    <div class="flex text-sm text-gray-600">
-                      <label class="relative cursor-pointer bg-white rounded-md font-medium text-purple-600 hover:text-purple-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-purple-500 px-2">
-                        <span>Upload a file</span>
-                        <input ref="videoFile" @change="onFileSelected" type="file" accept="video/*" class="sr-only" />
-                      </label>
-                      <p class="pl-1">or drag and drop</p>
-                    </div>
-                    <p class="text-xs text-gray-500">MP4, MOV up to 50MB</p>
+            </div>
+            
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Upload Video File</label>
+              <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-purple-400 transition-colors">
+                <div class="space-y-1 text-center">
+                  <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <div class="flex text-sm text-gray-600">
+                    <label class="relative cursor-pointer bg-white rounded-md font-medium text-purple-600 hover:text-purple-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-purple-500 px-2">
+                      <span>Upload a file</span>
+                      <input ref="videoFile" @change="onFileSelected" type="file" accept="video/*" class="sr-only" />
+                    </label>
+                    <p class="pl-1">or drag and drop</p>
                   </div>
+                  <p class="text-xs text-gray-500">MP4, MOV up to 50MB</p>
                 </div>
               </div>
+            </div>
 
-              <!-- Video Preview -->
-              <div v-if="preview.type" class="mt-4 bg-white rounded-lg p-4 border border-gray-200">
+            <div v-if="uploadProgress !== null" class="mt-3 space-y-1">
+              <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div class="h-full bg-purple-500 transition-all" :style="{ width: `${uploadProgress}%` }"></div>
+              </div>
+              <p class="text-xs text-purple-600 flex justify-between">
+                <span>Uploading video{{ uploadProgress === 100 ? ' (finalizing...)' : '' }}</span>
+                <span>{{ uploadProgress }}%</span>
+              </p>
+            </div>
+
+            <!-- Video Preview -->
+            <div v-if="preview.type" class="mt-4 bg-white rounded-lg p-4 border border-gray-200">
                 <div class="flex items-center justify-between mb-3">
                   <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
                     <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
@@ -309,6 +329,7 @@
               <p v-else class="mt-3 text-xs text-gray-500">Select a vendor to ensure reels display the correct business attribution.</p>
             </div>
           </div>
+        </div>
 
                   <!-- Form Footer -->
         <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-between">
@@ -330,8 +351,10 @@
             {{ submitting ? 'Saving...' : (isEditing ? 'Update Reel' : 'Create Reel') }}
           </button>
         </div>
-      </div>
-        </div>
+              </div>
+            </div>
+          </div>
+        </teleport>
 
         <!-- Videos Table -->
         <div class="bg-white shadow overflow-hidden sm:rounded-md">
@@ -348,7 +371,7 @@
 
           <div v-else>
             <!-- Card Grid View -->
-            <div v-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div v-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               <div v-for="video in (videos.data || videos)" :key="video.id" class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition-shadow">
                 <!-- Video Thumbnail -->
                 <div class="relative aspect-[9/16] bg-gray-900 group cursor-pointer" @click="openPreview(video)">
@@ -437,9 +460,6 @@
                   
                   <!-- Actions -->
                   <div class="flex flex-wrap gap-2">
-                    <a :href="`/admin/reels/${video.id}/preview`" target="_blank" class="flex-1 text-center px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded text-xs font-medium transition-colors">
-                      View
-                    </a>
                     <button @click="editVideo(video)" class="flex-1 text-center px-3 py-1.5 bg-gray-50 text-gray-600 hover:bg-gray-100 rounded text-xs font-medium transition-colors">
                       Edit
                     </button>
@@ -576,7 +596,6 @@
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div class="flex flex-col gap-1">
                         <div class="flex gap-1">
-                          <a :href="`/admin/reels/${video.id}/preview`" target="_blank" class="text-blue-600 hover:text-blue-900 text-xs">View</a>
                           <button @click="editVideo(video)" class="text-gray-600 hover:text-gray-900 text-xs">Edit</button>
                           <button @click="deleteVideo(video)" class="text-red-600 hover:text-red-900 text-xs">Delete</button>
                         </div>
@@ -715,7 +734,7 @@
       </template>
 
       <transition name="fade">
-        <div v-if="offerModal.open" class="fixed inset-0 z-50 flex items-center justify-center px-4">
+        <div v-if="offerModal.open" class="fixed inset-0 z-50 flex items-center justify-center px-4" data-admin-shell>
           <div class="absolute inset-0 bg-black/60" @click="closeOfferModal"></div>
           <div class="relative w-full max-w-3xl rounded-2xl bg-white shadow-2xl">
             <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
@@ -939,6 +958,7 @@ const blankOffer = () => ({
       vendorSearchTimeout: null,
       preview: { type: null, embed: null, preview: null, tmp_path: null },
       selectedFile: null,
+      uploadProgress: null,
       offerModal: { open: false, loading: false, saving: false, productId: null, reel: null },
       offerForm: blankOffer(),
       offerErrors: {},
@@ -1106,6 +1126,7 @@ const blankOffer = () => ({
     async submitForm() {
       try {
         this.submitting = true
+        this.uploadProgress = null
         const vendorId = this.deriveVendorId(this.selectedVendor) ?? this.form.vendor_id ?? null
         if (!vendorId) {
           alert('Please select a vendor to attach to this reel.')
@@ -1121,9 +1142,13 @@ const blankOffer = () => ({
           fd.append('is_active', this.form.is_active ? 1 : 0)
           fd.append('vendor_id', this.form.vendor_id)
           fd.append('video_file', this.selectedFile)
+          const config = {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            onUploadProgress: this.handleUploadProgress,
+          }
           response = this.isEditing && this.currentVideo
-            ? await axios.post(`/api/${this.apiBase}/reels/${this.currentVideo.id}?_method=PUT`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
-            : await axios.post(`/api/${this.apiBase}/reels`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+            ? await axios.post(`/api/${this.apiBase}/reels/${this.currentVideo.id}?_method=PUT`, fd, config)
+            : await axios.post(`/api/${this.apiBase}/reels`, fd, config)
         } else {
           response = this.isEditing && this.currentVideo
             ? await axios.put(`/api/${this.apiBase}/reels/${this.currentVideo.id}`, this.form)
@@ -1133,14 +1158,26 @@ const blankOffer = () => ({
         this.closeForm(); this.loadVideos()
       } catch (error) {
         if (error.response?.status === 422) this.errors = error.response.data.errors; else alert(error.response?.data?.error || 'An error occurred')
-      } finally { this.submitting = false }
+      } finally { this.submitting = false; this.uploadProgress = null }
     },
     async openPreview(video) {
-      if (!video?.id) return
+      console.log('openPreview called with video:', video);
+      if (!video) {
+        console.error('Video object is null or undefined');
+        alert('Cannot open preview: Video data is missing');
+        return;
+      }
+      if (!video.id) {
+        console.error('Video ID is missing:', video);
+        alert('Cannot open preview: Video ID is missing');
+        return;
+      }
       const base = this.isSalesMode ? '/sales/reels' : '/admin/reels'
-      window.open(`${base}/${video.id}/preview`, '_blank')
+      const url = `${base}/${video.id}/preview`;
+      console.log('Opening preview URL:', url);
+      window.open(url, '_blank')
     },
-    async deleteVideo(video) { if (!confirm('Delete this video?')) return; await axios.delete(`/api/${this.apiBase}/reels/${video.id}`); this.loadVideos() },
+    async deleteVideo(video) { const ok = await window.AppConfirm?.('Delete this video?'); if (!ok) return; await axios.delete(`/api/${this.apiBase}/reels/${video.id}`); this.loadVideos() },
     resolveVideoVendor(video) {
       if (!video) return null
       return video.vendor_profile || video.vendorProfile || video.vendor || (video.product && video.product.vendor) || null
@@ -1358,7 +1395,8 @@ const blankOffer = () => ({
     },
     async deleteOffer() {
       if (!this.offerModal.productId) return;
-      if (!confirm('Remove this offer from the reel?')) return;
+      const ok = await window.AppConfirm?.('Remove this offer from the reel?')
+      if (!ok) return;
       try {
         await axios.delete(`/api/${this.offerApiBase}/reel-products/${this.offerModal.productId}`);
         if (this.offerModal.reel) {
@@ -1372,7 +1410,8 @@ const blankOffer = () => ({
     },
     async deleteOfferFromList(offer) {
       if (!offer?.id) return;
-      if (!confirm('Delete this offer?')) return;
+      const ok = await window.AppConfirm?.('Delete this offer?')
+      if (!ok) return;
       try {
         await axios.delete(`/api/${this.offerApiBase}/reel-products/${offer.id}`);
         const reel = this.findVideoById(offer.reel_id);
@@ -1398,6 +1437,7 @@ const blankOffer = () => ({
       this.errors = {}
       this.preview = { type: null, embed: null, preview: null, tmp_path: null }
       this.selectedFile = null
+      this.uploadProgress = null
       this.clearSelectedVendor()
     },
     closeForm() {
@@ -1408,7 +1448,16 @@ const blankOffer = () => ({
       this.errors = {}
       this.preview = { type: null, embed: null, preview: null, tmp_path: null }
       this.selectedFile = null
+      this.uploadProgress = null
       this.clearSelectedVendor()
+    },
+    handleUploadProgress(event) {
+      if (!event.lengthComputable) {
+        this.uploadProgress = null
+        return
+      }
+      const percent = Math.min(100, Math.round((event.loaded / event.total) * 100))
+      this.uploadProgress = percent
     },
   }
 }

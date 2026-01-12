@@ -43,7 +43,7 @@
                         <h2 class="text-lg font-medium text-gray-900">Reward Settings</h2>
                         <p class="text-sm text-gray-500">Configure rates and limits for the rewards system</p>
                     </div>
-                    <form @submit.prevent="updateSettings" class="p-6 space-y-6">
+                    <form @submit.prevent="updateSettings" class="p-4 space-y-4">
                         <!-- Conversion Rate Overview Card -->
                         <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-6 mb-6">
                             <div class="flex items-center justify-between">
@@ -52,11 +52,14 @@
                                     <p class="text-sm text-blue-700 mt-1">How customers earn miles from their spending</p>
                                 </div>
                                 <div class="text-right">
-                                    <div class="text-3xl font-bold text-blue-900">
-                                        RWF {{ formatNumber(settings.miles_conversion_rate || 1000) }} = 1 Mile
+                                    <div v-if="hasSetting('miles_conversion_rate')" class="text-3xl font-bold text-blue-900">
+                                        RWF {{ formatNumber(settings.miles_conversion_rate) }} = 1 Mile
                                     </div>
-                                    <p class="text-sm text-blue-600 mt-1">
-                                        Spend RWF {{ formatNumber(settings.miles_conversion_rate || 1000) }} to earn 1 mile
+                                    <p v-if="hasSetting('miles_conversion_rate')" class="text-sm text-blue-600 mt-1">
+                                        Spend RWF {{ formatNumber(settings.miles_conversion_rate) }} to earn 1 mile
+                                    </p>
+                                    <p v-else class="text-sm text-blue-600 mt-1">
+                                        Set a conversion rate to enable miles.
                                     </p>
                                 </div>
                             </div>
@@ -90,8 +93,8 @@
                                     </div>
                                 </div>
                                 <div class="mt-2 p-3 bg-green-50 rounded-md">
-                                    <p class="text-xs text-green-700">
-                                        <strong>Example:</strong> Customer spends RWF {{ formatNumber(settings.miles_conversion_rate || 1000) }} → earns 1 mile
+                                    <p v-if="hasSetting('miles_conversion_rate')" class="text-xs text-green-700">
+                                        Customer spends RWF {{ formatNumber(settings.miles_conversion_rate) }} → earns 1 mile
                                     </p>
                                 </div>
                             </div>
@@ -121,8 +124,8 @@
                                     </div>
                                 </div>
                                 <div class="mt-2 p-3 bg-purple-50 rounded-md">
-                                    <p class="text-xs text-purple-700">
-                                        <strong>Example:</strong> {{ settings.cashback_percentage || 2 }}% cashback on RWF 10,000 = RWF {{ formatNumber((settings.cashback_percentage || 2) * 100) }}
+                                    <p v-if="hasSetting('cashback_percentage')" class="text-xs text-purple-700">
+                                        {{ settings.cashback_percentage }}% cashback on RWF 10,000 = RWF {{ formatNumber(Number(settings.cashback_percentage) * 100) }}
                                     </p>
                                 </div>
                             </div>
@@ -154,8 +157,8 @@
                                     >
                                 </div>
                                 <div class="mt-2 p-3 bg-yellow-50 rounded-md">
-                                    <p class="text-xs text-yellow-700">
-                                        <strong>Redemption Value:</strong> 1 mile = RWF {{ settings.miles_to_currency_rate || 10 }}
+                                    <p v-if="hasSetting('miles_to_currency_rate')" class="text-xs text-yellow-700">
+                                        1 mile = RWF {{ settings.miles_to_currency_rate }}
                                     </p>
                                 </div>
                             </div>
@@ -183,8 +186,8 @@
                                     </div>
                                 </div>
                                 <div class="mt-2 p-3 bg-red-50 rounded-md">
-                                    <p class="text-xs text-red-700">
-                                        <strong>Minimum to redeem:</strong> {{ formatNumber(settings.minimum_redemption_miles || 1000) }} miles = RWF {{ formatNumber((settings.minimum_redemption_miles || 1000) * (settings.miles_to_currency_rate || 10)) }}
+                                    <p v-if="hasSetting('minimum_redemption_miles') && hasSetting('miles_to_currency_rate')" class="text-xs text-red-700">
+                                        Minimum to redeem: {{ formatNumber(settings.minimum_redemption_miles) }} miles = RWF {{ formatNumber(Number(settings.minimum_redemption_miles) * Number(settings.miles_to_currency_rate)) }}
                                     </p>
                                 </div>
                             </div>
@@ -279,8 +282,8 @@
                                     </div>
                                 </div>
                                 <div class="mt-2 p-3 bg-orange-50 rounded-md">
-                                    <p class="text-xs text-orange-700">
-                                        <strong>Expiry:</strong> Miles will expire after {{ settings.reward_expiry_days || 365 }} days from earning date
+                                    <p v-if="hasSetting('reward_expiry_days')" class="text-xs text-orange-700">
+                                        Miles will expire after {{ settings.reward_expiry_days }} days from earning date
                                     </p>
                                 </div>
                             </div>
@@ -307,7 +310,7 @@
             <div v-show="activeTab === 'analytics'" class="space-y-6">
                 <!-- Overview Cards -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div v-if="hasKey(analytics.overview, 'users_with_miles')" class="bg-white overflow-hidden shadow rounded-lg">
                         <div class="p-5">
                             <div class="flex items-center">
                                 <div class="flex-shrink-0">
@@ -318,14 +321,14 @@
                                 <div class="ml-5 w-0 flex-1">
                                     <dl>
                                         <dt class="text-sm font-medium text-gray-500 truncate">Users with Miles</dt>
-                                        <dd class="text-lg font-medium text-gray-900">{{ analytics.overview?.users_with_miles || 0 }}</dd>
+                                        <dd class="text-lg font-medium text-gray-900">{{ analytics.overview.users_with_miles }}</dd>
                                     </dl>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div v-if="hasKey(analytics.overview, 'total_miles_issued')" class="bg-white overflow-hidden shadow rounded-lg">
                         <div class="p-5">
                             <div class="flex items-center">
                                 <div class="flex-shrink-0">
@@ -336,14 +339,14 @@
                                 <div class="ml-5 w-0 flex-1">
                                     <dl>
                                         <dt class="text-sm font-medium text-gray-500 truncate">Total Miles Issued</dt>
-                                        <dd class="text-lg font-medium text-gray-900">{{ formatNumber(analytics.overview?.total_miles_issued || 0) }}</dd>
+                                        <dd class="text-lg font-medium text-gray-900">{{ formatNumber(analytics.overview.total_miles_issued) }}</dd>
                                     </dl>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg-white overflow-hidden shadow rounded-lg">
+                    <div v-if="hasKey(analytics.overview, 'total_miles_balance')" class="bg-white overflow-hidden shadow rounded-lg">
                         <div class="p-5">
                             <div class="flex items-center">
                                 <div class="flex-shrink-0">
@@ -354,7 +357,7 @@
                                 <div class="ml-5 w-0 flex-1">
                                     <dl>
                                         <dt class="text-sm font-medium text-gray-500 truncate">Total Miles Balance</dt>
-                                        <dd class="text-lg font-medium text-gray-900">{{ formatNumber(analytics.overview?.total_miles_balance || 0) }}</dd>
+                                        <dd class="text-lg font-medium text-gray-900">{{ formatNumber(analytics.overview.total_miles_balance) }}</dd>
                                     </dl>
                                 </div>
                             </div>
@@ -490,8 +493,8 @@
                             <h2 class="text-2xl font-bold">Users with Miles Overview</h2>
                             <p class="text-blue-100 mt-1">View all users with miles and track expiring miles for {{ currentMonth }}</p>
                         </div>
-                        <div class="text-right">
-                            <div class="text-3xl font-bold">{{ usersMilesSummary.summary?.total_users_with_miles || 0 }}</div>
+                        <div v-if="hasKey(usersMilesSummary.summary, 'total_users_with_miles')" class="text-right">
+                            <div class="text-3xl font-bold">{{ usersMilesSummary.summary.total_users_with_miles }}</div>
                             <div class="text-blue-100 text-sm">Users with Miles</div>
                         </div>
                     </div>
@@ -499,7 +502,7 @@
 
                 <!-- Summary Cards -->
                 <div v-if="usersMilesSummary.summary" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-gradient-to-br from-green-50 to-green-100 border-l-4 border-green-400 rounded-lg p-6 shadow-md">
+                    <div v-if="hasKey(usersMilesSummary.summary, 'total_miles_across_users')" class="bg-gradient-to-br from-green-50 to-green-100 border-l-4 border-green-400 rounded-lg p-6 shadow-md">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
                                 <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
@@ -510,13 +513,13 @@
                             </div>
                             <div class="ml-4">
                                 <h4 class="text-lg font-semibold text-green-800">Total Available Miles</h4>
-                                <p class="text-2xl font-bold text-green-900">{{ formatNumber(usersMilesSummary.summary?.total_miles_across_users || 0) }}</p>
+                                <p class="text-2xl font-bold text-green-900">{{ formatNumber(usersMilesSummary.summary.total_miles_across_users) }}</p>
                                 <p class="text-sm text-green-700">across all users</p>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="bg-gradient-to-br from-yellow-50 to-yellow-100 border-l-4 border-yellow-400 rounded-lg p-6 shadow-md">
+                    <div v-if="hasKey(usersMilesSummary.summary, 'total_expiring_this_month')" class="bg-gradient-to-br from-yellow-50 to-yellow-100 border-l-4 border-yellow-400 rounded-lg p-6 shadow-md">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
                                 <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
@@ -527,13 +530,13 @@
                             </div>
                             <div class="ml-4">
                                 <h4 class="text-lg font-semibold text-yellow-800">Expiring This Month</h4>
-                                <p class="text-2xl font-bold text-yellow-900">{{ formatNumber(usersMilesSummary.summary?.total_expiring_this_month || 0) }}</p>
+                                <p class="text-2xl font-bold text-yellow-900">{{ formatNumber(usersMilesSummary.summary.total_expiring_this_month) }}</p>
                                 <p class="text-sm text-yellow-700">miles at risk</p>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 border-l-4 border-blue-400 rounded-lg p-6 shadow-md">
+                    <div v-if="hasKey(usersMilesSummary.summary, 'current_month')" class="bg-gradient-to-br from-blue-50 to-blue-100 border-l-4 border-blue-400 rounded-lg p-6 shadow-md">
                         <div class="flex items-center">
                             <div class="flex-shrink-0">
                                 <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
@@ -544,7 +547,7 @@
                             </div>
                             <div class="ml-4">
                                 <h4 class="text-lg font-semibold text-blue-800">Current Period</h4>
-                                <p class="text-2xl font-bold text-blue-900">{{ usersMilesSummary.summary?.current_month || 'N/A' }}</p>
+                                <p class="text-2xl font-bold text-blue-900">{{ usersMilesSummary.summary.current_month }}</p>
                                 <p class="text-sm text-blue-700">tracking period</p>
                             </div>
                         </div>
@@ -821,6 +824,18 @@ export default {
         this.loadUsersMilesSummary();
     },
     methods: {
+        hasValue(value) {
+            return value !== null && value !== undefined && value !== '';
+        },
+
+        hasKey(obj, key) {
+            return !!obj && Object.prototype.hasOwnProperty.call(obj, key) && this.hasValue(obj[key]);
+        },
+
+        hasSetting(key) {
+            return this.hasKey(this.settings, key);
+        },
+
         async loadData() {
             await Promise.all([
                 this.loadSettings(),

@@ -40,7 +40,7 @@ class AccountOverviewController extends Controller
             ->with('user:id,name,phone')
             ->orderByDesc('updated_at')
             ->limit(5)
-            ->get(['id', 'order_number', 'pickup_status', 'driver_name', 'driver_phone', 'shipping_address', 'created_at', 'delivery_confirmed_at', 'user_id']);
+            ->get(['id', 'order_number', 'pickup_status', 'driver_name', 'driver_phone', 'shipping_address', 'created_at', 'user_id']);
 
         $miles = UserMiles::where('user_id', $user->id)->first();
         $milesHistory = MilesTransaction::where('user_id', $user->id)
@@ -110,7 +110,6 @@ class AccountOverviewController extends Controller
                     'customer_phone' => $order->user?->phone,
                     'shipping_address' => $order->shipping_address,
                     'created_at' => $order->created_at,
-                    'delivery_confirmed_at' => $order->delivery_confirmed_at,
                 ]),
                 'count' => $activeDeliveries->count(),
             ],

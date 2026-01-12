@@ -12,7 +12,7 @@
           @click="updateProduct" 
           class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex items-center space-x-2"
         >
-          <i class="fas fa-save mr-2"></i>
+          <i class="fa-solid fa-floppy-disk mr-2"></i>
           <span>Save Changes</span>
         </button>
         <a 
@@ -193,7 +193,7 @@
                           <span class="font-medium">{{ getOptionLabel(opt) }}</span>
                           <i
                             v-if="attributeValues[attr.id] === getOptionValue(opt)"
-                            class="fas fa-check text-xs text-blue-600"
+                            class="fa-solid fa-check text-xs text-blue-600"
                           ></i>
                         </label>
                       </div>
@@ -220,7 +220,7 @@
                           <span class="font-medium">{{ getOptionLabel(opt) }}</span>
                           <i
                             v-if="isOptionSelected(attr.id, getOptionValue(opt))"
-                            class="fas fa-check text-xs text-blue-600"
+                            class="fa-solid fa-check text-xs text-blue-600"
                           ></i>
                         </label>
                       </div>
@@ -387,12 +387,12 @@
                     @click="deleteImage(image.id)"
                     class="absolute top-2 right-2 bg-white rounded-full w-6 h-6 flex items-center justify-center shadow opacity-0 group-hover:opacity-100 transition-opacity"
                   >
-                    <i class="fas fa-times text-red-500"></i>
+                    <i class="fa-solid fa-xmark text-red-500"></i>
                   </button>
                 </div>
               </div>
               <div v-else class="bg-gray-100 p-8 flex flex-col items-center justify-center rounded border border-gray-200">
-                <i class="fas fa-image text-gray-400 text-3xl mb-2"></i>
+                <i class="fa-solid fa-image text-gray-400 text-3xl mb-2"></i>
                     <p class="text-gray-500">No images uploaded</p>
               </div>
             </div>
@@ -444,7 +444,7 @@
                     class="absolute top-2 right-2 bg-white rounded-full w-6 h-6 flex items-center justify-center shadow opacity-0 group-hover:opacity-100 transition-opacity"
                     title="Remove image"
                   >
-                    <i class="fas fa-times text-red-500"></i>
+                    <i class="fa-solid fa-xmark text-red-500"></i>
                   </button>
                 </div>
               </div>
