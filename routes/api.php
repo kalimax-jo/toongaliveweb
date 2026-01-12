@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureDriver;
 use App\Http\Controllers\Api\SalesAnalyticsController;
 use App\Http\Controllers\Api\SalesReportsController;
 use App\Http\Controllers\Api\DriverPortalController;
+use App\Http\Controllers\Api\HomeController;
 
 /*
 |--------------------------------------------------------------------------
@@ -35,6 +36,7 @@ Route::prefix('auth')->group(function () {
 
 // Orders + Payments (Sanctum user)
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/home', HomeController::class);
     Route::post('/orders/{order}/pay', [\App\Http\Controllers\Api\PaymentController::class, 'initiate']);
     Route::get('/payments/{payment}/status', [\App\Http\Controllers\Api\PaymentController::class, 'status']);
     Route::post('/admin/payments/{payment}/vendor-payout', [\App\Http\Controllers\Api\PaymentController::class, 'triggerVendorPayout'])
@@ -51,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::post('/momo/callback', [\App\Http\Controllers\Api\PaymentController::class, 'callback']);
 
 // Public helpers
+Route::get('/categories/landing', [\App\Http\Controllers\Api\PublicCategoryController::class, 'landing']);
 Route::get('/categories/{slug}/featured', [\App\Http\Controllers\Api\PublicCategoryController::class, 'featured']);
 Route::get('/public/vendors-simple', [\App\Http\Controllers\Api\PublicVendorController::class, 'simple']);
 
@@ -78,13 +81,13 @@ Route::prefix('public')->group(function () {
     });
 });
 
-// Reels (generic controller used elsewhere)
+// Reels (stateless API for mobile/web clients without cookies)
 Route::get('/reels', [\App\Http\Controllers\Api\ReelController::class, 'index']);
 Route::get('/reels/{id}', [\App\Http\Controllers\Api\ReelController::class, 'show']);
 Route::post('/reels/{id}/view', [\App\Http\Controllers\Api\ReelController::class, 'view']);
+Route::post('/reels/{id}/comments', [\App\Http\Controllers\Api\PublicReelsController::class, 'postComment'])->middleware('auth:sanctum');
+Route::post('/reels/{id}/like', [\App\Http\Controllers\Api\PublicReelsController::class, 'like'])->middleware('auth:sanctum');
 Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/reels/{id}/like', [\App\Http\Controllers\Api\ReelController::class, 'like']);
-    Route::post('/reels/{id}/comment', [\App\Http\Controllers\Api\ReelController::class, 'comment']);
     Route::post('/reels/{id}/save', [\App\Http\Controllers\Api\ReelController::class, 'save']);
 });
 
@@ -271,6 +274,11 @@ Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group
 // Public simple endpoints
 Route::get('/categories', [\App\Http\Controllers\Api\CategoryController::class, 'index']);
 Route::get('/vendors', [\App\Http\Controllers\Api\VendorController::class, 'index']);
+// Public category products (JSON, mobile-friendly)
+Route::get('/categories/{slug}/products', [\App\Http\Controllers\PublicController::class, 'categoryProductsJson']);
+// MTN MoMo (Collections)
+Route::post('/momo/pay', [\App\Http\Controllers\MtnMomoController::class, 'requestPayment']);
+Route::get('/momo/status/{reference}', [\App\Http\Controllers\MtnMomoController::class, 'checkPaymentStatus']);
 
 // Sales Portal API (session-based, role-restricted)
 // Use standard session auth since Sales uses web login
