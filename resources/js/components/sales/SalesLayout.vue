@@ -142,6 +142,7 @@ export default {
         { label: 'Partner Onboarding', href: '/sales/partners/create', icon: UserPlusIcon },
         { label: 'User Accounts', href: '/sales/users', icon: UsersIcon },
         { label: 'Products', href: '/sales/products', icon: ShoppingBagIcon },
+        { label: 'Toonga Stock', href: '/sales/toonga-stock', icon: ShoppingBagIcon },
         { label: 'Partner Offers', href: '/sales/offers', icon: DocumentTextIcon },
         { label: 'Orders', href: '/sales/orders', icon: ShoppingCartIcon },
         { label: 'Deliveries', href: '/sales/deliveries', icon: TruckIcon },
@@ -149,6 +150,7 @@ export default {
         { label: 'Payments', href: '/sales/payments', icon: CreditCardIcon },
         { label: 'Reels & Offers', href: '/sales/reels', icon: PlayCircleIcon },
         { label: 'Contracts', href: '/sales/contracts', icon: DocumentTextIcon },
+        { label: 'Media Library', href: '/sales/media', icon: DocumentTextIcon },
         { label: 'Profile Settings', href: '/sales/settings', icon: Cog6ToothIcon },
       ],
       user: { name: '', email: '' }

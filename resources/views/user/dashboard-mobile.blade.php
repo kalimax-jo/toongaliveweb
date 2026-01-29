@@ -864,6 +864,10 @@
               <i class="fas fa-credit-card"></i>
               <span>Payments</span>
             </a>
+            <a class="drawer-mini-link" href="/account?tab=payment-methods">
+              <i class="fas fa-wallet"></i>
+              <span>Payment Methods</span>
+            </a>
             <a class="drawer-mini-link" href="/account?tab=orders">
               <i class="fas fa-shopping-bag"></i>
               <span>Orders</span>
@@ -901,9 +905,13 @@
               <i class="fas fa-location-dot"></i>
               <span>Delivery Address</span>
             </a>
-            <a class="drawer-mini-link" href="/account">
+            <a class="drawer-mini-link" href="/account?tab=payments">
               <i class="fas fa-credit-card"></i>
-              <span>My Payments</span>
+              <span>Payments</span>
+            </a>
+            <a class="drawer-mini-link" href="/account?tab=payment-methods">
+              <i class="fas fa-wallet"></i>
+              <span>Payment Methods</span>
             </a>
             <a class="drawer-mini-link" href="/account?tab=reset">
               <i class="fas fa-unlock"></i>
@@ -1040,6 +1048,9 @@
             <a href="/account?tab=deliveries" class="nav-tab-small {{ $activeTab === 'deliveries' ? 'active' : '' }}">
               Deliveries
             </a>
+            <a href="/account?tab=payment-methods" class="nav-tab-small {{ $activeTab === 'payment-methods' ? 'active' : '' }}">
+              Payment Methods
+            </a>
             <a href="/account?tab=reset" class="nav-tab-small {{ $activeTab === 'reset' ? 'active' : '' }}">
               Password
             </a>
@@ -1053,11 +1064,11 @@
           Quick actions
         </h3>
         <div class="quick-actions-grid">
-          <a href="/account?tab=payments#add-mobile-money" class="quick-action-link">
+          <a href="/account?tab=payment-methods#add-mobile-money" class="quick-action-link">
             <i class="fas fa-wallet"></i>
             <span>Add mobile money</span>
           </a>
-          <a href="/account?tab=payments#add-card" class="quick-action-link">
+          <a href="/account?tab=payment-methods#add-card" class="quick-action-link">
             <i class="fas fa-credit-card"></i>
             <span>Add new card</span>
           </a>
@@ -1075,7 +1086,7 @@
       <div class="text-white">
         @if($activeTab === 'payments')
           <div class="space-y-4">
-            <p class="text-gray-400 text-sm">View recent payments, cashback and pay outstanding orders from here. Manage your saved payment methods below.</p>
+            <p class="text-gray-400 text-sm">View recent payments, cashback and pay outstanding orders from here.</p>
             
             @php
               try {
@@ -1089,7 +1100,7 @@
             @endphp
 
             <!-- Recent Payments Section -->
-            <div id="add-mobile-money" class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
+            <div class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
               <h3 class="font-semibold mb-4 text-white flex items-center gap-2">
                 <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
@@ -1134,6 +1145,10 @@
               @endif
             </div>
 
+        @elseif($activeTab === 'payment-methods')
+          <div class="space-y-4">
+            <p class="text-gray-400 text-sm">Manage saved payment methods and select which number is used for cashback.</p>
+
             @php
               try {
                 $momo = \Illuminate\Support\Facades\Schema::hasTable('user_momo_accounts') ? \App\Models\UserMomoAccount::where('user_id', $user->id)->orderByDesc('is_default')->get() : collect();
@@ -1147,7 +1162,7 @@
 
             @if ($methods->isNotEmpty())
             <!-- Saved Payment Methods Section -->
-            <div id="add-card" class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
+            <div class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
               <h3 class="font-semibold mb-6 text-white flex items-center gap-2">
                 <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
@@ -1180,12 +1195,18 @@
                               Default
                             </span>
                           @endif
+                          @if($m->type === 'mobile_money' && !empty($m->meta['cashback_default']))
+                            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-900/30 text-amber-300 border border-amber-700/50">
+                              Cashback
+                            </span>
+                          @endif
                         </div>
                         <div class="text-sm text-gray-400 break-words">
                           @if($m->type === 'card')
                             <span class="text-blue-400">{{ strtoupper($m->brand ?? 'Card') }}</span> •••• •••• •••• {{ $m->last4 ?? '----' }}
                           @else
-                            <span class="text-green-400">{{ $m->provider ?? 'Mobile Money' }}</span> ••••{{ $m->last4 ?? '----' }}
+                            <span class="text-green-400">{{ $m->provider ?? 'Mobile Money' }}</span>
+                            {{ $m->phone ?? $m->last4 ?? '----' }}
                           @endif
                         </div>
                       </div>
@@ -1198,6 +1219,13 @@
                           <button type="submit" class="text-xs px-3 py-1.5 bg-gray-700/50 border border-gray-600/50 text-gray-300 rounded-lg hover:bg-gray-600/50 hover:text-white transition-all font-medium">Set default</button>
                         </form>
                       @endunless
+
+                      @if($m->type === 'mobile_money' && empty($m->meta['cashback_default']))
+                        <form method="POST" action="{{ route('account.payment.cashback-default', ['id' => $m->id]) }}">
+                          @csrf
+                          <button type="submit" class="text-xs px-3 py-1.5 bg-amber-900/30 border border-amber-700/50 text-amber-300 rounded-lg hover:bg-amber-900/50 hover:text-amber-200 transition-all font-medium">Use for cashback</button>
+                        </form>
+                      @endif
 
                       <form method="POST" action="{{ route('account.payment.delete', ['id' => $m->id]) }}" data-confirm="Remove this payment method?">
                         @csrf
@@ -1212,7 +1240,7 @@
             @endif
 
             <!-- Add Mobile Money Section -->
-            <div class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
+            <div id="add-mobile-money" class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
               <h3 class="font-semibold mb-6 text-white flex items-center gap-2">
                 <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
@@ -1222,12 +1250,6 @@
               <form method="POST" action="{{ route('account.payment.save') }}" class="space-y-4">
                 @csrf
                 <input type="hidden" name="type" value="mobile_money">
-                <div>
-                  <label class="block text-sm font-medium text-gray-300 mb-2">Account Name</label>
-                  <input type="text" name="account_name" value="{{ old('account_name') }}" 
-                         placeholder="e.g. My MTN Account"
-                         class="w-full bg-gray-800/50 border border-gray-600 rounded-lg px-3 py-2.5 text-white text-sm placeholder-gray-400 focus:border-accent focus:outline-none">
-                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Provider</label>
@@ -1239,13 +1261,19 @@
                   </div>
                   <div>
                     <label class="block text-sm font-medium text-gray-300 mb-2">Number</label>
-                    <input type="tel" name="account_number" placeholder="07XXXXXXXX" maxlength="10"
+                    <input type="tel" name="account_number" placeholder="7XXXXXXXX or 2507XXXXXXXX" maxlength="13" pattern="(?:\+?2507\d{8}|07\d{8}|7\d{8})"
                            class="w-full bg-gray-800/50 border border-gray-600 rounded-lg px-3 py-2.5 text-white text-sm placeholder-gray-400 focus:border-accent focus:outline-none">
                   </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" name="is_default" value="1" id="momo_default" class="rounded">
-                  <label for="momo_default" class="text-sm text-gray-300">Set as default payment method</label>
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <label class="flex items-center gap-2 text-sm text-gray-300">
+                    <input type="checkbox" name="is_default" value="1" id="momo_default" class="rounded">
+                    Set as default payment method
+                  </label>
+                  <label class="flex items-center gap-2 text-sm text-gray-300">
+                    <input type="checkbox" name="cashback_default" value="1" id="momo_cashback_default" class="rounded">
+                    Use for cashback
+                  </label>
                 </div>
                 <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-lg text-sm font-semibold transition-colors">
                   <i class="fas fa-plus mr-2"></i>
@@ -1255,7 +1283,7 @@
             </div>
 
             <!-- Add Credit Card Section -->
-            <div class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
+            <div id="add-card" class="bg-gray-800/30 rounded-lg p-4 border border-gray-700">
               <h3 class="font-semibold mb-6 text-white flex items-center gap-2">
                 <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>

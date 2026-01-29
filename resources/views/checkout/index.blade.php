@@ -330,20 +330,16 @@
               </div>
 
               <div class="checkout-card-body">
-                <div class="payment-info">
-                  <div class="payment-info-label">Signed in as</div>
-                  <div class="payment-info-value">
-                    {{ $user->name }}
-                    <span class="email">({{ $user->email }})</span>
-                  </div>
-                </div>
-
                 @php
                   $pm = null;
+                  $momoAccounts = collect();
                   try {
                     $momo = collect(); $bank = collect(); $cards = collect();
                     if (\Illuminate\Support\Facades\Schema::hasTable('user_momo_accounts')) {
-                      $momo = \App\Models\UserMomoAccount::where('user_id', $user->id)->where('is_default', true)->get();
+                      $momo = \App\Models\UserMomoAccount::where('user_id', $user->id)
+                        ->orderByDesc('is_default')
+                        ->get();
+                      $momoAccounts = $momo;
                     }
                     if (\Illuminate\Support\Facades\Schema::hasTable('user_bank_accounts')) {
                       $bank = \App\Models\UserBankAccount::where('user_id', $user->id)->where('is_default', true)->get();
@@ -356,24 +352,6 @@
                   } catch (\Throwable $e) { $pm = null; }
                 @endphp
 
-                @if ($pm)
-                  <div class="payment-method-text">
-                    Using saved payment:
-                    <span class="highlight">{{ strtoupper($pm->provider ?? $pm->bank_name ?? $pm->brand ?? 'payment') }}</span>
-                    @if (!empty($pm->last4))
-                      <span class="detail">(**** {{ $pm->last4 }})</span>
-                    @endif
-                  </div>
-                @else
-                  <div class="payment-method-text payment-method-empty">
-                    You can add and reuse MTN MoMo numbers from your account settings.
-                  </div>
-                @endif
-
-                <a href="{{ route('user.account') }}#payments" class="link manage-link">
-                  Manage payment methods
-                </a>
-
                 <div class="order-summary-line total payment-total-line">
                   <div>Total</div>
                   <div class="amount">RWF {{ number_format($cart['total'], 0) }}</div>
@@ -381,6 +359,45 @@
 
                 <form id="checkout-payment-form" action="{{ route('checkout.pay') }}" method="POST" class="checkout-form">
                   @csrf
+                  <div class="form-group">
+                    <label class="form-label">Payment method</label>
+                    @if ($momoAccounts->isNotEmpty())
+                      <div class="form-hint">Select a saved MTN MoMo number or enter a new one.</div>
+                    @else
+                      <div class="form-hint">Enter your MTN MoMo number below.</div>
+                    @endif
+                  </div>
+                  @if ($momoAccounts->isNotEmpty())
+                    <div class="form-group">
+                      <label class="form-label">Saved MTN MoMo Numbers</label>
+                      <div class="saved-momo-list">
+                        @foreach ($momoAccounts as $index => $account)
+                          @php
+                            $phone = preg_replace('/\s+/', '', $account->phone ?? '');
+                            $label = $phone;
+                            if (!empty($account->name)) {
+                              $label = $account->name . ' · ' . $phone;
+                            }
+                            $isChecked = (!empty($pm?->phone) && $phone === preg_replace('/\s+/', '', $pm->phone)) || ($index === 0 && empty($pm?->phone));
+                          @endphp
+                          <label class="saved-momo-item">
+                            <input
+                              type="radio"
+                              name="saved_momo_choice"
+                              value="{{ $phone }}"
+                              class="saved-momo-radio"
+                              @if($isChecked) checked @endif
+                            >
+                            <span class="saved-momo-label">{{ $label }}</span>
+                          </label>
+                        @endforeach
+                        <label class="saved-momo-item">
+                          <input type="radio" name="saved_momo_choice" value="" class="saved-momo-radio">
+                          <span class="saved-momo-label">Use a different number</span>
+                        </label>
+                      </div>
+                    </div>
+                  @endif
                   <div class="form-group">
                     <label for="checkout-msisdn" class="form-label">MTN MoMo Number</label>
                     <div class="msisdn-row">
@@ -390,7 +407,7 @@
                         name="msisdn"
                         type="tel"
                         inputmode="numeric"
-                        pattern="(?:\+?2507|07)\d{7,8}"
+                        pattern="(?:\+?2507\d{8}|07\d{8}|7\d{8})"
                         required
                         value="{{ old('msisdn', preg_replace('/\s+/', '', $pm->phone ?? $user->phone ?? '')) }}"
                         placeholder="7XXXXXXXX"
@@ -949,6 +966,32 @@
     font-size:0.88rem;
     color:var(--text-muted-2);
     white-space:nowrap;
+  }
+  .saved-momo-list{
+    display:grid;
+    gap:0.5rem;
+  }
+  .saved-momo-item{
+    display:flex;
+    align-items:center;
+    gap:0.7rem;
+    padding:0.7rem 0.9rem;
+    border-radius:var(--radius);
+    border:1px solid var(--checkout-input-border);
+    background:rgba(255,255,255,0.04);
+    cursor:pointer;
+  }
+  .saved-momo-item:hover{
+    border-color:rgba(255,255,255,0.18);
+  }
+  .saved-momo-radio{
+    width:1.1rem;height:1.1rem;
+    accent-color:var(--accent);
+  }
+  .saved-momo-label{
+    color:var(--text-color);
+    font-weight:600;
+    font-size:0.98rem;
   }
 
   .alert {
@@ -1932,6 +1975,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const errorBox = document.getElementById('checkout-error');
   const statusBox = document.getElementById('checkout-status');
   const successBox = document.getElementById('checkout-success');
+  const savedMomoRadios = document.querySelectorAll('input[name="saved_momo_choice"]');
+  const msisdnInput = document.getElementById('checkout-msisdn');
   let pollTimer = null;
 
   const showBox = (box, message) => {
@@ -1974,6 +2019,31 @@ document.addEventListener('DOMContentLoaded', () => {
   if (deliveryToggle) {
     deliveryToggle.addEventListener('change', syncDeliveryNote);
     syncDeliveryNote();
+  }
+
+  if (savedMomoRadios.length && msisdnInput) {
+    const syncFromRadio = (radio) => {
+      if (!radio) return;
+      const selected = radio.value || '';
+      if (selected) {
+        msisdnInput.value = selected;
+        msisdnInput.readOnly = true;
+      } else {
+        msisdnInput.readOnly = false;
+        msisdnInput.focus();
+      }
+    };
+
+    savedMomoRadios.forEach(radio => {
+      radio.addEventListener('change', () => {
+        if (radio.checked) syncFromRadio(radio);
+      });
+    });
+
+    const checked = Array.from(savedMomoRadios).find(r => r.checked);
+    if (checked) {
+      syncFromRadio(checked);
+    }
   }
 
   form.addEventListener('submit', async (event) => {

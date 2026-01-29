@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
 class SettingsController extends Controller
@@ -87,8 +88,20 @@ class SettingsController extends Controller
                 // Update regular settings
                 foreach ($settingsData as $key => $value) {
                     $setting = Setting::where('key', $key)->first();
-                    
-                    if ($setting && $setting->type !== 'file') {
+
+                    if (!$setting) {
+                        $setting = Setting::create([
+                            'key' => $key,
+                            'value' => '',
+                            'type' => 'string',
+                            'category' => 'landing',
+                            'label' => Str::title(str_replace('_', ' ', $key)),
+                            'description' => 'Landing page setting',
+                            'is_public' => true
+                        ]);
+                    }
+
+                    if ($setting->type !== 'file') {
                         Setting::set($key, $value, $setting->type);
                     }
                 }
@@ -109,7 +122,19 @@ class SettingsController extends Controller
                     $settingKey = str_replace('_file', '', $key);
                     $setting = Setting::where('key', $settingKey)->first();
                     
-                    if ($setting && $setting->type === 'file') {
+                    if (!$setting) {
+                        $setting = Setting::create([
+                            'key' => $settingKey,
+                            'value' => '',
+                            'type' => 'file',
+                            'category' => 'landing',
+                            'label' => Str::title(str_replace('_', ' ', $settingKey)),
+                            'description' => 'Landing page image',
+                            'is_public' => true
+                        ]);
+                    }
+
+                    if ($setting->type === 'file') {
                         $isFlame = array_key_exists($settingKey, $flameDimensions);
                         $mimeRule = $isFlame ? 'mimes:jpeg,jpg,png' : 'mimes:jpeg,jpg,png,svg';
                         // Validate file
@@ -311,6 +336,24 @@ class SettingsController extends Controller
                 'category' => 'landing',
                 'label' => 'Hero Background Image',
                 'description' => 'Background image used in the desktop landing hero section',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_hero_orbit_enabled',
+                'value' => '0',
+                'type' => 'boolean',
+                'category' => 'landing',
+                'label' => 'Hero Orbit Animation',
+                'description' => 'Enable orbiting bubbles on the landing hero background',
+                'is_public' => true
+            ],
+            [
+                'key' => 'landing_hero_orbit_color',
+                'value' => '#2cff5c',
+                'type' => 'string',
+                'category' => 'landing',
+                'label' => 'Hero Orbit Color',
+                'description' => 'Color used for landing hero ring and bubbles',
                 'is_public' => true
             ],
             [

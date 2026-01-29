@@ -313,6 +313,22 @@
     foreach (($filters['attributes'] ?? []) as $attrSlug => $values) {
         $selectedAttributeFilters[$attrSlug] = array_map('strval', (array) $values);
     }
+
+    $resolveImage = function ($path) {
+        if (!$path) return '';
+        if (preg_match('/^https?:\/\//i', $path)) return $path;
+        $normalized = ltrim($path, '/');
+        if (\Illuminate\Support\Str::startsWith($normalized, 'public/')) {
+            $normalized = \Illuminate\Support\Str::after($normalized, 'public/');
+        }
+        if (\Illuminate\Support\Str::startsWith($normalized, 'storage/')) {
+            return '/' . $normalized;
+        }
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($normalized)) {
+            return \Illuminate\Support\Facades\Storage::url($normalized);
+        }
+        return '/' . $normalized;
+    };
 @endphp
 
 <!-- Mobile top bar -->
@@ -681,7 +697,7 @@
                                          originalPrice: {{ $price }},
                                          hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
                                          discount: {{ $activeDiscount }},
-                                         image: {{ json_encode($product->featured_image_url) }},
+                                         image: {{ json_encode($resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null)) }},
                                          description: {{ json_encode($product->description ?? 'No description available.') }},
                                          isOut: {{ $isOut ? 'true' : 'false' }},
                                          milesReward: {{ $product->miles_reward ?? 0 }}
@@ -701,7 +717,7 @@
                                 @endif
 
                                 <div class="relative {{ $view === 'list' ? 'w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0' : 'w-full h-36' }}" style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
-                                    <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
+                                    <img src="{{ $resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null) }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
                                          onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22300%22><rect fill=%22%23000000%22 width=%22200%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22>No Image</text></svg>'">
                                     @if($isOut)
                                         <div class="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-gray-200 backdrop-blur-sm">Out of Stock</div>
@@ -785,7 +801,7 @@
                                          originalPrice: {{ $price }},
                                          hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
                                          discount: {{ $activeDiscount }},
-                                         image: {{ json_encode($product->featured_image_url) }},
+                                         image: {{ json_encode($resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null)) }},
                                          description: {{ json_encode($product->description ?? 'No description available.') }},
                                          isOut: {{ $isOut ? 'true' : 'false' }},
                                          milesReward: {{ $product->miles_reward ?? 0 }}
@@ -803,7 +819,7 @@
                                     <div class="product-row-product">
                                         <div class="product-row-media relative rounded-xl overflow-hidden"
                                              style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
-                                            <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="product-row-img"
+                                            <img src="{{ $resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null) }}" alt="{{ $product->name }}" loading="lazy" class="product-row-img"
                                                  onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22180%22><rect fill=%22%23000000%22 width=%22240%22 height=%22180%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22 dy=%22.3em%22>No Image</text></svg>'">
                                             @if($isOut)
                                                 <div class="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-gray-200 backdrop-blur-sm">Out of Stock</div>
@@ -945,7 +961,7 @@
                                                          originalPrice: {{ $price }},
                                                          hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
                                                          discount: {{ $activeDiscount }},
-                                                         image: {{ json_encode($product->featured_image_url) }},
+                                                         image: {{ json_encode($resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null)) }},
                                                          description: {{ json_encode($product->description ?? 'No description available.') }},
                                                          isOut: {{ $isOut ? 'true' : 'false' }},
                                                          milesReward: {{ $product->miles_reward ?? 0 }}
@@ -953,7 +969,7 @@
                                                      style="background-color:#000000; border-color: rgba(240,183,57,0.18); box-shadow: 0 4px 28px -10px rgba(0,0,0,0.6);"
                                                      aria-label="Product: {{ $product->name }}{{ $isOut ? ' (Out of Stock)' : '' }}">
                                                 <div class="relative w-20 h-20 flex-shrink-0" style="background: linear-gradient(135deg, #0a0a0a 0%, #141414 60%, #0a0a0a 100%);">
-                                                    <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain p-2"
+                                                    <img src="{{ $resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null) }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain p-2"
                                                          onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22 viewBox=%220 0 160 160%22><rect fill=%22%23000000%22 width=%22160%22 height=%22160%22/><text x=%2280%22 y=%2280%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2212%22 dy=%22.3em%22>No Image</text></svg>'">
                                                 </div>
                                                 <div class="py-2 pr-2 flex flex-col min-w-0 flex-1">
@@ -1009,7 +1025,7 @@
                             @php
                                 $isLeft = ($i % 2) === 0;
                                 $brand = $product->brand ?? $product->vendor_name ?? '';
-                                $img = $product->featured_image_url;
+                                $img = $resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null);
                             @endphp
                             <div class="relative">
                                 <div class="grid grid-cols-[1fr_70px_1fr] md:grid-cols-[1fr_90px_1fr] items-center gap-4 md:gap-6">
@@ -1114,7 +1130,7 @@
                                                  originalPrice: {{ $price }},
                                                  hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
                                                  discount: {{ $activeDiscount }},
-                                                 image: {{ json_encode($product->featured_image_url) }},
+                                                 image: {{ json_encode($resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null)) }},
                                                  description: {{ json_encode($product->description ?? 'No description available.') }},
                                                  isOut: {{ $isOut ? 'true' : 'false' }},
                                                  milesReward: {{ $product->miles_reward ?? 0 }}
@@ -1135,7 +1151,7 @@
                                         @endif
 
                                         <div class="relative w-full h-36" style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
-                                            <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
+                                            <img src="{{ $resolveImage($product->featured_image ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->path ?? optional($product->images()->orderBy('sort_order')->orderBy('id')->first())->url ?? null) }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
                                                  onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22300%22><rect fill=%22%23000000%22 width=%22200%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22>No Image</text></svg>'">
                                             @if($isOut)
                                                 <div class="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-gray-200 backdrop-blur-sm">Out of Stock</div>

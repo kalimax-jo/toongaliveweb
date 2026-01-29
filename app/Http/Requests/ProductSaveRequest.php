@@ -56,6 +56,10 @@ class ProductSaveRequest extends FormRequest
             $rules['sku'] = 'nullable|string|max:255|unique:products,sku' . ($id ? ',' . $id : '');
         }
 
+        if (Schema::hasColumn('products', 'product_status')) {
+            $rules['product_status'] = 'nullable|string|in:active,inactive';
+        }
+
         return $rules;
     }
 }

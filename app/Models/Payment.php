@@ -48,6 +48,7 @@ class Payment extends Model
 
     // Constants
     const TYPE_ORDER = 'order';
+    const TYPE_EXPERIENCE = 'experience';
     const TYPE_CASHBACK = 'cashback';
     const TYPE_COMMISSION = 'commission';
     const TYPE_VENDOR_SHARE = 'vendor_share';
@@ -192,6 +193,7 @@ class Payment extends Model
             self::TYPE_COMMISSION => ['text' => 'Commission', 'class' => 'bg-blue-100 text-blue-800'],
             self::TYPE_VENDOR_SHARE => ['text' => 'Vendor Share', 'class' => 'bg-green-100 text-green-800'],
             self::TYPE_ORDER => ['text' => 'Order Payment', 'class' => 'bg-indigo-100 text-indigo-800'],
+            self::TYPE_EXPERIENCE => ['text' => 'Experience Payment', 'class' => 'bg-emerald-100 text-emerald-800'],
             default => ['text' => 'Unknown', 'class' => 'bg-gray-100 text-gray-800'],
         };
     }

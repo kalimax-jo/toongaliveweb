@@ -339,6 +339,93 @@
                 />
               </div>
             </div>
+            <div class="border-t border-gray-200 pt-4 space-y-3">
+              <div class="text-sm font-semibold text-gray-900">Category Highlights</div>
+              <div class="text-xs text-gray-500">
+                Upload category images and set the title/description shown on the landing hero.
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div
+                  v-for="item in landingCategoryItems"
+                  :key="item.imageKey"
+                  class="border border-gray-200 rounded-xl p-4 bg-gray-50"
+                >
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="text-sm font-semibold text-gray-900">{{ item.name }}</div>
+                    <span class="text-xs text-gray-400">{{ item.slug }}</span>
+                  </div>
+                  <div class="h-20 w-full rounded-lg border border-gray-200 bg-white flex items-center justify-center overflow-hidden">
+                    <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.name" class="h-full w-full object-cover" />
+                    <span v-else class="text-xs text-gray-400">No image</span>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                    class="mt-3 block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200"
+                    @change="handleLandingCategoryFileChange($event, item.imageKey)"
+                  />
+                  <div class="mt-3 grid gap-2">
+                    <input
+                      type="text"
+                      class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
+                      :value="item.title"
+                      @input="handleLandingCategoryInput(item.titleKey, $event.target.value)"
+                      placeholder="Title"
+                    />
+                    <textarea
+                      class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
+                      rows="2"
+                      :value="item.description"
+                      @input="handleLandingCategoryInput(item.descKey, $event.target.value)"
+                      placeholder="Description"
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-admin-green to-admin-forest hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                  :disabled="landingCategorySaving"
+                  @click="updateLandingCategories"
+                >
+                  {{ landingCategorySaving ? 'Updating...' : 'Update Category Highlights' }}
+                </button>
+                <p v-if="landingCategoryMessage" class="text-xs text-admin-green">{{ landingCategoryMessage }}</p>
+                <p v-if="landingCategoryError" class="text-xs text-red-600">{{ landingCategoryError }}</p>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="flex items-center gap-2 text-sm text-gray-600">
+                <span class="font-medium text-gray-900">Hero Orbit</span>
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                  :class="landingOrbitEnabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'"
+                >
+                  {{ landingOrbitEnabled ? 'On' : 'Off' }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-sm text-gray-600">Color</label>
+                <input
+                  type="color"
+                  class="h-10 w-16 rounded border border-gray-200 bg-white p-1"
+                  :value="landingOrbitColor"
+                  @input="updateLandingOrbitColor($event.target.value)"
+                />
+                <span class="text-xs text-gray-500">{{ landingOrbitColor }}</span>
+              </div>
+              <button
+                type="button"
+                class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-admin-green to-admin-forest hover:shadow-md transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                :disabled="landingOrbitSaving"
+                @click="toggleLandingOrbit"
+              >
+                {{ landingOrbitSaving ? 'Updating...' : (landingOrbitEnabled ? 'Pause Orbit' : 'Start Orbit') }}
+              </button>
+              <p v-if="landingOrbitMessage" class="text-xs text-admin-green">{{ landingOrbitMessage }}</p>
+              <p v-if="landingOrbitError" class="text-xs text-red-600">{{ landingOrbitError }}</p>
+            </div>
             <div class="flex flex-col sm:flex-row sm:items-center gap-3">
               <button
                 type="button"
@@ -402,6 +489,15 @@ export default {
     const landingMessage = ref('')
     const landingError = ref('')
     const landingSaving = ref(false)
+    const landingOrbitMessage = ref('')
+    const landingOrbitError = ref('')
+    const landingOrbitSaving = ref(false)
+    const landingOrbitColorSaving = ref(false)
+    const landingCategoryFiles = ref({})
+    const landingCategoryDraft = ref({})
+    const landingCategoryMessage = ref('')
+    const landingCategoryError = ref('')
+    const landingCategorySaving = ref(false)
 
     const landingDefaults = {
       landing_hero_bg: '/image/bgimage.png',
@@ -476,6 +572,38 @@ export default {
         return {
           ...item,
           previewUrl: preview || storedUrl
+        }
+      })
+    })
+
+    const landingOrbitEnabled = computed(() => {
+      const value = getSetting('landing_hero_orbit_enabled', '0')
+      return value === true || value === 1 || value === '1' || value === 'true'
+    })
+
+    const landingOrbitColor = computed(() => {
+      return getSetting('landing_hero_orbit_color', '#2cff5c')
+    })
+
+    const landingCategoryItems = computed(() => {
+      return categories.value.map((category) => {
+        const slug = category.slug || String(category.id)
+        const baseKey = `landing_category_${slug}`
+        const titleKey = `${baseKey}_title`
+        const descKey = `${baseKey}_description`
+        const imageKey = `${baseKey}_image`
+        const storedImage = getSetting(imageKey, '')
+        const preview = landingCategoryFiles.value[imageKey]?.preview
+        return {
+          id: category.id,
+          slug,
+          name: category.name,
+          titleKey,
+          descKey,
+          imageKey,
+          title: landingCategoryDraft.value[titleKey] ?? getSetting(titleKey, category.name),
+          description: landingCategoryDraft.value[descKey] ?? getSetting(descKey, ''),
+          imageUrl: preview || (storedImage ? `/storage/${storedImage}` : '')
         }
       })
     })
@@ -731,6 +859,168 @@ export default {
       }
     }
 
+    const toggleLandingOrbit = async () => {
+      landingOrbitMessage.value = ''
+      landingOrbitError.value = ''
+
+      const nextValue = landingOrbitEnabled.value ? 0 : 1
+
+      try {
+        landingOrbitSaving.value = true
+        const response = await fetch('/api/admin/settings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            settings: {
+              landing_hero_orbit_enabled: nextValue
+            }
+          })
+        })
+
+        if (!response.ok) {
+          const errorBody = await response.json().catch(() => ({}))
+          const message = errorBody?.message || errorBody?.error || 'Failed to update orbit setting.'
+          throw new Error(message)
+        }
+
+        await fetchSettings()
+        landingOrbitMessage.value = nextValue ? 'Orbit enabled on landing hero.' : 'Orbit paused on landing hero.'
+      } catch (error) {
+        landingOrbitError.value = error?.message || 'Failed to update orbit setting.'
+      } finally {
+        landingOrbitSaving.value = false
+      }
+    }
+
+    const updateLandingOrbitColor = async (value) => {
+      landingOrbitMessage.value = ''
+      landingOrbitError.value = ''
+
+      if (!value) return
+
+      try {
+        landingOrbitColorSaving.value = true
+        const response = await fetch('/api/admin/settings', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            settings: {
+              landing_hero_orbit_color: value
+            }
+          })
+        })
+
+        if (!response.ok) {
+          const errorBody = await response.json().catch(() => ({}))
+          const message = errorBody?.message || errorBody?.error || 'Failed to update orbit color.'
+          throw new Error(message)
+        }
+
+        await fetchSettings()
+        landingOrbitMessage.value = 'Orbit color updated.'
+      } catch (error) {
+        landingOrbitError.value = error?.message || 'Failed to update orbit color.'
+      } finally {
+        landingOrbitColorSaving.value = false
+      }
+    }
+
+    const handleLandingCategoryInput = (key, value) => {
+      landingCategoryDraft.value = { ...landingCategoryDraft.value, [key]: value }
+    }
+
+    const handleLandingCategoryFileChange = (event, key) => {
+      landingCategoryMessage.value = ''
+      landingCategoryError.value = ''
+      const file = event.target?.files?.[0]
+      if (!file) return
+
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/svg+xml']
+      if (!allowedTypes.includes(file.type)) {
+        landingCategoryError.value = 'Please select a valid image file (JPG, PNG, SVG).'
+        return
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        landingCategoryError.value = 'Image must be smaller than 2MB.'
+        return
+      }
+
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        landingCategoryFiles.value = {
+          ...landingCategoryFiles.value,
+          [key]: { file, preview: e.target?.result || '' }
+        }
+      }
+      reader.readAsDataURL(file)
+    }
+
+    const updateLandingCategories = async () => {
+      landingCategoryMessage.value = ''
+      landingCategoryError.value = ''
+
+      const files = landingCategoryFiles.value || {}
+      const draft = landingCategoryDraft.value || {}
+
+      if (Object.keys(files).length === 0 && Object.keys(draft).length === 0) {
+        landingCategoryError.value = 'Select an image or edit a title/description first.'
+        return
+      }
+
+      const formData = new FormData()
+      Object.keys(files).forEach((key) => {
+        formData.append(`${key}_file`, files[key].file)
+      })
+
+      const settingsPayload = {}
+      Object.keys(draft).forEach((key) => {
+        settingsPayload[key] = draft[key]
+      })
+      if (Object.keys(settingsPayload).length) {
+        formData.append('settings', JSON.stringify(settingsPayload))
+      }
+
+      try {
+        landingCategorySaving.value = true
+        const response = await fetch('/api/admin/settings', {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json'
+          },
+          body: formData
+        })
+
+        if (!response.ok) {
+          const errorBody = await response.json().catch(() => ({}))
+          const message = errorBody?.message || errorBody?.error || 'Failed to update category highlights.'
+          throw new Error(message)
+        }
+
+        await fetchSettings()
+        landingCategoryFiles.value = {}
+        landingCategoryDraft.value = {}
+        landingCategoryMessage.value = 'Category highlights updated.'
+      } catch (error) {
+        landingCategoryError.value = error?.message || 'Failed to update category highlights.'
+      } finally {
+        landingCategorySaving.value = false
+      }
+    }
+
     // Update category status
     const updateCategoryStatus = async (categoryId, enabled) => {
       try {
@@ -786,11 +1076,26 @@ export default {
       handleLogoChange,
       updateLogo,
       landingItems,
+      landingOrbitEnabled,
+      landingOrbitColor,
+      landingOrbitMessage,
+      landingOrbitError,
+      landingOrbitSaving,
+      landingOrbitColorSaving,
       landingMessage,
       landingError,
       landingSaving,
       handleLandingFileChange,
       updateLandingVisuals,
+      toggleLandingOrbit,
+      updateLandingOrbitColor,
+      landingCategoryItems,
+      landingCategoryMessage,
+      landingCategoryError,
+      landingCategorySaving,
+      handleLandingCategoryInput,
+      handleLandingCategoryFileChange,
+      updateLandingCategories,
       handleCategoryToggle,
       formatCurrency,
       siteSettings,

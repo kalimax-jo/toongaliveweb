@@ -147,9 +147,10 @@
               </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-              <tr v-for="order in paginatedOrders" :key="order.id" class="hover:bg-gray-50 transition-colors">
+              <tr v-for="order in paginatedOrders" :key="order.order_key || order.id" class="hover:bg-gray-50 transition-colors">
                 <td class="px-4 py-3 whitespace-nowrap">
-                  <div class="text-sm font-medium text-gray-900">#{{ order.id }}</div>
+                  <div class="text-sm font-medium text-gray-900">#{{ order.display_id || order.order_number || order.id }}</div>
+                  <div v-if="order.order_type === 'experience'" class="mt-0.5 text-[10px] uppercase tracking-wide text-admin-forest">Experience</div>
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap">
                   <div class="text-sm font-medium text-gray-900">{{ order.customer_name || 'N/A' }}</div>
@@ -186,8 +187,9 @@
                   <select 
                     v-model="order.status" 
                     @change="updateOrderStatus(order)"
-                    class="text-xs px-2 py-1 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-admin-green"
+                    class="text-xs px-2 py-1 rounded-lg border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-admin-green disabled:opacity-60"
                     :class="orderStatusClass(order.status)"
+                    :disabled="order.order_type === 'experience'"
                   >
                     <option value="pending">Pending</option>
                     <option value="processing">Processing</option>
@@ -277,7 +279,7 @@
         <div class="relative z-50 inline-block w-full max-w-5xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white rounded-lg shadow-xl">
           <div class="flex items-center justify-between px-6 py-4 bg-gray-50 border-b">
             <div class="flex items-center gap-3">
-              <h3 class="text-lg font-semibold text-gray-900">Order #{{ selectedOrder.order_number || selectedOrder.id }}</h3>
+              <h3 class="text-lg font-semibold text-gray-900">Order #{{ selectedOrder.display_id || selectedOrder.order_number || selectedOrder.id }}</h3>
               <span class="px-2 py-0.5 text-xs rounded-full border"
                     :class="orderStatusClass(selectedOrder.status)">
                 {{ capitalize(selectedOrder.status) }}
@@ -325,6 +327,7 @@
                   <dl class="space-y-2 text-sm">
                     <div class="flex items-center justify-between"><dt class="text-gray-500">Status</dt><dd class="text-gray-900 font-medium">{{ capitalize(selectedOrder.status) }}</dd></div>
                     <div class="flex items-center justify-between"><dt class="text-gray-500">Payment</dt><dd class="text-gray-900 font-medium">{{ capitalize(selectedOrder.payment_status) }}</dd></div>
+                    <div v-if="selectedOrder.source_status && selectedOrder.order_type === 'experience'" class="flex items-center justify-between"><dt class="text-gray-500">Experience Status</dt><dd class="text-gray-900 font-medium">{{ capitalize(selectedOrder.source_status) }}</dd></div>
                     <div class="flex items-center justify-between"><dt class="text-gray-500">Date</dt><dd class="text-gray-700">{{ formatDate(selectedOrder.created_at) }}</dd></div>
                     <div class="flex items-center justify-between"><dt class="text-gray-500">Total</dt><dd class="text-gray-900 font-bold">{{ formatCurrency(selectedOrder.total) }}</dd></div>
                   </dl>
@@ -341,7 +344,7 @@
                   <h4 class="mb-3 text-sm font-semibold text-gray-900">Rewards</h4>
                   <dl class="space-y-2 text-sm">
                     <div v-if="selectedOrder.cashback_amount != null" class="flex items-center justify-between"><dt class="text-gray-500">Cashback</dt><dd class="text-gray-900 font-medium">{{ formatCurrency(selectedOrder.cashback_amount) }}</dd></div>
-                    <div v-if="selectedOrder.reward_type === 'miles'" class="flex items-center justify-between"><dt class="text-gray-500">Miles</dt><dd class="text-admin-green font-semibold">{{ (selectedOrder.reward_amount || 0).toLocaleString() }}</dd></div>
+                    <div v-if="(selectedOrder.miles_earned || selectedOrder.reward_amount) && (selectedOrder.miles_earned || selectedOrder.reward_amount) > 0" class="flex items-center justify-between"><dt class="text-gray-500">Miles</dt><dd class="text-admin-green font-semibold">{{ (selectedOrder.miles_earned || selectedOrder.reward_amount || 0).toLocaleString() }}</dd></div>
                     <div class="flex items-center justify-between"><dt class="text-gray-500">Reward Type</dt><dd class="text-gray-900 font-medium">{{ (selectedOrder.reward_type || 'none').toUpperCase() }}</dd></div>
                   </dl>
                 </div>
@@ -450,7 +453,7 @@ export default {
       if (search.value) {
         const s = search.value.toLowerCase();
         result = result.filter(o => 
-          String(o.id).includes(s) ||
+          String(o.display_id || o.order_number || o.id).toLowerCase().includes(s) ||
           (o.customer_name || '').toLowerCase().includes(s) ||
           (o.customer_email || '').toLowerCase().includes(s)
         );
@@ -565,6 +568,11 @@ export default {
     };
 
     const updateOrderStatus = async (order) => {
+      if (order.order_type === 'experience') {
+        alert('Experience booking status is managed in the Experience module.');
+        await loadOrders();
+        return;
+      }
       try {
         await http.put(`/api/admin/orders/${order.id}`, { status: order.status });
       } catch (e) {
@@ -575,11 +583,15 @@ export default {
     };
 
     const viewOrder = async (order) => {
+      const orderKey = order.order_key || order.id;
       // Open modal immediately with basic info; enrich after fetch
       modalLoading.value = true;
       selectedOrder.value = {
         id: order.id,
         order_number: order.order_number || `#${order.id}`,
+        display_id: order.display_id || order.order_number || `#${order.id}`,
+        order_key: orderKey,
+        order_type: order.order_type || 'order',
         customer_name: order.customer_name,
         customer_email: order.customer_email,
         customer_phone: order.customer_phone,
@@ -590,7 +602,7 @@ export default {
         items: []
       };
       try {
-        const response = await http.get(`/admin/orders/${order.id}/data`);
+        const response = await http.get(`/admin/orders/${orderKey}/data`);
         selectedOrder.value = response.data;
       } catch (e) {
         console.error('Failed to load order details:', e);
@@ -678,7 +690,5 @@ export default {
   }
 };
 </script>
-
-
 
 

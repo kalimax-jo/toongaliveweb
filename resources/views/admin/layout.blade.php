@@ -38,6 +38,39 @@
                     <li><a href="{{ route('admin.ads') }}" class="{{ request()->routeIs('admin.ads*') ? 'active' : '' }}">Ads</a></li>
                     <li><a href="{{ route('admin.partners') }}" class="{{ request()->routeIs('admin.partners*') ? 'active' : '' }}">Partners</a></li>
                     <li><a href="{{ route('admin.orders') }}" class="{{ request()->routeIs('admin.orders*') ? 'active' : '' }}">Orders</a></li>
+                    <li>
+                        <div class="space-y-1">
+                            <a href="{{ route('admin.products') }}" class="{{ request()->routeIs('admin.products*') ? 'active' : '' }}">Products</a>
+                            <ul>
+                                <li><a href="{{ route('admin.products.approval') }}" class="{{ request()->routeIs('admin.products.approval') ? 'active' : '' }}">Pending Approvals</a></li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li>
+                        <div class="space-y-1">
+                            <a href="{{ url('/admin/experience') }}" class="{{ request()->is('admin/experience') ? 'active' : '' }}">Experience</a>
+                            <ul>
+                                <li><a href="{{ url('/admin/experience/dashboard') }}" class="{{ request()->is('admin/experience/dashboard') ? 'active' : '' }}">Dashboard</a></li>
+                                <li><a href="{{ url('/admin/experience/experiences') }}" class="{{ request()->is('admin/experience/experiences') ? 'active' : '' }}">Experiences</a></li>
+                                <li><a href="{{ url('/admin/experience/pending') }}" class="{{ request()->is('admin/experience/pending') ? 'active' : '' }}">Pending Approvals</a></li>
+                                <li><a href="{{ url('/admin/experience/categories') }}" class="{{ request()->is('admin/experience/categories') ? 'active' : '' }}">Categories &amp; Tags</a></li>
+                                <li><a href="{{ url('/admin/experience/slots') }}" class="{{ request()->is('admin/experience/slots') ? 'active' : '' }}">Slots</a></li>
+                                <li><a href="{{ url('/admin/experience/addons') }}" class="{{ request()->is('admin/experience/addons') ? 'active' : '' }}">Add-ons</a></li>
+                                <li><a href="{{ url('/admin/experience/policies') }}" class="{{ request()->is('admin/experience/policies') ? 'active' : '' }}">Policies</a></li>
+                                <li><a href="{{ url('/admin/experience/bookings') }}" class="{{ request()->is('admin/experience/bookings') ? 'active' : '' }}">Bookings</a></li>
+                                <li><a href="{{ url('/admin/experience/tickets') }}" class="{{ request()->is('admin/experience/tickets') ? 'active' : '' }}">Tickets (QR)</a></li>
+                                <li>
+                                    <a href="{{ url('/admin/experience/preferences') }}" class="{{ request()->is('admin/experience/preferences') ? 'active' : '' }}">Preference Questionnaire</a>
+                                    <ul>
+                                        <li><a href="{{ url('/admin/experience/preferences/questions') }}" class="{{ request()->is('admin/experience/preferences/questions') ? 'active' : '' }}">Questions</a></li>
+                                        <li><a href="{{ url('/admin/experience/preferences/options') }}" class="{{ request()->is('admin/experience/preferences/options') ? 'active' : '' }}">Options</a></li>
+                                        <li><a href="{{ url('/admin/experience/preferences/answers') }}" class="{{ request()->is('admin/experience/preferences/answers') ? 'active' : '' }}">Answers / Completion</a></li>
+                                    </ul>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li><a href="{{ route('admin.momo-test') }}" class="{{ request()->routeIs('admin.momo-test*') || request()->routeIs('admin.momo-simulator*') ? 'active' : '' }}">Payment Testing</a></li>
                     <li><a href="{{ route('admin.users') }}" class="{{ request()->routeIs('admin.users*') ? 'active' : '' }}">Users</a></li>
                     <li><a href="{{ route('admin.notifications') }}" class="{{ request()->routeIs('admin.notifications') ? 'active' : '' }}">Push Notifications</a></li>
                     <li>

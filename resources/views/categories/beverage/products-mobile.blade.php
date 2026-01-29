@@ -2195,6 +2195,27 @@
 
                         $isOut = ($hasQtyField && $qty <= 0) || $explicitOut;
                         $brand = $product->brand ?? $product->vendor_name ?? null;
+                        $resolveImage = function ($path) {
+                            if (!$path) return '';
+                            if (preg_match('/^https?:\/\//i', $path)) return $path;
+                            $normalized = ltrim($path, '/');
+                            if (\Illuminate\Support\Str::startsWith($normalized, 'public/')) {
+                                $normalized = \Illuminate\Support\Str::after($normalized, 'public/');
+                            }
+                            if (\Illuminate\Support\Str::startsWith($normalized, 'storage/')) {
+                                return '/' . $normalized;
+                            }
+                            if (\Illuminate\Support\Facades\Storage::disk('public')->exists($normalized)) {
+                                return \Illuminate\Support\Facades\Storage::url($normalized);
+                            }
+                            return '/' . $normalized;
+                        };
+                        $productImage = $resolveImage(
+                            data_get($product, 'featured_image_url')
+                                ?? data_get($product, 'featured_image')
+                                ?? data_get($product, 'image')
+                                ?? data_get($product, 'featured_image_path')
+                        );
                     @endphp
 
                     <div class="product-card" data-product-id="{{ $product->id }}"
@@ -2206,7 +2227,7 @@
                              originalPrice: {{ $price }},
                              hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
                              discount: {{ $activeDiscount }},
-                             image: {{ json_encode($product->featured_image_url) }},
+                             image: {{ json_encode($productImage) }},
                              description: {{ json_encode($product->description ?? 'No description available.') }},
                              isOut: {{ $isOut ? 'true' : 'false' }},
                              milesReward: {{ $product->miles_reward ?? 0 }}
@@ -2219,7 +2240,7 @@
                         @endif
 
                         <div class="card-image">
-                            <img src="{{ $product->featured_image_url }}"
+                            <img src="{{ $productImage }}"
                                  alt="{{ $product->name }}"
                                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Crect fill=%22%23000%22 width=%22200%22 height=%22200%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22%3ENo Image%3C/text%3E%3C/svg%3E'">
                         </div>

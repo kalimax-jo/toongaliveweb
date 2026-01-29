@@ -36,6 +36,21 @@ class PaymentController extends Controller
      */
     public function callback(Request $request): JsonResponse
     {
+        if (!app()->environment(['local', 'testing']) && !$request->isSecure()) {
+            return response()->json(['status' => 'https_required'], Response::HTTP_FORBIDDEN);
+        }
+
+        $expectedToken = (string) (config('services.momo.callback_token') ?? '');
+        if ($expectedToken !== '') {
+            $providedToken = (string) ($request->header('X-Callback-Token')
+                ?? $request->query('token')
+                ?? $request->input('token'));
+
+            if ($providedToken === '' || !hash_equals($expectedToken, $providedToken)) {
+                return response()->json(['status' => 'forbidden'], Response::HTTP_FORBIDDEN);
+            }
+        }
+
         $this->momoPaymentService->handleCallback($request->all());
 
         return response()->json(['status' => 'acknowledged']);

@@ -7,6 +7,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use App\Support\Msisdn;
 
 class MtnMomoService
 {
@@ -39,7 +40,7 @@ class MtnMomoService
                 'Authorization' => 'Basic ' . $this->authString,
                 'Ocp-Apim-Subscription-Key' => $this->subscriptionKey,
                 'Content-Type' => 'application/json',
-            ])->timeout(30)->connectTimeout(10)->post($url);
+            ])->timeout(30)->connectTimeout(10)->post($url, []);
 
             if ($response->failed()) {
                 Log::error('momo.collection.token_failed', [
@@ -94,13 +95,14 @@ class MtnMomoService
             ];
         }
 
+        $normalizedMsisdn = Msisdn::normalizeRwanda($msisdn) ?? $msisdn;
         $payload = [
-            'amount' => number_format($amount, 2, '.', ''),
+            'amount' => $this->formatAmountForCurrency($amount, $currency),
             'currency' => $currency,
             'externalId' => 'ORDER-' . time(),
             'payer' => [
                 'partyIdType' => 'MSISDN',
-                'partyId' => $msisdn,
+                'partyId' => $normalizedMsisdn,
             ],
             'payerMessage' => 'Toonga payment',
             'payeeNote' => 'Toonga checkout',
@@ -223,5 +225,14 @@ class MtnMomoService
             $body = $response->body();
             return $body === '' ? null : $body;
         }
+    }
+
+    private function formatAmountForCurrency(float $amount, string $currency): string
+    {
+        if (strtoupper($currency) === 'RWF') {
+            return number_format($amount, 0, '.', '');
+        }
+
+        return number_format($amount, 2, '.', '');
     }
 }

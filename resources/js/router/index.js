@@ -40,6 +40,9 @@ const routes = [
       // Beverage
   { path: 'beverage', name: 'Beverage.Main', component: () => import('../pages/Categories/Beverage/BeverageLanding.vue') },
 
+  // Experience
+  { path: 'experience', name: 'Experience.Main', component: () => import('../pages/Categories/Experience/ExperienceLanding.vue') },
+
   // Nightlife (SPA removed) - routes intentionally omitted to prevent bundling the Reels SPA
     ],
   },

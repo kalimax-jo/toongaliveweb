@@ -50,7 +50,7 @@ class CheckoutController extends Controller
     public function pay(Request $request, MomoPaymentService $paymentService, DeliveryAssignmentService $deliveryService): JsonResponse
     {
         $data = $request->validate([
-            'msisdn' => ['required', 'regex:/^(?:\+?2507|07)\d{7,8}$/'],
+            'msisdn' => ['required', 'regex:/^(?:\+?2507\d{8}|07\d{8}|7\d{8})$/'],
             'delivery_requested' => ['nullable', 'boolean'],
             'delivery_request_note' => ['nullable', 'string', 'max:500'],
         ]);

@@ -9,7 +9,7 @@
     @php($manifest = json_decode(file_get_contents($manifestPath), true))
     @foreach ($assets as $asset)
         @php($entry = $manifest[$asset] ?? null)
-        @if ($entry && str_ends_with($asset, ".js"))
+        @if ($entry && (str_ends_with($asset, ".js") || str_ends_with($asset, ".vue")))
             <script type="module" src="/build/{{ $entry["file"] }}"></script>
             @if (!empty($entry["css"]))
                 @foreach ($entry["css"] as $css)
@@ -23,7 +23,7 @@
 @else
     <script type="module" src="http://localhost:5173/@@vite/client"></script>
     @foreach ($assets as $asset)
-        @if (str_ends_with($asset, ".js"))
+        @if (str_ends_with($asset, ".js") || str_ends_with($asset, ".vue"))
             <script type="module" src="http://localhost:5173/{{ $asset }}"></script>
         @elseif (str_ends_with($asset, ".css"))
             <link rel="stylesheet" href="http://localhost:5173/{{ $asset }}" />

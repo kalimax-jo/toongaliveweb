@@ -116,6 +116,26 @@ if (csrfMeta?.content) {
     }
 }
 
+// Ensure fetch() requests include CSRF token for same-origin POST/PUT/DELETE calls.
+const csrfToken = csrfMeta?.content || getCookieValue('XSRF-TOKEN');
+if (typeof window.fetch === 'function') {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input, init = {}) => {
+        try {
+            const url = typeof input === 'string' ? input : input?.url || '';
+            const isSameOrigin = url.startsWith('/') || url.startsWith(window.location.origin);
+            if (isSameOrigin && csrfToken) {
+                const headers = new Headers(init.headers || {});
+                if (!headers.has('X-CSRF-TOKEN')) {
+                    headers.set('X-CSRF-TOKEN', csrfToken);
+                }
+                init.headers = headers;
+            }
+        } catch (_) { /* noop */ }
+        return originalFetch(input, init);
+    };
+}
+
 // Capture auth token returned as a query parameter (e.g., from Google OAuth)
 (function captureAuthTokenFromQuery() {
     try {
@@ -160,6 +180,7 @@ import ProductCreateManagement from './components/ProductCreateManagement.vue';
 import ProductApproval from './components/ProductApproval.vue';
 import AdminOrders from './components/AdminOrders.vue';
 import AdminDeliveryDesk from './components/AdminDeliveryDesk.vue';
+import AdminToongaStock from './components/AdminToongaStock.vue';
 import SalesManagement from './components/SalesManagement.vue';
 import AdminReelPreview from './components/AdminReelPreview.vue';
 import RewardsManagement from './components/RewardsManagement.vue';
@@ -173,12 +194,37 @@ import OfferCreate from './components/OfferCreate.vue';
 import OfferEdit from './components/OfferEdit.vue';
 import OfferHistory from './components/OfferHistory.vue';
 import PaymentManagement from './components/PaymentManagement.vue';
+import PaymentTesting from './components/PaymentTesting.vue';
 import AdsManagement from './components/AdsManagement.vue';
 import AdsForm from './components/AdsForm.vue';
 import CategoryForm from './components/CategoryForm.vue';
 import CategoryCreateManagement from './components/CategoryCreateManagement.vue';
 import CategoryEditManagement from './components/CategoryEditManagement.vue';
 import CategoryLandingManagement from './components/CategoryLandingManagement.vue';
+import ExperienceLandingManagement from './components/ExperienceLandingManagement.vue';
+import ExperienceDashboard from './components/ExperienceDashboard.vue';
+import ExperienceManagement from './components/ExperienceManagement.vue';
+import ExperienceForm from './components/ExperienceForm.vue';
+import ExperienceDetail from './components/ExperienceDetail.vue';
+import ExperiencePending from './components/ExperiencePending.vue';
+import ExperienceCategories from './components/ExperienceCategories.vue';
+import ExperienceSlots from './components/ExperienceSlots.vue';
+import ExperienceAddons from './components/ExperienceAddons.vue';
+import ExperiencePolicies from './components/ExperiencePolicies.vue';
+import ExperienceBookings from './components/ExperienceBookings.vue';
+import ExperienceBookingDetail from './components/ExperienceBookingDetail.vue';
+import ExperienceTickets from './components/ExperienceTickets.vue';
+import ExperiencePreferenceQuestions from './components/ExperiencePreferenceQuestions.vue';
+import ExperiencePreferenceOptions from './components/ExperiencePreferenceOptions.vue';
+import ExperiencePreferenceAnswers from './components/ExperiencePreferenceAnswers.vue';
+import ExperienceTableVenues from './components/ExperienceTableVenues.vue';
+import ExperienceVenueTables from './components/ExperienceVenueTables.vue';
+import ExperienceSlotInventory from './components/ExperienceSlotInventory.vue';
+import ExperienceTableHolds from './components/ExperienceTableHolds.vue';
+import ExperienceBookingTables from './components/ExperienceBookingTables.vue';
+import ExperienceTypes from './components/ExperienceTypes.vue';
+import ExperienceVibes from './components/ExperienceVibes.vue';
+import RestaurantBookingManagement from './components/RestaurantBookingManagement.vue';
 import SubcategoryManagement from './components/SubcategoryManagement.vue';
 import AttributeManagement from './components/AttributeManagement.vue';
 import NotificationManagement from './components/NotificationManagement.vue';
@@ -192,6 +238,27 @@ import VendorOrders from './components/VendorOrders.vue';
 import VendorSupport from './components/VendorSupport.vue';
 import VendorReviews from './components/VendorReviews.vue';
 import VendorRewards from './components/VendorRewards.vue';
+import VendorRestaurantLayout from './components/VendorRestaurantLayout.vue';
+import VendorExperienceShell from './components/VendorExperienceShell.vue';
+import VendorExperiences from './components/VendorExperiences.vue';
+import VendorExperienceList from './components/VendorExperienceList.vue';
+import VendorExperienceForm from './components/VendorExperienceForm.vue';
+import VendorExperienceDashboard from './components/VendorExperienceDashboard.vue';
+import VendorExperienceCategories from './components/VendorExperienceCategories.vue';
+import VendorExperienceSlots from './components/VendorExperienceSlots.vue';
+import VendorExperienceAddons from './components/VendorExperienceAddons.vue';
+import VendorExperiencePolicies from './components/VendorExperiencePolicies.vue';
+import VendorExperienceBookings from './components/VendorExperienceBookings.vue';
+import VendorExperienceTickets from './components/VendorExperienceTickets.vue';
+import VendorExperienceTypes from './components/VendorExperienceTypes.vue';
+import VendorExperienceVibes from './components/VendorExperienceVibes.vue';
+import VendorExperienceVenues from './components/VendorExperienceVenues.vue';
+import VendorExperienceTables from './components/VendorExperienceTables.vue';
+import VendorExperienceSlotInventory from './components/VendorExperienceSlotInventory.vue';
+import MediaLibraryInner from './components/MediaLibraryInner.vue';
+import AdminMediaLibrary from './components/AdminMediaLibrary.vue';
+import VendorMediaLibrary from './components/VendorMediaLibrary.vue';
+import SalesMediaLibrary from './components/sales/SalesMediaLibrary.vue';
 import PartnerDashboard from './components/PartnerDashboard.vue';
 import AccountantDashboard from './components/AccountantDashboard.vue';
 import DriverDashboard from './components/driver/DriverDashboard.vue';
@@ -208,6 +275,7 @@ import SalesProductCreate from './components/sales/SalesProductCreate.vue';
 import SalesProductsList from './components/sales/SalesProductsList.vue';
 import SalesOrdersList from './components/sales/SalesOrdersList.vue';
 import SalesDeliveryDesk from './components/sales/SalesDeliveryDesk.vue';
+import SalesToongaStock from './components/sales/SalesToongaStock.vue';
 import SalesPaymentsList from './components/sales/SalesPaymentsList.vue';
 import SalesProfileSettings from './components/sales/SalesProfileSettings.vue';
 import SalesOffersList from './components/sales/SalesOffersList.vue';
@@ -220,6 +288,130 @@ import ReelsLayout from './layouts/ReelsLayout.vue';
 import ReelsPage from './pages/Categories/Nightlife/ReelsPage.vue';
 import ReelVideo from './pages/Categories/Nightlife/components/ReelVideo.vue';
 import ProductCardLux from './components/ProductCardLux.vue';
+import WelcomeNew from './components/WelcomeNew.vue';
+import ExperienceLanding from './pages/Categories/Experience/ExperienceLanding.vue';
+
+function initPaymentTestingPage() {
+    const root = document.getElementById('payment-testing-root');
+    if (!root) return;
+
+    const requiredIds = [
+        'token-submit',
+        'collection-submit',
+        'collection-status-btn',
+        'disburse-submit',
+        'disburse-status-btn'
+    ];
+
+    const waitForElements = () => {
+        const ready = requiredIds.every(id => document.getElementById(id));
+        if (!ready) {
+            setTimeout(waitForElements, 150);
+            return;
+        }
+
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+        const jsonToPretty = (data) => JSON.stringify(data, null, 2);
+
+        const postJson = async (url, payload) => {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify(payload)
+            });
+            const text = await res.text();
+            let body = {};
+            try {
+                body = text ? JSON.parse(text) : {};
+            } catch (e) {
+                body = { status: res.status, error: text || 'Request failed' };
+            }
+            if (!res.ok) {
+                throw body;
+            }
+            return body;
+        };
+
+        document.getElementById('token-submit').addEventListener('click', async () => {
+            const output = document.getElementById('token-output');
+            output.value = 'Loading...';
+            try {
+                const channel = document.getElementById('token-channel').value;
+                const data = await postJson('/admin/tools/momo-test/token', { channel });
+                output.value = jsonToPretty(data);
+            } catch (err) {
+                output.value = jsonToPretty(err);
+            }
+        });
+
+        document.getElementById('collection-submit').addEventListener('click', async () => {
+            const output = document.getElementById('collection-output');
+            output.textContent = 'Loading...';
+            try {
+                const data = await postJson('/admin/tools/momo-test/request', {
+                    amount: document.getElementById('collection-amount').value,
+                    msisdn: document.getElementById('collection-msisdn').value,
+                    external_id: document.getElementById('collection-external').value
+                });
+                output.textContent = jsonToPretty(data);
+                document.getElementById('collection-status-ref').value = data.reference_id || '';
+            } catch (err) {
+                output.textContent = jsonToPretty(err);
+            }
+        });
+
+        document.getElementById('collection-status-btn').addEventListener('click', async () => {
+            const output = document.getElementById('collection-status-output');
+            output.textContent = 'Loading...';
+            try {
+                const data = await postJson('/admin/tools/momo-test/status', {
+                    reference_id: document.getElementById('collection-status-ref').value
+                });
+                output.textContent = jsonToPretty(data);
+            } catch (err) {
+                output.textContent = jsonToPretty(err);
+            }
+        });
+
+        document.getElementById('disburse-submit').addEventListener('click', async () => {
+            const output = document.getElementById('disburse-output');
+            output.textContent = 'Loading...';
+            try {
+                const data = await postJson('/admin/tools/momo-test/disbursement', {
+                    amount: document.getElementById('disburse-amount').value,
+                    msisdn: document.getElementById('disburse-msisdn').value,
+                    external_id: document.getElementById('disburse-external').value,
+                    payer_message: document.getElementById('disburse-payer-msg').value,
+                    payee_note: document.getElementById('disburse-payee-note').value
+                });
+                output.textContent = jsonToPretty(data);
+                document.getElementById('disburse-status-ref').value = data.reference_id || '';
+            } catch (err) {
+                output.textContent = jsonToPretty(err);
+            }
+        });
+
+        document.getElementById('disburse-status-btn').addEventListener('click', async () => {
+            const output = document.getElementById('disburse-status-output');
+            output.textContent = 'Loading...';
+            try {
+                const data = await postJson('/admin/tools/momo-test/disbursement/status', {
+                    reference_id: document.getElementById('disburse-status-ref').value
+                });
+                output.textContent = jsonToPretty(data);
+            } catch (err) {
+                output.textContent = jsonToPretty(err);
+            }
+        });
+    };
+
+    waitForElements();
+}
 
 const app = createApp({});
 
@@ -240,6 +432,7 @@ app.component('product-edit-management', ProductEditManagement);
 app.component('product-create-management', ProductCreateManagement);
 app.component('admin-orders', AdminOrders);
 app.component('admin-delivery-desk', AdminDeliveryDesk);
+app.component('admin-toonga-stock', AdminToongaStock);
 app.component('sales-management', SalesManagement);
 app.component('admin-reel-preview', AdminReelPreview);
 app.component('rewards-management', RewardsManagement);
@@ -253,12 +446,37 @@ app.component('offer-create', OfferCreate);
 app.component('offer-edit', OfferEdit);
 app.component('offer-history', OfferHistory);
 app.component('payment-management', PaymentManagement);
+app.component('payment-testing', PaymentTesting);
 app.component('ads-management', AdsManagement);
 app.component('ads-form', AdsForm);
 app.component('category-form', CategoryForm);
 app.component('category-create-management', CategoryCreateManagement);
 app.component('category-edit-management', CategoryEditManagement);
 app.component('category-landing-management', CategoryLandingManagement);
+app.component('experience-landing-management', ExperienceLandingManagement);
+app.component('experience-dashboard', ExperienceDashboard);
+app.component('experience-management', ExperienceManagement);
+app.component('experience-form', ExperienceForm);
+app.component('experience-detail', ExperienceDetail);
+app.component('experience-pending', ExperiencePending);
+app.component('experience-categories', ExperienceCategories);
+app.component('experience-slots', ExperienceSlots);
+app.component('experience-addons', ExperienceAddons);
+app.component('experience-policies', ExperiencePolicies);
+app.component('experience-bookings', ExperienceBookings);
+app.component('experience-booking-detail', ExperienceBookingDetail);
+app.component('experience-tickets', ExperienceTickets);
+app.component('experience-preference-questions', ExperiencePreferenceQuestions);
+app.component('experience-preference-options', ExperiencePreferenceOptions);
+app.component('experience-preference-answers', ExperiencePreferenceAnswers);
+app.component('experience-table-venues', ExperienceTableVenues);
+app.component('experience-venue-tables', ExperienceVenueTables);
+app.component('experience-slot-inventory', ExperienceSlotInventory);
+app.component('experience-table-holds', ExperienceTableHolds);
+app.component('experience-booking-tables', ExperienceBookingTables);
+app.component('experience-types', ExperienceTypes);
+app.component('experience-vibes', ExperienceVibes);
+app.component('restaurant-booking-management', RestaurantBookingManagement);
 app.component('login-form', LoginForm);
 app.component('system-settings', SystemSettings);
 app.component('subcategory-management', SubcategoryManagement);
@@ -273,6 +491,27 @@ app.component('vendor-orders', VendorOrders);
 app.component('vendor-support', VendorSupport);
 app.component('vendor-reviews', VendorReviews);
 app.component('vendor-rewards', VendorRewards);
+app.component('vendor-restaurant-layout', VendorRestaurantLayout);
+app.component('vendor-experience-shell', VendorExperienceShell);
+app.component('vendor-experiences', VendorExperiences);
+app.component('vendor-experience-list', VendorExperienceList);
+app.component('vendor-experience-form', VendorExperienceForm);
+app.component('vendor-experience-dashboard', VendorExperienceDashboard);
+app.component('vendor-experience-categories', VendorExperienceCategories);
+app.component('vendor-experience-slots', VendorExperienceSlots);
+app.component('vendor-experience-addons', VendorExperienceAddons);
+app.component('vendor-experience-policies', VendorExperiencePolicies);
+app.component('vendor-experience-bookings', VendorExperienceBookings);
+app.component('vendor-experience-tickets', VendorExperienceTickets);
+app.component('vendor-experience-types', VendorExperienceTypes);
+app.component('vendor-experience-vibes', VendorExperienceVibes);
+app.component('vendor-experience-venues', VendorExperienceVenues);
+app.component('vendor-experience-tables', VendorExperienceTables);
+app.component('vendor-experience-slot-inventory', VendorExperienceSlotInventory);
+app.component('media-library-inner', MediaLibraryInner);
+app.component('admin-media-library', AdminMediaLibrary);
+app.component('vendor-media-library', VendorMediaLibrary);
+app.component('sales-media-library', SalesMediaLibrary);
 app.component('user-dashboard', UserDashboard);
 app.component('partner-dashboard', PartnerDashboard);
 app.component('accountant-dashboard', AccountantDashboard);
@@ -290,6 +529,7 @@ app.component('sales-product-create', SalesProductCreate);
 app.component('sales-products-list', SalesProductsList);
 app.component('sales-orders-list', SalesOrdersList);
 app.component('sales-delivery-desk', SalesDeliveryDesk);
+app.component('sales-toonga-stock', SalesToongaStock);
 app.component('sales-payments-list', SalesPaymentsList);
 app.component('sales-profile-settings', SalesProfileSettings);
 app.component('sales-offers-list', SalesOffersList);
@@ -303,6 +543,8 @@ app.component('reels-layout', ReelsLayout);
 app.component('reels-page', ReelsPage);
 app.component('reel-video', ReelVideo);
 app.component('product-card-lux', ProductCardLux);
+app.component('welcome-new', WelcomeNew);
+app.component('experience-landing', ExperienceLanding);
 
 // Check if #app element exists and if it's empty (auth pages)
 const appElement = document.getElementById('app');
@@ -332,6 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
     formApp.component('category-form', CategoryForm)
     formApp.mount('#category-form-root')
 })
+
 
 // Mount products grid if present (progressive enhancement on Blade page)
 document.addEventListener('DOMContentLoaded', () => {

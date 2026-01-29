@@ -12,8 +12,10 @@ use App\Models\PaymentTransaction;
 use App\Models\PaymentAuditLog;
 use App\Models\Setting;
 use App\Services\MilesService;
+use App\Services\Payments\ExperiencePaymentService;
 use App\Services\Momo\CollectionClient;
 use App\Services\InvoiceService;
+use App\Support\Msisdn;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -36,6 +38,7 @@ class MomoPaymentService
         }
 
         return DB::transaction(function () use ($order, $payerMsisdn) {
+            $externalId = $this->buildExternalIdForOrder($order);
             $payment = Payment::create([
                 'payment_type' => Payment::TYPE_ORDER,
                 'user_id' => $order->user_id,
@@ -47,6 +50,9 @@ class MomoPaymentService
                 'payment_method' => Payment::METHOD_MOBILE_MONEY,
                 'description' => "Order {$order->order_number} via MTN MoMo",
                 'reference_number' => 'TMP-' . Str::uuid(),
+                'metadata' => [
+                    'external_id' => $externalId,
+                ],
             ]);
             $payment->update([
                 'reference_number' => $payment->generateReferenceNumber(),
@@ -68,13 +74,16 @@ class MomoPaymentService
                 'reference_number' => $transaction->generateReferenceNumber(),
             ]);
 
+            $currency = config('services.momo.currency', 'RWF');
+            $amount = (float) $order->total_amount;
+            $normalizedMsisdn = Msisdn::normalizeRwanda($payerMsisdn) ?? $this->sanitizePhone($payerMsisdn);
             $payload = [
-                'amount' => number_format($order->total_amount, 2, '.', ''),
-                'currency' => config('services.momo.currency', 'RWF'),
-                'externalId' => 'ORDER-' . $order->id,
+                'amount' => $this->formatAmountForCurrency($amount, $currency),
+                'currency' => $currency,
+                'externalId' => $externalId,
                 'payer' => [
                     'partyIdType' => 'MSISDN',
-                    'partyId' => $this->sanitizePhone($payerMsisdn),
+                    'partyId' => $normalizedMsisdn,
                 ],
                 'payerMessage' => 'Order payment via Toonga',
                 'payeeNote' => 'Toonga Marketplace',
@@ -96,6 +105,109 @@ class MomoPaymentService
             } catch (Throwable $exception) {
                 Log::error('momo.request_to_pay_failed', [
                     'order_id' => $order->id,
+                    'message' => $exception->getMessage(),
+                ]);
+
+                $payment->markAsFailed($exception->getMessage());
+                $transaction->update([
+                    'status' => PaymentTransaction::STATUS_FAILED,
+                    'failure_reason' => $exception->getMessage(),
+                ]);
+
+                throw $exception;
+            }
+
+            return $payment;
+        });
+    }
+
+    /**
+     * Initiate a Request-to-Pay for an experience booking.
+     */
+    public function initiateExperiencePayment(int $bookingId, string $payerMsisdn): Payment
+    {
+        return DB::transaction(function () use ($bookingId, $payerMsisdn) {
+            $booking = DB::table('experience_bookings')
+                ->lockForUpdate()
+                ->where('id', $bookingId)
+                ->first();
+
+            if (!$booking) {
+                throw new \RuntimeException('Experience booking not found.');
+            }
+
+            if ($booking->status === 'paid') {
+                throw new \RuntimeException('Experience booking is already paid.');
+            }
+
+            $externalId = $this->buildExternalIdForExperience($booking);
+            $payment = Payment::create([
+                'payment_type' => Payment::TYPE_EXPERIENCE,
+                'user_id' => $booking->user_id,
+                'vendor_id' => $booking->vendor_id,
+                'amount' => $booking->total,
+                'currency' => $booking->currency ?? config('services.momo.currency', 'RWF'),
+                'status' => Payment::STATUS_PENDING,
+                'payment_method' => Payment::METHOD_MOBILE_MONEY,
+                'description' => "Experience booking {$booking->booking_ref} via MTN MoMo",
+                'reference_number' => 'TMP-' . Str::uuid(),
+                'metadata' => [
+                    'external_id' => $externalId,
+                    'experience_booking_id' => $booking->id,
+                    'experience_booking_ref' => $booking->booking_ref,
+                ],
+            ]);
+            $payment->update([
+                'reference_number' => $payment->generateReferenceNumber(),
+            ]);
+
+            $transaction = $payment->transactions()->create([
+                'transaction_type' => PaymentTransaction::TYPE_CREDIT,
+                'amount' => $booking->total,
+                'currency' => $booking->currency ?? config('services.momo.currency', 'RWF'),
+                'status' => PaymentTransaction::STATUS_PENDING,
+                'description' => 'Experience booking request to pay initiated',
+                'transaction_data' => [
+                    'experience_booking_id' => $booking->id,
+                    'payer_msisdn' => $this->maskPhone($payerMsisdn),
+                ],
+                'reference_number' => 'TMP-' . Str::uuid(),
+            ]);
+            $transaction->update([
+                'reference_number' => $transaction->generateReferenceNumber(),
+            ]);
+
+            $currency = $payment->currency ?? config('services.momo.currency', 'RWF');
+            $amount = (float) $booking->total;
+            $normalizedMsisdn = Msisdn::normalizeRwanda($payerMsisdn) ?? $this->sanitizePhone($payerMsisdn);
+            $payload = [
+                'amount' => $this->formatAmountForCurrency($amount, $currency),
+                'currency' => $currency,
+                'externalId' => $externalId,
+                'payer' => [
+                    'partyIdType' => 'MSISDN',
+                    'partyId' => $normalizedMsisdn,
+                ],
+                'payerMessage' => 'Experience booking payment via Toonga',
+                'payeeNote' => 'Toonga Experiences',
+            ];
+
+            try {
+                $response = $this->collectionClient->requestToPay($payload);
+                $payment->markAsProcessing();
+                $payment->update([
+                    'external_reference' => $response['reference_id'],
+                    'metadata' => array_merge($payment->metadata ?? [], [
+                        'payer_msisdn' => $this->maskPhone($payerMsisdn),
+                    ]),
+                ]);
+
+                $transaction->update([
+                    'external_transaction_id' => $response['reference_id'],
+                ]);
+            } catch (Throwable $exception) {
+                Log::error('momo.experience_request_to_pay_failed', [
+                    'booking_id' => $booking->id,
                     'message' => $exception->getMessage(),
                 ]);
 
@@ -135,23 +247,86 @@ class MomoPaymentService
             return;
         }
 
+        $expectedExternalId = $payment->metadata['external_id'] ?? null;
+        if (!$expectedExternalId) {
+            $expectedExternalId = $payment->order_id
+                ? 'ORDER-' . $payment->order_id
+                : 'TOONGA-DIR-' . $payment->id;
+        }
+
+        if ($externalId !== $expectedExternalId) {
+            Log::warning('momo.callback_external_id_mismatch', [
+                'payment_id' => $payment->id,
+                'reference_id' => $referenceId,
+                'expected_external_id' => $expectedExternalId,
+                'received_external_id' => $externalId,
+            ]);
+            return;
+        }
+
+        if ($payment->status === Payment::STATUS_COMPLETED) {
+            Log::info('momo.callback_already_completed', [
+                'payment_id' => $payment->id,
+                'reference_id' => $referenceId,
+                'status' => $status,
+            ]);
+            return;
+        }
+
+        if ($payment->status === Payment::STATUS_FAILED && in_array($status, ['FAILED', 'REJECTED'], true)) {
+            Log::info('momo.callback_already_failed', [
+                'payment_id' => $payment->id,
+                'reference_id' => $referenceId,
+                'status' => $status,
+            ]);
+            return;
+        }
+
+        $verification = $this->verifyCollectionStatus($referenceId);
+        if ($verification === null) {
+            Log::warning('momo.callback_verification_failed', [
+                'payment_id' => $payment->id,
+                'reference_id' => $referenceId,
+            ]);
+            return;
+        }
+
+        $verifiedStatus = $verification['status'];
+        if (!$this->amountsMatch($payment, (float) $verification['amount'], (string) $verification['currency'])) {
+            Log::warning('momo.callback_amount_mismatch', [
+                'payment_id' => $payment->id,
+                'reference_id' => $referenceId,
+                'expected_amount' => (float) $payment->amount,
+                'expected_currency' => $payment->currency,
+                'received_amount' => $verification['amount'],
+                'received_currency' => $verification['currency'],
+            ]);
+            return;
+        }
+
         $shouldSimulate = $this->shouldSimulateSuccess();
-        if ($status === 'SUCCESSFUL' || ($status === 'PENDING' && $shouldSimulate)) {
+        if ($verifiedStatus === 'SUCCESSFUL' || ($verifiedStatus === 'PENDING' && $shouldSimulate)) {
             if ($status !== 'SUCCESSFUL') {
                 $data['simulation_mode'] = true;
-                $data['simulated_from_status'] = $status;
+                $data['simulated_from_status'] = $verifiedStatus;
                 $data['status'] = 'SUCCESSFUL';
             }
             if ($payment->order_id) {
                 $this->completeOrderPayment($payment, $data);
+            } elseif (!empty($payment->metadata['experience_booking_id'])) {
+                $this->completeExperiencePayment($payment, $data);
             } else {
                 $this->completeDirectPayment($payment, $data);
             }
-        } elseif (in_array($status, ['FAILED', 'REJECTED'], true)) {
-            $this->failOrderPayment($payment, $data['reason'] ?? 'Payment failed');
+        } elseif (in_array($verifiedStatus, ['FAILED', 'REJECTED'], true)) {
+            if (!empty($payment->metadata['experience_booking_id'])) {
+                $this->failExperiencePayment($payment, $data['reason'] ?? 'Payment failed');
+            } else {
+                $this->failOrderPayment($payment, $data['reason'] ?? 'Payment failed');
+            }
         } else {
             Log::info('momo.callback_status_ignored', [
-                'status' => $status,
+                'status' => $verifiedStatus,
                 'payment_id' => $payment->id,
             ]);
         }
@@ -176,7 +351,10 @@ class MomoPaymentService
                 $vendorShare = 0;
             }
             $orderItems = $order?->orderItems ?? collect();
-            $defaultCashback = (float) Setting::get('default_cashback_percentage', 0);
+            $defaultCashback = (float) Setting::get(
+                'default_cashback_percentage',
+                Setting::get('cashback_percentage', 0)
+            );
             $cashbackTotal = 0.0;
             $cashbackBreakdown = [];
             // Global miles calculation: miles = floor(order_total / miles_conversion_rate)
@@ -266,10 +444,10 @@ class MomoPaymentService
             ]);
 
             $rewardType = 'none';
-            if ($milesEarned > 0) {
-                $rewardType = 'miles';
-            } elseif ($cashbackTotal > 0) {
+            if ($cashbackTotal > 0) {
                 $rewardType = 'cashback';
+            } elseif ($milesEarned > 0) {
+                $rewardType = 'miles';
             }
 
             $order->update([
@@ -445,6 +623,15 @@ class MomoPaymentService
         });
     }
 
+    private function formatAmountForCurrency(float $amount, string $currency): string
+    {
+        if (strtoupper($currency) === 'RWF') {
+            return number_format($amount, 0, '.', '');
+        }
+
+        return number_format($amount, 2, '.', '');
+    }
+
     /**
      * Complete a direct payment (no order attached):
      * - mark main payment completed
@@ -542,6 +729,85 @@ class MomoPaymentService
         });
     }
 
+    protected function completeExperiencePayment(Payment $payment, array $data): void
+    {
+        DB::transaction(function () use ($payment, $data) {
+            $bookingId = (int) ($payment->metadata['experience_booking_id'] ?? 0);
+            if ($bookingId <= 0) {
+                Log::warning('momo.experience_missing_booking', ['payment_id' => $payment->id]);
+                return;
+            }
+
+            $statusBefore = $payment->status;
+            $payment->markAsCompleted();
+
+            $transaction = $payment->transactions()
+                ->where('external_transaction_id', $payment->external_reference)
+                ->lockForUpdate()
+                ->first();
+            if ($transaction) {
+                $transaction->update([
+                    'status' => PaymentTransaction::STATUS_COMPLETED,
+                    'processed_at' => now(),
+                    'transaction_data' => array_merge(
+                        $transaction->transaction_data ?? [],
+                        [
+                            'callback' => $data,
+                            'financialTransactionId' => $data['financialTransactionId'] ?? null,
+                        ]
+                    ),
+                ]);
+            }
+
+            $experienceService = app(ExperiencePaymentService::class);
+            $result = $experienceService->completeBookingPayment($bookingId, [
+                'provider' => 'momo',
+                'provider_reference' => $payment->external_reference ?? ('MOMO-' . Str::uuid()),
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
+                'status' => 'success',
+                'callback_payload' => $data,
+            ]);
+
+            $existingMetadata = $payment->metadata;
+            if (!is_array($existingMetadata)) {
+                $existingMetadata = [];
+            }
+            $payment->update([
+                'metadata' => array_merge($existingMetadata, [
+                    'commission_amount' => $result['commission_amount'] ?? null,
+                    'commission_rate' => $result['commission_rate'] ?? null,
+                    'vendor_amount' => $result['vendor_amount'] ?? null,
+                    'toonga_amount_net' => $result['toonga_amount'] ?? null,
+                    'cashback_amount' => $result['cashback_amount'] ?? null,
+                    'reward_miles' => $result['miles_earned'] ?? null,
+                ]),
+            ]);
+
+            $this->recordPaymentAudit($payment->fresh(), 'payment_completed', $statusBefore, $payment->status, [
+                'experience_booking_id' => $bookingId,
+                'result' => $result,
+            ]);
+        });
+    }
+
+    protected function failExperiencePayment(Payment $payment, string $reason): void
+    {
+        $statusBefore = $payment->status;
+        $payment->markAsFailed($reason);
+        $payment->transactions()
+            ->where('external_transaction_id', $payment->external_reference)
+            ->update([
+                'status' => PaymentTransaction::STATUS_FAILED,
+                'failure_reason' => $reason,
+                'processed_at' => now(),
+            ]);
+        $this->recordPaymentAudit($payment->fresh(), 'payment_failed', $statusBefore, $payment->status, [
+            'reason' => $reason,
+            'experience_booking_id' => $payment->metadata['experience_booking_id'] ?? null,
+        ]);
+    }
+
     protected function failOrderPayment(Payment $payment, string $reason): void
     {
         $statusBefore = $payment->status;
@@ -584,15 +850,27 @@ class MomoPaymentService
             $payment->update(['external_reference' => $reference]);
         }
 
+        $externalId = $payment->order_id
+            ? 'ORDER-' . $payment->order_id
+            : (!empty($payment->metadata['experience_booking_id'])
+                ? 'EXPERIENCE-' . $payment->metadata['experience_booking_id']
+                : 'DIRECT-' . ($payment->id ?? 'SIM'));
+
         $data = array_merge([
             'referenceId' => $payment->external_reference,
-            'externalId' => 'ORDER-' . ($payment->order_id ?? 'SIM'),
+            'externalId' => $externalId,
             'status' => 'SUCCESSFUL',
             'financialTransactionId' => 'SIM-' . Str::uuid(),
             'simulation_mode' => true,
         ], $extraData);
 
-        $this->completeOrderPayment($payment->fresh(), $data);
+        if ($payment->order_id) {
+            $this->completeOrderPayment($payment->fresh(), $data);
+        } elseif (!empty($payment->metadata['experience_booking_id'])) {
+            $this->completeExperiencePayment($payment->fresh(), $data);
+        } else {
+            $this->completeDirectPayment($payment->fresh(), $data);
+        }
 
         return true;
     }
@@ -627,6 +905,95 @@ class MomoPaymentService
         }
 
         return (float) Setting::get('default_commission_rate', 10);
+    }
+
+    private function verifyCollectionStatus(string $referenceId): ?array
+    {
+        try {
+            $response = $this->collectionClient->getRequestStatus($referenceId);
+        } catch (\Throwable $e) {
+            Log::error('momo.callback_status_check_failed', [
+                'reference_id' => $referenceId,
+                'message' => $e->getMessage(),
+            ]);
+            return null;
+        }
+
+        if ($response->failed()) {
+            Log::error('momo.callback_status_check_error', [
+                'reference_id' => $referenceId,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+            return null;
+        }
+
+        $status = strtoupper((string) ($response->json('status') ?? ''));
+        $amount = $response->json('amount');
+        $currency = $response->json('currency');
+        if ($status === '' || $amount === null || $currency === null) {
+            Log::warning('momo.callback_status_missing', [
+                'reference_id' => $referenceId,
+            ]);
+            return null;
+        }
+
+        return [
+            'status' => $status,
+            'amount' => (float) $amount,
+            'currency' => (string) $currency,
+        ];
+    }
+
+    private function amountsMatch(Payment $payment, float $receivedAmount, string $receivedCurrency): bool
+    {
+        if (strtoupper((string) $payment->currency) !== strtoupper($receivedCurrency)) {
+            return false;
+        }
+
+        $expectedAmount = (float) $payment->amount;
+        if (strtoupper($receivedCurrency) === 'RWF') {
+            return (int) round($expectedAmount) === (int) round($receivedAmount);
+        }
+
+        return abs($expectedAmount - $receivedAmount) < 0.01;
+    }
+
+    private function buildExternalIdForOrder(Order $order): string
+    {
+        $timestamp = now()->format('YmdHis');
+        $orderNumber = $this->sanitizeExternalIdPart($order->order_number ?? (string) $order->id);
+
+        $productName = '';
+        try {
+            $firstItem = $order->relationLoaded('orderItems')
+                ? $order->orderItems->first()
+                : $order->orderItems()->with('product:id,name')->first();
+            $productName = $firstItem?->product?->name ?? '';
+        } catch (\Throwable $e) {
+            $productName = '';
+        }
+
+        $productPart = $this->sanitizeExternalIdPart($productName);
+        $productPart = $productPart !== '' ? substr($productPart, 0, 5) : 'ITEM';
+
+        $raw = "TOONGA-{$orderNumber}-{$productPart}-{$timestamp}";
+        return substr($raw, 0, 64);
+    }
+
+    private function buildExternalIdForExperience(object $booking): string
+    {
+        $timestamp = now()->format('YmdHis');
+        $bookingRef = $this->sanitizeExternalIdPart($booking->booking_ref ?? (string) $booking->id);
+        $raw = "EXPB-{$bookingRef}-{$timestamp}";
+        return substr($raw, 0, 64);
+    }
+
+    private function sanitizeExternalIdPart(string $value): string
+    {
+        $value = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '-', $value) ?? '');
+        $value = trim($value, '-');
+        return $value;
     }
 
     protected function maskPhone(string $phone): string

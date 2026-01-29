@@ -27,6 +27,7 @@ class Vendor extends Model
         'address',
         'description',
         'website',
+        'restaurant_enabled',
         'logo',
         'commission_rate',
         'reward_type',
@@ -44,6 +45,7 @@ class Vendor extends Model
         'total_commission' => 'decimal:2',
         'commission_rate' => 'decimal:2',
         'approved_at' => 'datetime',
+        'restaurant_enabled' => 'boolean',
     ];
     
     // Add a name accessor to make it compatible with code that expects a name attribute
@@ -113,6 +115,11 @@ class Vendor extends Model
     public function contract(): HasOne
     {
         return $this->hasOne(VendorContract::class);
+    }
+
+    public function restaurantProfile(): HasOne
+    {
+        return $this->hasOne(RestaurantProfile::class);
     }
 
     public function contracts(): HasMany

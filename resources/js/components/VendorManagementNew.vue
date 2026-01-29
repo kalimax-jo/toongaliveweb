@@ -219,6 +219,7 @@
                   <div class="flex space-x-2">
                     <button @click="viewVendor(vendor)" class="text-blue-600 hover:text-blue-900">View</button>
                     <button @click="goToEditPage(vendor)" class="text-indigo-600 hover:text-indigo-900">Edit</button>
+                    <button @click="openPasswordModal(vendor)" class="text-amber-600 hover:text-amber-900">Password</button>
                     <button v-if="vendor.status === 'pending'" @click="approveVendor(vendor)" class="text-green-600 hover:text-green-900">Approve</button>
                     <button v-if="vendor.status === 'pending'" @click="rejectVendor(vendor)" class="text-red-600 hover:text-red-900">Reject</button>
                     <button @click="deleteVendor(vendor)" class="text-red-600 hover:text-red-900">Delete</button>
@@ -295,6 +296,57 @@
         </div>
       </div>
     </div>
+
+    <div v-if="passwordModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+      <div class="w-full max-w-md rounded-xl bg-white shadow-xl border border-gray-200">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <div>
+            <div class="text-sm text-gray-500">Update password</div>
+            <div class="text-lg font-semibold text-gray-900">{{ passwordForm.vendorName }}</div>
+          </div>
+          <button @click="closePasswordModal" class="text-gray-400 hover:text-gray-600">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="px-5 py-4 space-y-4">
+          <div v-if="passwordError" class="text-sm text-red-600">{{ passwordError }}</div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">New password</label>
+            <input
+              v-model="passwordForm.password"
+              type="password"
+              class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+              placeholder="Minimum 8 characters"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Confirm password</label>
+            <input
+              v-model="passwordForm.passwordConfirmation"
+              type="password"
+              class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+              placeholder="Repeat new password"
+            />
+          </div>
+        </div>
+        <div class="px-5 py-4 border-t border-gray-100 flex items-center justify-end gap-2">
+          <button
+            @click="closePasswordModal"
+            class="px-4 py-2 rounded-md border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50"
+            :disabled="passwordSaving"
+          >
+            Cancel
+          </button>
+          <button
+            @click="submitPasswordUpdate"
+            class="px-4 py-2 rounded-md bg-amber-500 text-black text-sm font-semibold hover:bg-amber-400 disabled:opacity-60"
+            :disabled="passwordSaving"
+          >
+            {{ passwordSaving ? 'Saving...' : 'Save Password' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </AdminLayout>
 </template>
 
@@ -338,6 +390,16 @@ export default {
       search: '',
       status: '',
       category: ''
+    })
+
+    const passwordModalOpen = ref(false)
+    const passwordSaving = ref(false)
+    const passwordError = ref('')
+    const passwordForm = ref({
+      vendorId: null,
+      vendorName: '',
+      password: '',
+      passwordConfirmation: ''
     })
 
     let searchTimeout = null
@@ -445,6 +507,76 @@ export default {
     // View vendor details
     const viewVendor = (vendor) => {
       // Navigate to vendor details page or open detailed modal
+    }
+
+    const openPasswordModal = (vendor) => {
+      if (!vendor?.user_id && !vendor?.user?.id) {
+        alert('This vendor has no user account assigned.')
+        return
+      }
+      passwordError.value = ''
+      passwordForm.value = {
+        vendorId: vendor.id,
+        vendorName: vendor.business_name || 'Vendor',
+        password: '',
+        passwordConfirmation: ''
+      }
+      passwordModalOpen.value = true
+    }
+
+    const closePasswordModal = () => {
+      passwordModalOpen.value = false
+      passwordError.value = ''
+      passwordForm.value = {
+        vendorId: null,
+        vendorName: '',
+        password: '',
+        passwordConfirmation: ''
+      }
+    }
+
+    const submitPasswordUpdate = async () => {
+      if (!passwordForm.value.password || passwordForm.value.password.length < 8) {
+        passwordError.value = 'Password must be at least 8 characters.'
+        return
+      }
+      if (passwordForm.value.password !== passwordForm.value.passwordConfirmation) {
+        passwordError.value = 'Passwords do not match.'
+        return
+      }
+
+      passwordSaving.value = true
+      passwordError.value = ''
+
+      try {
+        const response = await fetch(`/api/admin/vendors/${passwordForm.value.vendorId}/password`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            password: passwordForm.value.password,
+            password_confirmation: passwordForm.value.passwordConfirmation
+          })
+        })
+
+        if (response.ok) {
+          closePasswordModal()
+          alert('Vendor password updated.')
+        } else {
+          const data = await response.json().catch(() => ({}))
+          passwordError.value = data.message || data.errors?.password?.[0] || 'Failed to update password.'
+        }
+      } catch (error) {
+        console.error('Failed to update password:', error)
+        passwordError.value = 'Failed to update password.'
+      } finally {
+        passwordSaving.value = false
+      }
     }
 
     // Approve vendor
@@ -637,6 +769,9 @@ export default {
       approveVendor,
       rejectVendor,
       deleteVendor,
+      openPasswordModal,
+      closePasswordModal,
+      submitPasswordUpdate,
       getStatusClass,
       getContractStatusClass,
       getContractStatusText,
@@ -645,7 +780,11 @@ export default {
       formatCurrency,
       refreshData,
       normalizeImg,
-      onImgError
+      onImgError,
+      passwordModalOpen,
+      passwordSaving,
+      passwordError,
+      passwordForm
     }
   }
 }

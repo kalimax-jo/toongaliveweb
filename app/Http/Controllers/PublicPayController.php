@@ -12,6 +12,8 @@ use App\Models\Payment;
 use App\Models\PaymentTransaction;
 use App\Services\MilesService;
 use App\Services\Momo\CollectionClient;
+use App\Services\Payments\MomoPaymentService;
+use App\Support\Msisdn;
 use App\Models\Setting;
 
 class PublicPayController extends Controller
@@ -23,7 +25,7 @@ class PublicPayController extends Controller
         return view('pay.toonga', compact('vendors', 'currency'));
     }
 
-    public function pay(Request $request, MilesService $miles, CollectionClient $momo)
+    public function pay(Request $request, MilesService $miles, CollectionClient $momo, MomoPaymentService $paymentService)
     {
         if (!Auth::check()) {
             return response()->json(['error' => 'Authentication required'], 401);
@@ -42,7 +44,8 @@ class PublicPayController extends Controller
         $amount = (float) $data['amount'];
         $currency = config('services.momo.currency', 'RWF') ?? 'RWF';
 
-        return DB::transaction(function () use ($user, $vendor, $amount, $currency, $data, $momo) {
+        return DB::transaction(function () use ($user, $vendor, $amount, $currency, $data, $momo, $paymentService) {
+            $externalId = 'TOONGA-DIR-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(6));
             $payment = Payment::create([
                 'payment_type' => Payment::TYPE_ORDER,
                 'user_id' => $user->id,
@@ -55,6 +58,7 @@ class PublicPayController extends Controller
                 'metadata' => [
                     'source' => 'toonga_pay',
                     'note' => $data['note'] ?? null,
+                    'external_id' => $externalId,
                 ],
                 'reference_number' => 'TMP-' . Str::uuid(),
             ]);
@@ -67,23 +71,46 @@ class PublicPayController extends Controller
                 'status' => PaymentTransaction::STATUS_PENDING,
                 'description' => 'Request To Pay initiated',
                 'transaction_data' => [
-                    'payer_msisdn' => preg_replace('/\D+/', '', $data['msisdn']),
+                'payer_msisdn' => Msisdn::normalizeRwanda($data['msisdn']) ?? preg_replace('/\D+/', '', $data['msisdn']),
                 ],
                 'reference_number' => 'TMP-' . Str::uuid(),
             ]);
             $txn->update(['reference_number' => $txn->generateReferenceNumber()]);
 
             $payload = [
-                'amount' => number_format($amount, 2, '.', ''),
+                'amount' => $this->formatAmountForCurrency($amount, $currency),
                 'currency' => $currency,
-                'externalId' => 'TOONGA-DIR-' . $payment->id,
+                'externalId' => $externalId,
                 'payer' => [
                     'partyIdType' => 'MSISDN',
-                    'partyId' => preg_replace('/\D+/', '', $data['msisdn']),
+                    'partyId' => Msisdn::normalizeRwanda($data['msisdn']) ?? preg_replace('/\D+/', '', $data['msisdn']),
                 ],
                 'payerMessage' => 'Direct payment via Toonga',
                 'payeeNote' => $vendor->business_name,
             ];
+
+            if (config('services.momo.simulate_success', false) && !app()->environment('production')) {
+                $reference = 'SIM-' . Str::uuid();
+                $payment->markAsProcessing();
+                $payment->update([
+                    'external_reference' => $reference,
+                ]);
+                $txn->update([
+                    'external_transaction_id' => $reference,
+                ]);
+
+                $paymentService->simulateSuccessfulPayment($payment, [
+                    'externalId' => 'DIRECT-' . $payment->id,
+                    'simulation_origin' => 'toonga_pay',
+                ]);
+
+                return response()->json([
+                    'message' => 'Payment initiated. Confirm on your phone.',
+                    'reference_id' => $payment->external_reference,
+                    'payment_id' => $payment->id,
+                    'status' => $payment->fresh()->status,
+                ], 202);
+            }
 
             try {
                 $resp = $momo->requestToPay($payload);
@@ -111,5 +138,14 @@ class PublicPayController extends Controller
                 'status' => $payment->status,
             ], 202);
         });
+    }
+
+    private function formatAmountForCurrency(float $amount, string $currency): string
+    {
+        if (strtoupper($currency) === 'RWF') {
+            return number_format($amount, 0, '.', '');
+        }
+
+        return number_format($amount, 2, '.', '');
     }
 }

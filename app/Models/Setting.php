@@ -42,13 +42,23 @@ class Setting extends Model
      */
     public static function set($key, $value, $type = 'string')
     {
-        $setting = static::updateOrCreate(
-            ['key' => $key],
-            [
+        $setting = static::where('key', $key)->first();
+
+        if ($setting) {
+            $setting->value = static::prepareValue($value, $type);
+            $setting->type = $type;
+            $setting->save();
+        } else {
+            $setting = static::create([
+                'key' => $key,
                 'value' => static::prepareValue($value, $type),
-                'type' => $type
-            ]
-        );
+                'type' => $type,
+                'category' => 'general',
+                'label' => $key,
+                'description' => null,
+                'is_public' => false
+            ]);
+        }
 
         Cache::forget("setting.{$key}");
         return $setting;

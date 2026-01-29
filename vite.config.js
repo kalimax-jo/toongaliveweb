@@ -25,6 +25,8 @@ export default defineConfig({
                 'resources/css/reels-desktop.css',
                 'resources/css/reels-mobile.css',
                 'resources/js/reels.js',
+                // Experience landing page
+                'resources/js/pages/Categories/Experience/ExperienceLanding.vue',
             ],
             refresh: true,
         }),

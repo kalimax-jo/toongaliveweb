@@ -248,6 +248,34 @@ class VendorController extends Controller
         return response()->json(['message' => 'Vendor updated', 'vendor' => $vendor->fresh(['category','categories'])]);
     }
 
+    public function updatePassword(Request $request, $id)
+    {
+        $vendor = Vendor::findOrFail($id);
+        $userId = $vendor->user_id;
+
+        if (!$userId) {
+            return response()->json([
+                'message' => 'Vendor has no assigned user account.'
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $user = User::find($userId);
+        if (!$user) {
+            return response()->json([
+                'message' => 'Assigned user account not found.'
+            ], 404);
+        }
+
+        $user->password = Hash::make($validated['password']);
+        $user->save();
+
+        return response()->json(['message' => 'Vendor password updated.']);
+    }
+
     /**
      * Get the current default payout mobile wallet for a vendor's user.
      */

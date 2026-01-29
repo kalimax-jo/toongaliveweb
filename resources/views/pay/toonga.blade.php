@@ -44,15 +44,6 @@
             if (!form) return;
             form.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Payment failed');
-                if (res.status === 202 || data.reference_id) {
-                    msg.textContent = `Payment initiated. Confirm on your phone. Ref: ${data.reference_id || 'pending'}`;
-                } else if (typeof data.vendor_amount !== 'undefined') {
-                    msg.textContent = `Success: Commission ${data.commission_amount} at ${data.commission_rate}% · Vendor gets ${data.vendor_amount} · Miles earned ${data.miles_earned}`;
-                } else {
-                    msg.textContent = data.message || 'Payment submitted';
-                }
                 const fd = new FormData(form);
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.content || document.querySelector('input[name="_token"]').value;
                 try {
@@ -60,8 +51,16 @@
                     if (res.status === 401) { window.location.href = '/login'; return; }
                     const data = await res.json();
                     if (!res.ok) throw new Error(data.error || 'Payment failed');
+                    msg.classList.remove('error');
+                    if (res.status === 202 || data.reference_id) {
+                        msg.textContent = `Payment initiated. Confirm on your phone. Ref: ${data.reference_id || 'pending'}`;
+                    } else if (typeof data.vendor_amount !== 'undefined') {
+                        msg.textContent = `Success: Commission ${data.commission_amount} at ${data.commission_rate}% · Vendor gets ${data.vendor_amount} · Miles earned ${data.miles_earned}`;
+                    } else {
+                        msg.textContent = data.message || 'Payment submitted';
+                    }
                     // keep
-                } catch (err) { msg.textContent = 'Error: ' + err.message; msg.classList.add('error')
+                } catch (err) { msg.textContent = 'Error: ' + err.message; msg.classList.add('error') }
             });
         });
     </script>
@@ -91,6 +90,7 @@
 
         <form id="toonga-form" action="{{ route('pay.toonga.submit') }}" method="post">
             @csrf
+            <input type="hidden" name="payment_method" value="mobile_money" />
             <div class="row">
                 <div>
                     <label for="vendor_id">Vendor</label>

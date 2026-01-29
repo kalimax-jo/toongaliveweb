@@ -261,6 +261,17 @@
                                         <option value="pending" {{ old('status', $product->status) == 'pending' ? 'selected' : '' }}>Pending</option>
                                     </select>
                                 </div>
+
+                                @if(\Illuminate\Support\Facades\Schema::hasColumn('products', 'product_status'))
+                                    <div class="mb-3">
+                                        <label for="product_status" class="form-label">Storefront Status</label>
+                                        <select class="form-select" id="product_status" name="product_status">
+                                            <option value="active" {{ old('product_status', $product->product_status ?? 'inactive') == 'active' ? 'selected' : '' }}>Active</option>
+                                            <option value="inactive" {{ old('product_status', $product->product_status ?? 'inactive') == 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                        </select>
+                                        <small class="form-text text-muted">Controls whether the product is visible on storefront listings.</small>
+                                    </div>
+                                @endif
                                 
                                 <div class="mb-3">
                                     <div class="form-check form-switch">

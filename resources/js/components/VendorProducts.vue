@@ -513,10 +513,19 @@ export default {
       const options = { year: 'numeric', month: 'short', day: 'numeric' }
       return d.toLocaleDateString('en-US', options)
     },
-    normalizeImg(path) { 
-      return (typeof path === 'string' && (path.startsWith('http://') || path.startsWith('https://'))) 
-        ? path 
-        : ('/' + String(path||'').replace(/^\/+/, '')) 
+    normalizeImg(path) {
+      if (typeof path === 'string' && (path.startsWith('http://') || path.startsWith('https://'))) {
+        return path;
+      }
+      const raw = String(path || '').replace(/^\/+/, '');
+      if (!raw) return '';
+      if (raw.startsWith('storage/')) {
+        return '/' + raw;
+      }
+      if (raw.startsWith('public/')) {
+        return '/storage/' + raw.replace(/^public\//, '');
+      }
+      return '/storage/' + raw;
     },
     handleImageError(e) {
       e.target.style.display = 'none'

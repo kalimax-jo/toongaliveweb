@@ -132,6 +132,51 @@ Route::prefix('vendor')->group(function () {
         Route::get('/products/{id}/edit', function ($id) {
             return view('vendor.products.edit', ['id' => $id]);
         })->where('id','[0-9]+')->name('vendor.products.edit');
+        Route::get('/experience/dashboard', function () {
+            return view('vendor.experience.dashboard');
+        })->name('vendor.experience.dashboard');
+        Route::get('/experiences', function () {
+            return view('vendor.experience.experiences');
+        })->name('vendor.experiences');
+        Route::get('/experiences/create', function () {
+            return view('vendor.experience.experience-form');
+        })->name('vendor.experiences.create');
+        Route::get('/experiences/{id}/edit', function ($id) {
+            return view('vendor.experience.experience-form', compact('id'));
+        })->where('id','[0-9]+')->name('vendor.experiences.edit');
+        Route::get('/experience/categories', function () {
+            return view('vendor.experience.categories');
+        })->name('vendor.experience.categories');
+        Route::get('/experience/slots', function () {
+            return view('vendor.experience.slots');
+        })->name('vendor.experience.slots');
+        Route::get('/experience/addons', function () {
+            return view('vendor.experience.addons');
+        })->name('vendor.experience.addons');
+        Route::get('/experience/policies', function () {
+            return view('vendor.experience.policies');
+        })->name('vendor.experience.policies');
+        Route::get('/experience/venues', function () {
+            return view('vendor.experience.venues');
+        })->name('vendor.experience.venues');
+        Route::get('/experience/tables', function () {
+            return view('vendor.experience.tables');
+        })->name('vendor.experience.tables');
+        Route::get('/experience/slot-inventory', function () {
+            return view('vendor.experience.slot-inventory');
+        })->name('vendor.experience.slot-inventory');
+        Route::get('/experience/bookings', function () {
+            return view('vendor.experience.bookings');
+        })->name('vendor.experience.bookings');
+        Route::get('/experience/tickets', function () {
+            return view('vendor.experience.tickets');
+        })->name('vendor.experience.tickets');
+        Route::get('/experience/types', function () {
+            return view('vendor.experience.types');
+        })->name('vendor.experience.types');
+        Route::get('/experience/vibes', function () {
+            return view('vendor.experience.vibes');
+        })->name('vendor.experience.vibes');
         Route::get('/orders', function () {
             return view('vendor.orders.index');
         })->name('vendor.orders');
@@ -167,8 +212,17 @@ Route::prefix('vendor')->group(function () {
         Route::get('/support', function () {
             return view('vendor.support');
         })->name('vendor.support');
+
+        Route::get('/restaurant-layout', function () {
+            return view('vendor.restaurant-layout');
+        })->name('vendor.restaurant-layout');
+        Route::get('/media', function () {
+            return view('vendor.media.index');
+        })->name('vendor.media');
     });
 });
+
+Route::get('/media/{id}', [\App\Http\Controllers\MediaServeController::class, 'show'])->whereNumber('id');
 
 Route::prefix('driver')->group(function () {
     Route::get('/', function () {
@@ -221,6 +275,7 @@ Route::prefix('sales')->group(function () {
       })->name('sales.dashboard');
 
       // Optional dedicated pages using the same dashboard component for now
+          Route::get('/toonga-stock', function () { return view('sales.toonga-stock.index'); })->name('sales.toonga-stock');
           Route::get('/vendors', function () { return view('sales.vendors.index'); })->name('sales.vendors');
           Route::get('/vendors/create', function () { return view('sales.vendors.create'); })->name('sales.vendors.create');
           Route::get('/partners/create', function () { return view('sales.partners.create'); })->name('sales.partners.create');
@@ -239,8 +294,9 @@ Route::prefix('sales')->group(function () {
               ->name('sales.reels.preview');
           Route::get('/offers', function () { return view('sales.offers.index'); })->name('sales.offers');
           Route::get('/contracts', function () { return view('sales.contracts.index'); })->name('sales.contracts');
-          Route::get('/settings', function () { return view('sales.settings'); })->name('sales.settings');
-          Route::get('/users', function () { return view('sales.users'); })->name('sales.users');
+      Route::get('/settings', function () { return view('sales.settings'); })->name('sales.settings');
+      Route::get('/users', function () { return view('sales.users'); })->name('sales.users');
+      Route::get('/media', function () { return view('sales.media.index'); })->name('sales.media');
 
         // Sales: download signed contract (approved only)
         Route::get('/contracts/{id}/download', [\App\Http\Controllers\ContractController::class, 'downloadSignedContractForSales'])
@@ -301,9 +357,10 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureUser::class])->group(funct
 
     // Account payment methods
     Route::get('/account/payment-methods', [AccountPaymentController::class, 'index'])->name('account.payment.index');
-    Route::post('/account/payment-methods', [AccountPaymentController::class, 'save'])->name('account.payment.save');
-    Route::post('/account/payment-methods/{id}/default', [AccountPaymentController::class, 'setDefault'])->name('account.payment.default');
-    Route::delete('/account/payment-methods/{id}', [AccountPaymentController::class, 'destroy'])->name('account.payment.delete');
+Route::post('/account/payment-methods', [AccountPaymentController::class, 'save'])->name('account.payment.save');
+Route::post('/account/payment-methods/{id}/default', [AccountPaymentController::class, 'setDefault'])->name('account.payment.default');
+Route::post('/account/payment-methods/{id}/cashback-default', [AccountPaymentController::class, 'setCashbackDefault'])->name('account.payment.cashback-default');
+Route::delete('/account/payment-methods/{id}', [AccountPaymentController::class, 'destroy'])->name('account.payment.delete');
 
     // Address management (handled inline by dashboard tabs)
     Route::post('/account/address', [\App\Http\Controllers\UserAddressController::class, 'store'])->name('account.address.store');
@@ -378,6 +435,15 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
         $siteSettings = \App\Models\Setting::getPublicSettings();
         return view('admin.dashboard', compact('siteSettings'));
     })->name('admin.dashboard');
+    Route::get('/admin/toonga-stock', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.toonga-stock.index', compact('siteSettings'));
+    })->name('admin.toonga-stock');
+
+    Route::get('/admin/media', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.media.index', compact('siteSettings'));
+    })->name('admin.media');
 
     Route::get('/admin/categories', function () {
         $siteSettings = \App\Models\Setting::getPublicSettings();
@@ -414,6 +480,8 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     Route::post('/admin/tools/momo-test/token', [MoMoTestController::class, 'token'])->name('admin.momo-test.token');
     Route::post('/admin/tools/momo-test/request', [MoMoTestController::class, 'requestToPay'])->name('admin.momo-test.request');
     Route::post('/admin/tools/momo-test/status', [MoMoTestController::class, 'requestStatus'])->name('admin.momo-test.status');
+    Route::post('/admin/tools/momo-test/disbursement', [MoMoTestController::class, 'transfer'])->name('admin.momo-test.disbursement');
+    Route::post('/admin/tools/momo-test/disbursement/status', [MoMoTestController::class, 'transferStatus'])->name('admin.momo-test.disbursement.status');
 
     Route::get('/admin/tools/momo-simulator', [\App\Http\Controllers\Admin\PaymentSimulatorController::class, 'index'])->name('admin.momo-simulator');
     Route::post('/admin/tools/momo-simulator', [\App\Http\Controllers\Admin\PaymentSimulatorController::class, 'simulate'])->name('admin.momo-simulator.run');
@@ -429,6 +497,109 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     Route::get('/admin/products/approval', function () {
         return view('admin.products.approval');
     })->name('admin.products.approval');
+
+    // Experience admin (placeholders until full module UI is built)
+    Route::get('/admin/experience', function () {
+        return view('admin.placeholder', ['title' => 'Experience', 'description' => 'Experience module overview']);
+    })->name('admin.experience');
+    Route::get('/admin/experience/dashboard', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.dashboard', compact('siteSettings'));
+    })->name('admin.experience.dashboard');
+    Route::get('/admin/experience/experiences', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.experiences', compact('siteSettings'));
+    })->name('admin.experience.experiences');
+    Route::get('/admin/experience/experiences/create', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.experience-form', compact('siteSettings'));
+    })->name('admin.experience.experiences.create');
+    Route::get('/admin/experience/experiences/{id}/edit', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.experience-form', compact('siteSettings', 'id'));
+    })->name('admin.experience.experiences.edit');
+    Route::get('/admin/experience/experiences/{id}', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.experience-detail', compact('siteSettings', 'id'));
+    })->name('admin.experience.experiences.show');
+    Route::get('/admin/experience/pending', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.pending', compact('siteSettings'));
+    })->name('admin.experience.pending');
+    Route::get('/admin/experience/categories', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.categories', compact('siteSettings'));
+    })->name('admin.experience.categories');
+    Route::get('/admin/experience/categories-tags', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.categories', compact('siteSettings'));
+    })->name('admin.experience.categories-tags');
+    Route::get('/admin/experience/slots', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.slots', compact('siteSettings'));
+    })->name('admin.experience.slots');
+    Route::get('/admin/experience/addons', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.addons', compact('siteSettings'));
+    })->name('admin.experience.addons');
+    Route::get('/admin/experience/policies', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.policies', compact('siteSettings'));
+    })->name('admin.experience.policies');
+    Route::get('/admin/experience/bookings', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.bookings', compact('siteSettings'));
+    })->name('admin.experience.bookings');
+    Route::get('/admin/experience/bookings/{id}', function ($id) {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.booking-detail', compact('siteSettings', 'id'));
+    })->name('admin.experience.bookings.show');
+    Route::get('/admin/experience/bookings/{id}/pdf', [\App\Http\Controllers\Admin\ExperienceController::class, 'bookingPdf'])
+        ->name('admin.experience.bookings.pdf');
+    Route::get('/admin/experience/tickets', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.tickets', compact('siteSettings'));
+    })->name('admin.experience.tickets');
+    Route::get('/admin/experience/table-management/venues', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.table-venues', compact('siteSettings'));
+    })->name('admin.experience.table.venues');
+    Route::get('/admin/experience/table-management/tables', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.table-tables', compact('siteSettings'));
+    })->name('admin.experience.table.tables');
+    Route::get('/admin/experience/table-management/slot-inventory', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.table-slot-inventory', compact('siteSettings'));
+    })->name('admin.experience.table.slot-inventory');
+    Route::get('/admin/experience/table-management/table-holds', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.table-holds', compact('siteSettings'));
+    })->name('admin.experience.table.holds');
+    Route::get('/admin/experience/table-management/booking-tables', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.table-booking-tables', compact('siteSettings'));
+    })->name('admin.experience.table.booking-tables');
+    Route::get('/admin/experience/preferences/questions', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.preference-questions', compact('siteSettings'));
+    })->name('admin.experience.preferences.questions');
+    Route::get('/admin/experience/preferences/options', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.preference-options', compact('siteSettings'));
+    })->name('admin.experience.preferences.options');
+    Route::get('/admin/experience/preferences/answers', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.preference-answers', compact('siteSettings'));
+    })->name('admin.experience.preferences.answers');
+    Route::get('/admin/experience/types', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.types', compact('siteSettings'));
+    })->name('admin.experience.types');
+    Route::get('/admin/experience/vibes', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience.vibes', compact('siteSettings'));
+    })->name('admin.experience.vibes');
 
     // Category dedicated pages (create / edit)
     Route::get('/admin/categories/create', function () {
@@ -487,7 +658,7 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
     })->name('admin.deliveries');
     // Data endpoints for the admin orders page (session auth only)
     Route::get('/admin/orders/data', [\App\Http\Controllers\Admin\SimpleOrderController::class, 'index'])->middleware('ensure.admin');
-    Route::get('/admin/orders/{id}/data', [\App\Http\Controllers\Admin\SimpleOrderController::class, 'show'])->where('id','[0-9]+')->middleware('ensure.admin');
+    Route::get('/admin/orders/{id}/data', [\App\Http\Controllers\Admin\SimpleOrderController::class, 'show'])->middleware('ensure.admin');
     Route::get('/admin/orders/{order}/invoice', [InvoiceController::class, 'downloadForAdmin'])
         ->whereNumber('order')
         ->name('admin.orders.invoice');
@@ -553,6 +724,14 @@ Route::middleware(['auth', 'ensure.admin', 'track.admin'])->group(function () {
         $siteSettings = \App\Models\Setting::getPublicSettings();
         return view('admin.categories.landing', compact('siteSettings'));
     })->name('admin.categories.landing.index');
+    Route::get('/admin/experience-landing', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.experience-landing', compact('siteSettings'));
+    })->name('admin.experience-landing');
+    Route::get('/admin/restaurants', function () {
+        $siteSettings = \App\Models\Setting::getPublicSettings();
+        return view('admin.restaurants', compact('siteSettings'));
+    })->name('admin.restaurants');
     Route::get('/admin/categories/{slug}/landing', [\App\Http\Controllers\Admin\CategoryLandingController::class, 'showCategory'])->name('admin.categories.landing.show');
     Route::post('/admin/categories/{slug}/landing', [\App\Http\Controllers\Admin\CategoryLandingController::class, 'store'])->name('admin.categories.landing.store');
     Route::post('/admin/categories/{slug}/landing/{item}', [\App\Http\Controllers\Admin\CategoryLandingController::class, 'update'])->name('admin.categories.landing.update');

@@ -51,7 +51,10 @@ class MomoTokenService
             'Authorization' => 'Basic ' . $config['auth'],
             'Ocp-Apim-Subscription-Key' => $config['primary_key'],
             'Content-Type' => 'application/json',
-        ])->post($config['base_url'] . $tokenPath);
+        ])
+            // MTN proxy requires Content-Length, so send an explicit empty JSON body.
+            ->withBody('{}', 'application/json')
+            ->post($config['base_url'] . $tokenPath);
 
         if ($response->failed()) {
             throw new Exception("Failed to fetch {$channel} token: {$response->body()}");

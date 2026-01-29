@@ -37,6 +37,18 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/home', \App\Http\Controllers\Api\HomeController::class);
     Route::post('/orders/{order}/pay', [\App\Http\Controllers\Api\PaymentController::class, 'initiate']);
     Route::get('/payments/{payment}/status', [\App\Http\Controllers\Api\PaymentController::class, 'status']);
+    Route::post('/pay/toonga', [\App\Http\Controllers\Api\ToongaPayController::class, 'pay']);
+    Route::post('/experience-bookings/{id}/pay/momo', [\App\Http\Controllers\Api\ExperienceBookingPaymentController::class, 'initiateMomo'])->whereNumber('id');
+    Route::post('/experience-bookings/{id}/pay/wallet', [\App\Http\Controllers\Api\ExperienceBookingPaymentController::class, 'payWithWallet'])->whereNumber('id');
+    Route::post('/experience-bookings', [\App\Http\Controllers\Api\ExperienceBookingController::class, 'store']);
+    Route::get('/experience-bookings/{id}', [\App\Http\Controllers\Api\ExperienceBookingController::class, 'show'])->whereNumber('id');
+    Route::post('/experience-bookings/{id}/cancel', [\App\Http\Controllers\Api\ExperienceBookingController::class, 'cancel'])->whereNumber('id');
+    Route::get('/experience-bookings/{id}/payment-status', [\App\Http\Controllers\Api\ExperienceBookingController::class, 'paymentStatus'])->whereNumber('id');
+    Route::post('/experience-events', [\App\Http\Controllers\Api\ExperienceEventController::class, 'store']);
+    Route::get('/experience-events', [\App\Http\Controllers\Api\ExperienceEventController::class, 'index']);
+    Route::get('/experience-feed', [\App\Http\Controllers\Api\ExperienceFeedController::class, 'feed']);
+    Route::get('/experience-tickets', [\App\Http\Controllers\Api\ExperienceTicketController::class, 'index']);
+    Route::get('/experience-tickets/{id}', [\App\Http\Controllers\Api\ExperienceTicketController::class, 'show'])->whereNumber('id');
     Route::post('/admin/payments/{payment}/vendor-payout', [\App\Http\Controllers\Api\PaymentController::class, 'triggerVendorPayout'])
         ->middleware('ensure.admin');
 
@@ -55,12 +67,24 @@ Route::post('/public/notification-device', [\App\Http\Controllers\Api\Notificati
 
 // MoMo callback (public)
 Route::post('/momo/callback', [\App\Http\Controllers\Api\PaymentController::class, 'callback']);
+Route::post('/v1/payments/mtn/webhook', [\App\Http\Controllers\Api\PaymentController::class, 'callback']);
 
 // Public helpers
 Route::get('/categories/landing', [\App\Http\Controllers\Api\PublicCategoryController::class, 'landing']);
 Route::get('/categories/{slug}/featured', [\App\Http\Controllers\Api\PublicCategoryController::class, 'featured']);
+Route::get('/public/experience-landing', [\App\Http\Controllers\Api\ExperienceLandingController::class, 'show']);
 Route::get('/public/vendors-simple', [\App\Http\Controllers\Api\PublicVendorController::class, 'simple']);
 Route::get('/public/site-logo', [\App\Http\Controllers\Api\SiteLogoController::class, 'show']);
+
+// Public experience endpoints
+Route::get('/experiences', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'index']);
+Route::get('/experiences/{id}', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'show'])->whereNumber('id');
+Route::get('/experiences/{id}/slots', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'slots'])->whereNumber('id');
+Route::get('/experiences/{id}/addons', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'addons'])->whereNumber('id');
+Route::get('/experiences/{id}/available-tables', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'availableTables'])->whereNumber('id');
+Route::get('/experience/categories', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'categories']);
+Route::get('/experience/types', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'types']);
+Route::get('/experience/vibes', [\App\Http\Controllers\Api\ExperiencePublicController::class, 'vibes']);
 
 // Storefront (public)
 Route::prefix('store')->group(function () {
@@ -108,6 +132,8 @@ Route::prefix('vendor')->middleware(['web','ensure.vendor'])->group(function () 
     Route::get('/overview', [\App\Http\Controllers\Api\VendorPortalController::class, 'overview']);
     Route::get('/profile', [\App\Http\Controllers\Api\VendorPortalController::class, 'profile']);
     Route::post('/profile', [\App\Http\Controllers\Api\VendorPortalController::class, 'updateProfile']);
+    Route::get('/restaurant-profile', [\App\Http\Controllers\Api\VendorRestaurantController::class, 'show']);
+    Route::post('/restaurant-profile', [\App\Http\Controllers\Api\VendorRestaurantController::class, 'update']);
     Route::get('/products', [\App\Http\Controllers\Api\VendorProductController::class, 'index']);
     Route::post('/products', [\App\Http\Controllers\Api\VendorProductController::class, 'store']);
     Route::get('/products/{id}', [\App\Http\Controllers\Api\VendorProductController::class, 'show'])->where('id','[0-9]+');
@@ -127,6 +153,41 @@ Route::prefix('vendor')->middleware(['web','ensure.vendor'])->group(function () 
       Route::post('/support/tickets', [\App\Http\Controllers\Api\VendorPortalController::class, 'storeSupportTicket']);
       Route::post('/support/tickets/{ticket}/comments', [\App\Http\Controllers\Api\VendorPortalController::class, 'addSupportComment'])->whereNumber('ticket');
       Route::get('/reports/download', [\App\Http\Controllers\Api\VendorPortalController::class, 'downloadReport']);
+
+    // Vendor Experience (pending approval flow)
+    Route::get('/experiences', [\App\Http\Controllers\Api\VendorExperienceController::class, 'index']);
+    Route::post('/experiences', [\App\Http\Controllers\Api\VendorExperienceController::class, 'store']);
+    Route::get('/experiences/{id}', [\App\Http\Controllers\Api\VendorExperienceController::class, 'show'])->whereNumber('id');
+    Route::put('/experiences/{id}', [\App\Http\Controllers\Api\VendorExperienceController::class, 'update'])->whereNumber('id');
+    Route::post('/experiences/{experience}/slots', [\App\Http\Controllers\Api\VendorExperienceController::class, 'storeSlot'])->whereNumber('experience');
+    Route::post('/experiences/{experience}/addons', [\App\Http\Controllers\Api\VendorExperienceController::class, 'storeAddon'])->whereNumber('experience');
+    Route::get('/experience/policies', [\App\Http\Controllers\Api\VendorExperienceController::class, 'policies']);
+    Route::get('/experience/dashboard', [\App\Http\Controllers\Api\VendorExperienceController::class, 'dashboard']);
+    Route::get('/experience/slots', [\App\Http\Controllers\Api\VendorExperienceController::class, 'slots']);
+    Route::get('/experience/addons', [\App\Http\Controllers\Api\VendorExperienceController::class, 'addons']);
+    Route::get('/experience/bookings', [\App\Http\Controllers\Api\VendorExperienceController::class, 'bookings']);
+    Route::get('/experience/tickets', [\App\Http\Controllers\Api\VendorExperienceController::class, 'tickets']);
+
+    // Vendor Table Management (vendor-only)
+    Route::get('/experience/venues', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'venues']);
+    Route::post('/experience/venues', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'storeVenue']);
+    Route::put('/experience/venues/{id}', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'updateVenue'])->whereNumber('id');
+    Route::delete('/experience/venues/{id}', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'deleteVenue'])->whereNumber('id');
+
+    Route::get('/experience/tables', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'tables']);
+    Route::post('/experience/tables', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'storeTable']);
+    Route::put('/experience/tables/{id}', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'updateTable'])->whereNumber('id');
+    Route::delete('/experience/tables/{id}', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'deleteTable'])->whereNumber('id');
+
+    Route::get('/experience/slot-inventory', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'slotInventory']);
+    Route::post('/experience/slot-inventory', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'storeSlotInventory']);
+    Route::put('/experience/slot-inventory/{id}', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'updateSlotInventory'])->whereNumber('id');
+    Route::delete('/experience/slot-inventory/{id}', [\App\Http\Controllers\Api\VendorExperienceTableController::class, 'deleteSlotInventory'])->whereNumber('id');
+
+    Route::get('/media', [\App\Http\Controllers\Api\MediaLibraryController::class, 'index'])->defaults('context', 'vendor');
+    Route::post('/media', [\App\Http\Controllers\Api\MediaLibraryController::class, 'store'])->defaults('context', 'vendor');
+    Route::put('/media/{id}', [\App\Http\Controllers\Api\MediaLibraryController::class, 'update'])->defaults('context', 'vendor')->whereNumber('id');
+    Route::delete('/media/{id}', [\App\Http\Controllers\Api\MediaLibraryController::class, 'destroy'])->defaults('context', 'vendor')->whereNumber('id');
   });
 
 // Driver Portal API (session-based, role-restricted)
@@ -146,6 +207,7 @@ Route::prefix('driver')->middleware(['web','ensure.driver'])->group(function () 
 Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group(function () {
     // Admin dashboard + current user
     Route::get('/dashboard', [\App\Http\Controllers\Admin\AdminController::class, 'dashboard']);
+    Route::get('/experience/dashboard', [\App\Http\Controllers\Admin\ExperienceDashboardController::class, 'dashboard']);
     Route::get('/user', [\App\Http\Controllers\Admin\AdminController::class, 'user']);
     Route::post('/send-push', [\App\Http\Controllers\Admin\PushNotificationController::class, 'send']);
     Route::post('/site-logo', [\App\Http\Controllers\Api\SiteLogoController::class, 'update']);
@@ -165,6 +227,8 @@ Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group
     Route::get('/settings', [\App\Http\Controllers\Admin\SettingsController::class, 'getSettings']);
     Route::post('/settings', [\App\Http\Controllers\Admin\SettingsController::class, 'updateSettings']);
     Route::post('/settings/reset', [\App\Http\Controllers\Admin\SettingsController::class, 'resetSettings']);
+    Route::get('/delivery-bonus-settings', [\App\Http\Controllers\Api\DeliveryBonusSettingsController::class, 'show']);
+    Route::post('/delivery-bonus-settings', [\App\Http\Controllers\Api\DeliveryBonusSettingsController::class, 'update']);
     Route::get('/terms', [\App\Http\Controllers\TermsController::class, 'index']);
     Route::post('/terms', [\App\Http\Controllers\TermsController::class, 'update']);
     Route::put('/terms', [\App\Http\Controllers\TermsController::class, 'update']);
@@ -189,6 +253,7 @@ Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group
     Route::put('/vendors/{id}', [\App\Http\Controllers\Admin\VendorController::class, 'update'])->where('id','[0-9]+');
     Route::get('/vendors/{id}/payout-account', [\App\Http\Controllers\Admin\VendorController::class, 'getPayoutAccount'])->where('id','[0-9]+');
     Route::post('/vendors/{id}/payout-account', [\App\Http\Controllers\Admin\VendorController::class, 'setPayoutAccount'])->where('id','[0-9]+');
+    Route::put('/vendors/{id}/password', [\App\Http\Controllers\Admin\VendorController::class, 'updatePassword'])->where('id','[0-9]+');
     Route::put('/vendors/{vendor}/approve', [\App\Http\Controllers\Admin\AdminController::class, 'approveVendor']);
     Route::put('/vendors/{vendor}/reject', [\App\Http\Controllers\Admin\AdminController::class, 'rejectVendor']);
     Route::delete('/vendors/{vendor}', [\App\Http\Controllers\Admin\AdminController::class, 'deleteVendor']);
@@ -199,6 +264,100 @@ Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group
     Route::post('/category-landing/{slug}', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'store']);
     Route::put('/category-landing/{slug}/{id}', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'update'])->where('id','[0-9]+');
     Route::delete('/category-landing/{slug}/{id}', [\App\Http\Controllers\Admin\CategoryLandingApiController::class, 'destroy'])->where('id','[0-9]+');
+
+    // Experience landing configuration
+    Route::get('/experience-landing', [\App\Http\Controllers\Admin\ExperienceLandingController::class, 'show']);
+    Route::post('/experience-landing', [\App\Http\Controllers\Admin\ExperienceLandingController::class, 'update']);
+    // Experience management
+    Route::get('/experiences', [\App\Http\Controllers\Admin\ExperienceController::class, 'index']);
+    Route::get('/experiences/meta', [\App\Http\Controllers\Admin\ExperienceController::class, 'meta']);
+    Route::get('/experiences/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'show'])->whereNumber('id');
+    Route::get('/experiences/pending', [\App\Http\Controllers\Admin\ExperienceController::class, 'pending']);
+    Route::post('/experiences', [\App\Http\Controllers\Admin\ExperienceController::class, 'store']);
+    Route::put('/experiences/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'update'])->whereNumber('id');
+    Route::delete('/experiences/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'destroy'])->whereNumber('id');
+    Route::post('/experiences/{id}/archive', [\App\Http\Controllers\Admin\ExperienceController::class, 'archive'])->whereNumber('id');
+    Route::put('/experiences/{id}/status', [\App\Http\Controllers\Admin\ExperienceController::class, 'updateStatus'])->whereNumber('id');
+    Route::put('/experiences/{id}/feature', [\App\Http\Controllers\Admin\ExperienceController::class, 'toggleFeature'])->whereNumber('id');
+    Route::post('/experiences/{id}/approve', [\App\Http\Controllers\Admin\ExperienceController::class, 'approve'])->whereNumber('id');
+    Route::post('/experiences/{id}/reject', [\App\Http\Controllers\Admin\ExperienceController::class, 'reject'])->whereNumber('id');
+    Route::post('/experiences/{id}/slots', [\App\Http\Controllers\Admin\ExperienceController::class, 'storeSlot'])->whereNumber('id');
+    Route::get('/experiences/{id}/available-tables', [\App\Http\Controllers\Admin\ExperienceController::class, 'availableTables'])->whereNumber('id');
+    Route::put('/experience-slots/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updateSlot'])->whereNumber('id');
+    Route::delete('/experience-slots/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deleteSlot'])->whereNumber('id');
+    Route::post('/experiences/{id}/addons', [\App\Http\Controllers\Admin\ExperienceController::class, 'storeAddon'])->whereNumber('id');
+    Route::put('/experience-addons/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updateAddon'])->whereNumber('id');
+    Route::delete('/experience-addons/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deleteAddon'])->whereNumber('id');
+    Route::get('/experience-addons/library', [\App\Http\Controllers\Admin\ExperienceController::class, 'addonLibrary']);
+    Route::put('/experiences/{id}/policy', [\App\Http\Controllers\Admin\ExperienceController::class, 'updatePolicy'])->whereNumber('id');
+
+    // Experience categories & tags
+    Route::get('/experience-categories', [\App\Http\Controllers\Admin\ExperienceController::class, 'categories']);
+    Route::post('/experience-categories', [\App\Http\Controllers\Admin\ExperienceController::class, 'storeCategory']);
+    Route::put('/experience-categories/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updateCategory'])->whereNumber('id');
+    Route::delete('/experience-categories/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deleteCategory'])->whereNumber('id');
+    Route::get('/experience-slots', [\App\Http\Controllers\Admin\ExperienceController::class, 'slots']);
+    Route::get('/experience-addons', [\App\Http\Controllers\Admin\ExperienceController::class, 'addons']);
+    Route::get('/experience-policies', [\App\Http\Controllers\Admin\ExperienceController::class, 'policies']);
+    Route::post('/experience-policies', [\App\Http\Controllers\Admin\ExperienceController::class, 'storePolicy']);
+    Route::put('/experience-policies/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updatePolicyRecord'])->whereNumber('id');
+    Route::delete('/experience-policies/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deletePolicyRecord'])->whereNumber('id');
+    Route::get('/experience-bookings', [\App\Http\Controllers\Admin\ExperienceController::class, 'bookings']);
+    Route::get('/experience-bookings/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'bookingDetail'])->whereNumber('id');
+    Route::post('/experience-bookings/{id}/mark-paid', [\App\Http\Controllers\Admin\ExperienceController::class, 'markBookingPaid'])->whereNumber('id');
+    Route::get('/experience-tickets', [\App\Http\Controllers\Admin\ExperienceController::class, 'tickets']);
+    // Preference questionnaire
+    Route::get('/experience-preference-questions', [\App\Http\Controllers\Admin\ExperienceController::class, 'preferenceQuestions']);
+    Route::post('/experience-preference-questions', [\App\Http\Controllers\Admin\ExperienceController::class, 'storePreferenceQuestion']);
+    Route::put('/experience-preference-questions/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updatePreferenceQuestion'])->whereNumber('id');
+    Route::delete('/experience-preference-questions/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deletePreferenceQuestion'])->whereNumber('id');
+    Route::get('/experience-preference-options', [\App\Http\Controllers\Admin\ExperienceController::class, 'preferenceOptions']);
+    Route::post('/experience-preference-options', [\App\Http\Controllers\Admin\ExperienceController::class, 'storePreferenceOption']);
+    Route::put('/experience-preference-options/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updatePreferenceOption'])->whereNumber('id');
+    Route::delete('/experience-preference-options/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deletePreferenceOption'])->whereNumber('id');
+    Route::get('/experience-preference-answers', [\App\Http\Controllers\Admin\ExperienceController::class, 'preferenceAnswers']);
+    // Experience types + vibes
+    Route::get('/experience-types', [\App\Http\Controllers\Admin\ExperienceController::class, 'types']);
+    Route::post('/experience-types', [\App\Http\Controllers\Admin\ExperienceController::class, 'storeType']);
+    Route::put('/experience-types/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updateType'])->whereNumber('id');
+    Route::delete('/experience-types/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deleteType'])->whereNumber('id');
+    Route::get('/experience-vibes', [\App\Http\Controllers\Admin\ExperienceController::class, 'vibes']);
+    Route::post('/experience-vibes', [\App\Http\Controllers\Admin\ExperienceController::class, 'storeVibe']);
+    Route::put('/experience-vibes/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'updateVibe'])->whereNumber('id');
+    Route::delete('/experience-vibes/{id}', [\App\Http\Controllers\Admin\ExperienceController::class, 'deleteVibe'])->whereNumber('id');
+
+    Route::get('/media', [\App\Http\Controllers\Api\MediaLibraryController::class, 'index'])->defaults('context', 'admin');
+    Route::post('/media', [\App\Http\Controllers\Api\MediaLibraryController::class, 'store'])->defaults('context', 'admin');
+    Route::put('/media/{id}', [\App\Http\Controllers\Api\MediaLibraryController::class, 'update'])->defaults('context', 'admin')->whereNumber('id');
+    Route::delete('/media/{id}', [\App\Http\Controllers\Api\MediaLibraryController::class, 'destroy'])->defaults('context', 'admin')->whereNumber('id');
+
+    // Table management
+    Route::get('/experience-venues', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'venues']);
+    Route::post('/experience-venues', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'storeVenue']);
+    Route::put('/experience-venues/{id}', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'updateVenue'])->whereNumber('id');
+    Route::delete('/experience-venues/{id}', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'deleteVenue'])->whereNumber('id');
+
+    Route::get('/experience-venue-tables', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'tables']);
+    Route::post('/experience-venue-tables', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'storeTable']);
+    Route::put('/experience-venue-tables/{id}', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'updateTable'])->whereNumber('id');
+    Route::delete('/experience-venue-tables/{id}', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'deleteTable'])->whereNumber('id');
+
+    Route::get('/experience-slot-inventory', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'slotInventory']);
+    Route::post('/experience-slot-inventory', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'storeSlotInventory']);
+    Route::put('/experience-slot-inventory/{id}', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'updateSlotInventory'])->whereNumber('id');
+    Route::delete('/experience-slot-inventory/{id}', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'deleteSlotInventory'])->whereNumber('id');
+
+    Route::get('/experience-table-holds', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'tableHolds']);
+    Route::post('/experience-table-holds/{id}/release', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'releaseTableHold'])->whereNumber('id');
+
+    Route::get('/experience-booking-tables', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'bookingTables']);
+    Route::post('/experience-booking-tables/{id}/reassign', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'reassignBookingTable'])->whereNumber('id');
+    Route::post('/experience-booking-tables/{id}/void', [\App\Http\Controllers\Admin\ExperienceTableController::class, 'voidBookingTable'])->whereNumber('id');
+
+    // Restaurant booking (admin)
+    Route::get('/restaurants/vendors', [\App\Http\Controllers\Admin\RestaurantBookingController::class, 'vendors']);
+    Route::get('/restaurants/{vendor}', [\App\Http\Controllers\Admin\RestaurantBookingController::class, 'show']);
+    Route::post('/restaurants/{vendor}', [\App\Http\Controllers\Admin\RestaurantBookingController::class, 'update']);
 
     // Contracts
     Route::get('/contracts', [\App\Http\Controllers\ContractController::class, 'adminIndex']);
@@ -213,6 +372,24 @@ Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group
 
     // Delivery desk
     Route::get('/deliveries', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'index']);
+    Route::get('/deliveries/reconciliation', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'reconciliation']);
+    Route::get('/deliveries/reconciliation/history', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'reconciliationHistory']);
+    Route::post('/deliveries/reconciliation/export', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'exportReconciliation']);
+    Route::get('/deliveries/reconciliation/{report}/download', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'downloadReconciliation'])
+        ->name('deliveries.reconciliation.download');
+
+    // Toonga stock
+    Route::get('/toonga-stock/items', [\App\Http\Controllers\Api\ToongaStockController::class, 'items']);
+    Route::post('/toonga-stock/items', [\App\Http\Controllers\Api\ToongaStockController::class, 'storeItem']);
+    Route::put('/toonga-stock/items/{item}', [\App\Http\Controllers\Api\ToongaStockController::class, 'updateItem']);
+    Route::get('/toonga-stock/movements', [\App\Http\Controllers\Api\ToongaStockController::class, 'movements']);
+    Route::post('/toonga-stock/movements/in', [\App\Http\Controllers\Api\ToongaStockController::class, 'stockIn']);
+    Route::post('/toonga-stock/movements/out', [\App\Http\Controllers\Api\ToongaStockController::class, 'stockOut']);
+    Route::put('/toonga-stock/movements/{movement}', [\App\Http\Controllers\Api\ToongaStockController::class, 'updateMovement']);
+    Route::get('/toonga-stock/reconciliation', [\App\Http\Controllers\Api\ToongaStockController::class, 'reconciliation']);
+    Route::post('/toonga-stock/reconciliation/export', [\App\Http\Controllers\Api\ToongaStockController::class, 'exportReconciliation']);
+    Route::get('/toonga-stock/reconciliation/history', [\App\Http\Controllers\Api\ToongaStockController::class, 'reportsHistory']);
+    Route::get('/toonga-stock/reports/{report}/download', [\App\Http\Controllers\Api\ToongaStockController::class, 'downloadReport']);
     Route::get('/deliveries/drivers', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'drivers']);
     Route::put('/deliveries/{order}', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'update'])->whereNumber('order');
 
@@ -308,6 +485,8 @@ Route::prefix('admin')->middleware(['web','auth:sanctum','ensure.admin'])->group
 
 // Public simple endpoints
 Route::get('/categories', [\App\Http\Controllers\Api\CategoryController::class, 'index']);
+Route::get('/product-categories', [\App\Http\Controllers\Api\CategoryController::class, 'index']);
+Route::get('/direct-categories', [\App\Http\Controllers\Api\CategoryController::class, 'index']);
 Route::get('/offers', function () {
     return \App\Models\PartnerOffer::where('status', 'active')->orderBy('created_at', 'desc')->get();
 });
@@ -324,7 +503,7 @@ Route::get('/vendors', [\App\Http\Controllers\Api\VendorController::class, 'inde
 
 // Sales Portal API (session-based, role-restricted)
 // Use standard session auth since Sales uses web login
-  Route::prefix('sales')->name('sales.')->middleware(['web','auth','ensure.sales'])->group(function () {
+    Route::prefix('sales')->name('sales.')->middleware(['web','auth','ensure.sales'])->group(function () {
       Route::get('/me', [\App\Http\Controllers\Api\SalesPortalController::class, 'me']);
       Route::get('/overview', [\App\Http\Controllers\Api\SalesPortalController::class, 'overview']);
       Route::get('/profile', [\App\Http\Controllers\Api\SalesPortalController::class, 'profile']);
@@ -349,8 +528,32 @@ Route::get('/vendors', [\App\Http\Controllers\Api\VendorController::class, 'inde
       Route::post('/partners', [\App\Http\Controllers\Api\SalesPortalController::class, 'storePartner']);
       Route::get('/offers', [\App\Http\Controllers\Api\SalesPortalController::class, 'offers']);
       // Orders / Payments / Contracts
-      Route::get('/orders', [\App\Http\Controllers\Api\SalesPortalController::class, 'orders']);
-      Route::get('/deliveries', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'index']);
+        Route::get('/orders', [\App\Http\Controllers\Api\SalesPortalController::class, 'orders']);
+        Route::get('/media', [\App\Http\Controllers\Api\MediaLibraryController::class, 'index'])->defaults('context', 'sales');
+        Route::post('/media', [\App\Http\Controllers\Api\MediaLibraryController::class, 'store'])->defaults('context', 'sales');
+        Route::put('/media/{id}', [\App\Http\Controllers\Api\MediaLibraryController::class, 'update'])->defaults('context', 'sales')->whereNumber('id');
+        Route::delete('/media/{id}', [\App\Http\Controllers\Api\MediaLibraryController::class, 'destroy'])->defaults('context', 'sales')->whereNumber('id');
+        Route::get('/delivery-bonus-settings', [\App\Http\Controllers\Api\DeliveryBonusSettingsController::class, 'show']);
+        Route::post('/delivery-bonus-settings', [\App\Http\Controllers\Api\DeliveryBonusSettingsController::class, 'update']);
+        Route::get('/deliveries', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'index']);
+      Route::get('/deliveries/reconciliation', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'reconciliation']);
+      Route::get('/deliveries/reconciliation/history', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'reconciliationHistory']);
+      Route::post('/deliveries/reconciliation/export', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'exportReconciliation']);
+      Route::get('/deliveries/reconciliation/{report}/download', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'downloadReconciliation'])
+          ->name('sales.deliveries.reconciliation.download');
+
+      // Toonga stock
+      Route::get('/toonga-stock/items', [\App\Http\Controllers\Api\ToongaStockController::class, 'items']);
+      Route::post('/toonga-stock/items', [\App\Http\Controllers\Api\ToongaStockController::class, 'storeItem']);
+      Route::put('/toonga-stock/items/{item}', [\App\Http\Controllers\Api\ToongaStockController::class, 'updateItem']);
+      Route::get('/toonga-stock/movements', [\App\Http\Controllers\Api\ToongaStockController::class, 'movements']);
+      Route::post('/toonga-stock/movements/in', [\App\Http\Controllers\Api\ToongaStockController::class, 'stockIn']);
+      Route::post('/toonga-stock/movements/out', [\App\Http\Controllers\Api\ToongaStockController::class, 'stockOut']);
+      Route::put('/toonga-stock/movements/{movement}', [\App\Http\Controllers\Api\ToongaStockController::class, 'updateMovement']);
+      Route::get('/toonga-stock/reconciliation', [\App\Http\Controllers\Api\ToongaStockController::class, 'reconciliation']);
+      Route::post('/toonga-stock/reconciliation/export', [\App\Http\Controllers\Api\ToongaStockController::class, 'exportReconciliation']);
+      Route::get('/toonga-stock/reconciliation/history', [\App\Http\Controllers\Api\ToongaStockController::class, 'reportsHistory']);
+      Route::get('/toonga-stock/reports/{report}/download', [\App\Http\Controllers\Api\ToongaStockController::class, 'downloadReport']);
       Route::get('/deliveries/drivers', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'drivers']);
       Route::put('/deliveries/{order}', [\App\Http\Controllers\Api\DeliveryDeskController::class, 'update'])->whereNumber('order');
       Route::get('/payments', [\App\Http\Controllers\Api\SalesPortalController::class, 'payments']);

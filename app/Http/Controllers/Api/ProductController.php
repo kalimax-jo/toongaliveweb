@@ -93,7 +93,10 @@ class ProductController extends Controller
             $products = $query->orderBy('created_at', 'desc')->paginate($perPage);
 
             $defaultCommissionRate = (float) Setting::get('default_commission_rate', 0);
-            $defaultCashbackPercentage = (float) Setting::get('default_cashback_percentage', 0);
+            $defaultCashbackPercentage = (float) Setting::get(
+                'default_cashback_percentage',
+                Setting::get('cashback_percentage', 0)
+            );
 
             // Ensure each returned product has a featured_image value and computed reward fields for the admin list
             try {
@@ -240,7 +243,10 @@ class ProductController extends Controller
 
             // Cashback
             $cashbackEnabled = (bool) $product->can_have_cashback;
-            $defaultCashbackPercentage = (float) Setting::get('default_cashback_percentage', 0);
+            $defaultCashbackPercentage = (float) Setting::get(
+                'default_cashback_percentage',
+                Setting::get('cashback_percentage', 0)
+            );
             $cashbackPercentage = 0.0;
             $cashbackSource = 'default';
 
@@ -606,16 +612,19 @@ class ProductController extends Controller
                 });
             }
         
-        // Handle image files upload
+        $storedImagePath = null;
+        $storedImageExternal = false;
+
+        // Handle image files upload (single image only)
         if ($request->hasFile('image_files')) {
-            foreach ($request->file('image_files') as $imageFile) {
-                $path = $imageFile->store('products/' . $product->id, 'public');
-                
-                $product->images()->create([
-                    'path' => $path,
-                    'title' => $product->name . ' - ' . now()->format('Y-m-d H:i:s'),
-                    'alt' => $product->name,
-                ]);
+            $files = $request->file('image_files');
+            if ($files instanceof \Illuminate\Http\UploadedFile) {
+                $files = [$files];
+            }
+            if (is_array($files) && count($files) > 0) {
+                $imageFile = $files[0];
+                $storedImagePath = $imageFile->store('products/' . $product->id, 'public');
+                $storedImageExternal = false;
             }
         }
         
@@ -627,24 +636,26 @@ class ProductController extends Controller
         if (empty($imageUrlsInput) && $request->has('image_urls[]')) {
             $imageUrlsInput = $request->input('image_urls[]');
         }
-
-        if (!empty($imageUrlsInput)) {
-            // Ensure it's an array
+        if (!$storedImagePath && !empty($imageUrlsInput)) {
             $imageUrls = is_array($imageUrlsInput) ? $imageUrlsInput : [$imageUrlsInput];
             foreach ($imageUrls as $imageUrl) {
                 if (!is_string($imageUrl)) continue;
                 if (filter_var($imageUrl, FILTER_VALIDATE_URL)) {
-                    // Use images() count() to avoid relying on a loaded relationship
-                    $order = $product->images()->count() + 1;
-                    // Create a record for URL image
-                    $product->images()->create([
-                        'path' => $imageUrl,
-                        'title' => $product->name . ' - URL Image',
-                        'alt' => $product->name,
-                        'is_external' => true
-                    ]);
+                    $storedImagePath = $imageUrl;
+                    $storedImageExternal = true;
+                    break;
                 }
             }
+        }
+
+        if ($storedImagePath) {
+            $product->images()->create([
+                'path' => $storedImagePath,
+                'title' => $product->name . ($storedImageExternal ? ' - URL Image' : ' - ' . now()->format('Y-m-d H:i:s')),
+                'alt' => $product->name,
+                'is_external' => $storedImageExternal
+            ]);
+            $product->update(['featured_image' => $storedImagePath]);
         }
         
             // For created product try to compute a small debug snapshot
@@ -693,11 +704,31 @@ class ProductController extends Controller
         ]);
 
         $urls = $request->input('image_urls');
+        $firstUrl = null;
         foreach ($urls as $url) {
+            if (is_string($url) && filter_var($url, FILTER_VALIDATE_URL)) {
+                $firstUrl = $url;
+                break;
+            }
+        }
+
+        if ($firstUrl) {
+            $existingImages = $product->images()->get();
+            foreach ($existingImages as $image) {
+                if (empty($image->is_external) && Storage::disk('public')->exists($image->path)) {
+                    Storage::disk('public')->delete($image->path);
+                }
+                $image->delete();
+            }
+            if (!empty($product->featured_image) && Storage::disk('public')->exists($product->featured_image)) {
+                Storage::disk('public')->delete($product->featured_image);
+            }
+
             $product->images()->create([
-                'path' => $url,
+                'path' => $firstUrl,
                 'is_external' => true
             ]);
+            $product->update(['featured_image' => $firstUrl]);
         }
 
         return response()->json([
@@ -793,15 +824,31 @@ class ProductController extends Controller
                 $diffs[$k] = ['before' => $b, 'after' => $a];
             }
         }
-        // Delete images if requested
-        if ($request->has('delete_images')) {
+        $incomingFiles = $request->file('new_images');
+        $incomingUrlsInput = $request->input('image_urls');
+        $hasIncomingFiles = $incomingFiles && (is_array($incomingFiles) ? count($incomingFiles) > 0 : true);
+        $hasIncomingUrls = is_array($incomingUrlsInput) ? count(array_filter($incomingUrlsInput)) > 0 : !empty($incomingUrlsInput);
+        $hasIncomingImages = $hasIncomingFiles || $hasIncomingUrls;
+
+        if ($hasIncomingImages) {
+            $existingImages = $product->images()->get();
+            foreach ($existingImages as $image) {
+                if (empty($image->is_external) && Storage::disk('public')->exists($image->path)) {
+                    Storage::disk('public')->delete($image->path);
+                }
+                $image->delete();
+            }
+            if (!empty($product->featured_image) && Storage::disk('public')->exists($product->featured_image)) {
+                Storage::disk('public')->delete($product->featured_image);
+            }
+            $product->update(['featured_image' => null]);
+        } elseif ($request->has('delete_images')) {
             $imagesToDelete = $request->delete_images;
             if (is_array($imagesToDelete)) {
                 foreach ($imagesToDelete as $imageId) {
                     $image = $product->images()->find($imageId);
                     if ($image) {
-                        // Delete the file from storage
-                        if (Storage::disk('public')->exists($image->path)) {
+                        if (empty($image->is_external) && Storage::disk('public')->exists($image->path)) {
                             Storage::disk('public')->delete($image->path);
                         }
                         $image->delete();
@@ -809,34 +856,46 @@ class ProductController extends Controller
                 }
             }
         }
-        
-        // Handle new images
+
+        $storedImagePath = null;
+        $storedImageExternal = false;
+
+        // Handle new images (single image only)
         if ($request->hasFile('new_images')) {
-            foreach ($request->file('new_images') as $imageFile) {
-                $path = $imageFile->store('products/' . $product->id, 'public');
-                
-                $product->images()->create([
-                    'path' => $path,
-                    'title' => $product->name . ' - ' . now()->format('Y-m-d H:i:s'),
-                    'alt' => $product->name,
-                    'is_external' => false
-                ]);
+            $files = $request->file('new_images');
+            if ($files instanceof \Illuminate\Http\UploadedFile) {
+                $files = [$files];
+            }
+            if (is_array($files) && count($files) > 0) {
+                $imageFile = $files[0];
+                $storedImagePath = $imageFile->store('products/' . $product->id, 'public');
+                $storedImageExternal = false;
             }
         }
         
-        // Handle image URLs
-        if ($request->has('image_urls') && is_array($request->image_urls)) {
-            foreach ($request->image_urls as $imageUrl) {
-                if (filter_var($imageUrl, FILTER_VALIDATE_URL)) {
-                    // Create a record for URL image
-                    $product->images()->create([
-                        'path' => $imageUrl,
-                        'title' => $product->name . ' - URL Image',
-                        'alt' => $product->name,
-                        'is_external' => true
-                    ]);
+        // Handle image URLs (single URL only)
+        if (!$storedImagePath) {
+            $imageUrlsInput = $request->input('image_urls');
+            if (!empty($imageUrlsInput)) {
+                $imageUrls = is_array($imageUrlsInput) ? $imageUrlsInput : [$imageUrlsInput];
+                foreach ($imageUrls as $imageUrl) {
+                    if (is_string($imageUrl) && filter_var($imageUrl, FILTER_VALIDATE_URL)) {
+                        $storedImagePath = $imageUrl;
+                        $storedImageExternal = true;
+                        break;
+                    }
                 }
             }
+        }
+
+        if ($storedImagePath) {
+            $product->images()->create([
+                'path' => $storedImagePath,
+                'title' => $product->name . ($storedImageExternal ? ' - URL Image' : ' - ' . now()->format('Y-m-d H:i:s')),
+                'alt' => $product->name,
+                'is_external' => $storedImageExternal
+            ]);
+            $product->update(['featured_image' => $storedImagePath]);
         }
 
         // Persist attribute values if provided on update. Frontend sends attribute_values as a JSON string

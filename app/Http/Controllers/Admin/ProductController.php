@@ -153,39 +153,52 @@ class ProductController extends Controller
             session()->flash('product_update_debug', $diffs);
         }
         
-        // Handle image deletion
-        if ($request->has('delete_images')) {
+        $incomingFiles = $request->file('new_images');
+        $hasIncomingFiles = $incomingFiles && (is_array($incomingFiles) ? count($incomingFiles) > 0 : true);
+
+        if ($hasIncomingFiles) {
+            $product->loadMissing('images');
+            foreach ($product->images as $image) {
+                if (Storage::exists('public/' . $image->path)) {
+                    Storage::delete('public/' . $image->path);
+                }
+                $image->delete();
+            }
+            if (!empty($product->featured_image) && Storage::exists('public/' . $product->featured_image)) {
+                Storage::delete('public/' . $product->featured_image);
+            }
+            $product->update(['featured_image' => null]);
+        } elseif ($request->has('delete_images')) {
             foreach ($request->delete_images as $imageId) {
                 $image = ProductImage::find($imageId);
                 if ($image) {
-                    // Delete from storage
                     if (Storage::exists('public/' . $image->path)) {
                         Storage::delete('public/' . $image->path);
                     }
-                    // Delete from database
                     $image->delete();
                 }
             }
         }
         
-        // Handle new image uploads
+        // Handle new image uploads (single image only)
         if ($request->hasFile('new_images')) {
-            foreach ($request->file('new_images') as $imageFile) {
+            $files = $request->file('new_images');
+            if ($files instanceof \Illuminate\Http\UploadedFile) {
+                $files = [$files];
+            }
+            if (is_array($files) && count($files) > 0) {
+                $imageFile = $files[0];
                 $path = $imageFile->store('products/' . $product->id, 'public');
                 
                 $image = new ProductImage([
                     'path' => $path,
                     'title' => $product->name,
                     'alt' => $product->name,
-                    'is_featured' => !$product->images()->exists(), // First image is featured
+                    'is_featured' => true,
                 ]);
                 
                 $product->images()->save($image);
-                
-                // If this is the first image, set it as featured image for the product
-                if (!$product->featured_image) {
-                    $product->update(['featured_image' => $path]);
-                }
+                $product->update(['featured_image' => $path]);
             }
         }
         

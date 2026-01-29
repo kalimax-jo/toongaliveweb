@@ -69,6 +69,8 @@ return [
         'base_url' => env('MOMO_COLLECTION_BASE_URL'),
         'environment' => env('MOMO_COLLECTION_ENV', 'sandbox'),
         'currency' => env('MOMO_CURRENCY', 'RWF'),
+        'callback_url' => env('MTN_CALLBACK_URL'),
+        'callback_token' => env('MTN_CALLBACK_TOKEN'),
         'simulate_success' => env('MOMO_SIMULATE_SUCCESS', false),
         'ssl_verify' => env('MOMO_SSL_VERIFY', true),
         'ca_bundle' => env('MOMO_CA_BUNDLE'),

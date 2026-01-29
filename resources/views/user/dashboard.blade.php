@@ -1320,6 +1320,7 @@
             <div id="menu-content" class="dropdown-content">
               <ul class="text-sm space-y-2 text-gray-300">
                 <li><a href="/account?tab=payments" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-credit-card text-xs w-4"></i>Payments</a></li>
+                <li><a href="/account?tab=payment-methods" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-wallet text-xs w-4"></i>Payment Methods</a></li>
                 <li><a href="/account?tab=orders" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-shopping-bag text-xs w-4"></i>Orders</a></li>
                 <li><a href="/account?tab=miles" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-star text-amber-400 text-xs w-4"></i>Miles</a></li>
                 <li><a href="/account?tab=saved-reels" class="flex items-center gap-2 hover:text-amber-400 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-bookmark text-xs w-4"></i>Saved Reels</a></li>
@@ -1342,7 +1343,8 @@
           <div id="account-content" class="dropdown-content">
             <ul class="text-sm space-y-2 text-gray-300">
               <li><a href="/account?tab=address" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-map-marker-alt text-xs w-4"></i>Delivery Address</a></li>
-              <li><a href="/account" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-credit-card text-xs w-4"></i>My Payments</a></li>
+              <li><a href="/account?tab=payments" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-credit-card text-xs w-4"></i>Payments</a></li>
+              <li><a href="/account?tab=payment-methods" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-wallet text-xs w-4"></i>Payment Methods</a></li>
               <li><a href="/account?tab=reset" class="hover:text-amber-400 flex items-center gap-2 p-2 rounded hover:bg-gray-800/50"><i class="fas fa-key text-xs w-4"></i>Reset Password</a></li>
               <li>
                 <form method="POST" action="{{ route('logout') }}">
@@ -1422,14 +1424,6 @@
         <div class="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gray-700 to-transparent"></div>
         <ul class="flex flex-wrap gap-8 text-sm font-semibold">
           <li>
-            <a href="/account?tab=payments" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'payments' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
-              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
-              </svg>
-              Payments
-            </a>
-          </li>
-          <li>
             <a href="/account?tab=orders" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'orders' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
               <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
@@ -1468,6 +1462,22 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
               </svg>
               Deliveries
+            </a>
+          </li>
+          <li>
+            <a href="/account?tab=payments" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'payments' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+              </svg>
+              Payments
+            </a>
+          </li>
+          <li>
+            <a href="/account?tab=payment-methods" class="nav-tab pb-4 border-b-2 {{ $activeTab === 'payment-methods' ? 'nav-link-active' : 'border-transparent text-gray-400 hover:border-amber-400/50 hover:text-gray-300' }}">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+              </svg>
+              Payment Methods
             </a>
           </li>
           <li>
@@ -1654,7 +1664,7 @@
   @if($activeTab === 'payments')
   <section id="payments" class="space-y-6">
         <h2 class="text-lg font-semibold text-gray-100">Payments</h2>
-        <p class="text-sm text-gray-400">View recent payments, cashback and pay outstanding orders from here. Saved payment methods are listed below.</p>
+        <p class="text-sm text-gray-400">View recent payments, cashback and pay outstanding orders from here.</p>
 
         @php
           try {
@@ -1713,6 +1723,13 @@
         </div>
 
         <!-- (moved) dashboard overview cards are shown above the tabs -->
+      </section>
+      @endif
+
+      @if($activeTab === 'payment-methods')
+      <section id="payment-methods" class="space-y-6">
+        <h2 class="text-lg font-semibold text-gray-100">Payment Methods</h2>
+        <p class="text-sm text-gray-400">Manage saved payment methods and select which number is used for cashback.</p>
 
         @if ($errors->any())
           <div class="p-3 rounded-lg bg-red-900/20 text-red-400 border border-red-800/50">
@@ -1770,12 +1787,18 @@
                             Default
                           </span>
                         @endif
+                        @if($m->type === 'mobile_money' && !empty($m->meta['cashback_default']))
+                          <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-900/30 text-amber-300 border border-amber-700/50">
+                            Cashback
+                          </span>
+                        @endif
                       </div>
                       <div class="text-sm text-gray-400 break-words">
                         @if($m->type === 'card')
                           <span class="text-blue-400">{{ strtoupper($m->brand ?? 'Card') }}</span> •••• •••• •••• {{ $m->last4 ?? '----' }}
                         @else
-                          <span class="text-green-400">{{ $m->provider ?? 'Mobile Money' }}</span> ••••{{ $m->last4 ?? '----' }}
+                          <span class="text-green-400">{{ $m->provider ?? 'Mobile Money' }}</span>
+                          {{ $m->phone ?? $m->last4 ?? '----' }}
                         @endif
                       </div>
                     </div>
@@ -1788,6 +1811,13 @@
                         <button type="submit" class="text-xs px-3 py-1.5 bg-gray-700/50 border border-gray-600/50 text-gray-300 rounded-lg hover:bg-gray-600/50 hover:text-white transition-all font-medium">Set default</button>
                       </form>
                     @endunless
+
+                    @if($m->type === 'mobile_money' && empty($m->meta['cashback_default']))
+                      <form method="POST" action="{{ route('account.payment.cashback-default', ['id' => $m->id]) }}">
+                        @csrf
+                        <button type="submit" class="text-xs px-3 py-1.5 bg-amber-900/30 border border-amber-700/50 text-amber-300 rounded-lg hover:bg-amber-900/50 hover:text-amber-200 transition-all font-medium">Use for cashback</button>
+                      </form>
+                    @endif
 
                       <form method="POST" action="{{ route('account.payment.delete', ['id' => $m->id]) }}" data-confirm="Remove this payment method?">
                       @csrf
@@ -1812,10 +1842,6 @@
           <form method="POST" action="{{ route('account.payment.save') }}" class="space-y-6">
             @csrf
             <input type="hidden" name="type" value="mobile_money">
-            <div>
-              <label>Account Name</label>
-              <input type="text" name="account_name" value="{{ old('account_name') }}" placeholder="e.g. My MTN Account">
-            </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
               <div>
                 <label>Provider</label>
@@ -1827,12 +1853,18 @@
               </div>
               <div class="md:col-span-2">
                 <label>Mobile Money Number</label>
-                <input type="tel" name="account_number" placeholder="07XXXXXXXX" maxlength="10">
+                <input type="tel" name="account_number" placeholder="7XXXXXXXX or 2507XXXXXXXX" maxlength="13" pattern="(?:\+?2507\d{8}|07\d{8}|7\d{8})">
               </div>
             </div>
-            <div class="flex items-center gap-3">
-              <input type="checkbox" name="is_default" value="1" id="momo_default">
-              <label for="momo_default" class="text-sm font-medium">Set as default payment method</label>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <label class="flex items-center gap-3 text-sm font-medium">
+                <input type="checkbox" name="is_default" value="1" id="momo_default">
+                Set as default payment method
+              </label>
+              <label class="flex items-center gap-3 text-sm font-medium">
+                <input type="checkbox" name="cashback_default" value="1" id="momo_cashback_default">
+                Use for cashback
+              </label>
             </div>
             <div>
               <button type="submit" class="px-4 py-2.5 bg-gray-700 border border-gray-600 text-white rounded-lg hover:bg-gray-600 hover:border-gray-500 font-semibold transition-all transform hover:scale-105 shadow-lg text-sm">
@@ -2171,14 +2203,14 @@
         }
       });
 
-      // Add loading states to buttons
-      const buttons = document.querySelectorAll('button[type="submit"]');
-      buttons.forEach(button => {
-        button.addEventListener('click', function() {
-          if (this.form && this.form.checkValidity()) {
-            this.innerHTML = '<svg class="animate-spin w-5 h-5 mr-2 inline-block" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...';
-            this.disabled = true;
-          }
+      // Add loading states on submit without blocking the submission
+      const forms = document.querySelectorAll('form');
+      forms.forEach(form => {
+        form.addEventListener('submit', (e) => {
+          const btn = e.submitter;
+          if (!btn || btn.type !== 'submit') return;
+          btn.innerHTML = '<svg class="animate-spin w-5 h-5 mr-2 inline-block" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>Processing...';
+          btn.disabled = true;
         });
       });
     });

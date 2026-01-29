@@ -86,20 +86,50 @@
 
               <!-- Children -->
               <div v-show="isGroupOpen(item.name)" class="mt-1 space-y-1 pl-10">
-                <a
-                  v-for="child in item.children"
-                  :key="child.name"
-                  :href="child.href"
-                  :class="[
-                    child.current
-                      ? 'bg-admin-forest text-white font-semibold'
-                      : 'text-gray-300 hover:bg-admin-forest hover:text-white',
-                    'block px-3 py-1.5 text-xs rounded-md transition-colors duration-150'
-                  ]"
-                  @click.prevent="navigateToPage(child)"
-                >
-                  {{ child.name }}
-                </a>
+                <template v-for="child in item.children" :key="child.name">
+                  <a
+                    v-if="!child.children"
+                    :href="child.href"
+                    :class="[
+                      child.current
+                        ? 'bg-admin-forest text-white font-semibold'
+                        : 'text-gray-300 hover:bg-admin-forest hover:text-white',
+                      'block px-3 py-1.5 text-xs rounded-md transition-colors duration-150'
+                    ]"
+                    @click.prevent="navigateToPage(child)"
+                  >
+                    {{ child.name }}
+                  </a>
+
+                  <div v-else>
+                    <button
+                      type="button"
+                      class="w-full text-left group flex items-center px-3 py-1.5 text-xs font-semibold rounded-md text-gray-200 hover:bg-admin-forest hover:text-white transition-colors duration-200"
+                      @click.prevent="toggleGroup(childGroupKey(item.name, child.name))"
+                    >
+                      <span class="flex-1">{{ child.name }}</span>
+                      <svg class="w-4 h-4 transform transition-transform" :class="{ 'rotate-180': isGroupOpen(childGroupKey(item.name, child.name)) }" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.584l3.71-4.354a.75.75 0 111.14.976l-4.25 5a.75.75 0 01-1.14 0l-4.25-5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                      </svg>
+                    </button>
+                    <div v-show="isGroupOpen(childGroupKey(item.name, child.name))" class="mt-1 space-y-1 pl-4">
+                      <a
+                        v-for="sub in child.children"
+                        :key="sub.name"
+                        :href="sub.href"
+                        :class="[
+                          sub.current
+                            ? 'bg-admin-forest text-white font-semibold'
+                            : 'text-gray-300 hover:bg-admin-forest hover:text-white',
+                          'block px-3 py-1.5 text-xs rounded-md transition-colors duration-150'
+                        ]"
+                        @click.prevent="navigateToPage(sub)"
+                      >
+                        {{ sub.name }}
+                      </a>
+                    </div>
+                  </div>
+                </template>
               </div>
             </div>
           </template>
@@ -245,7 +275,8 @@ import {
   DocumentDuplicateIcon,
   ClipboardDocumentListIcon,
   BellAlertIcon,
-  TruckIcon
+  TruckIcon,
+  PhotoIcon
 } from '@heroicons/vue/24/outline'
 import { useSettings } from '../composables/useSettings.js'
 
@@ -305,6 +336,7 @@ export default {
     }
 
     const isGroupOpen = (name) => !!expandedGroups.value[name]
+    const childGroupKey = (parent, child) => `${parent}::${child}`
 
     const navigation = ref([
       {
@@ -324,7 +356,9 @@ export default {
           { name: 'Main Categories', href: '/admin/categories', route: 'admin.categories', current: false },
           { name: 'Sub Categories', href: '/admin/subcategories', route: 'admin.subcategories', current: false },
           { name: 'Attribute', href: '/admin/attributes', route: 'admin.attributes', current: false },
-          { name: 'Landing Pages', href: '/admin/categories/landing', route: 'admin.categories.landing', current: false }
+          { name: 'Landing Pages', href: '/admin/categories/landing', route: 'admin.categories.landing', current: false },
+          { name: 'Experience Landing', href: '/admin/experience-landing', route: 'admin.experience-landing', current: false },
+          { name: 'Restaurant', href: '/admin/restaurants', route: 'admin.restaurants', current: false }
         ]
       },
       {
@@ -364,6 +398,54 @@ export default {
           { name: 'Product List', href: '/admin/products', route: 'admin.products', current: false },
           { name: 'Product Approval', href: '/admin/products/approval', route: 'admin.products.approval', current: false }
         ]
+      },
+      {
+        name: 'Experience',
+        href: '#',
+        icon: PlayCircleIcon,
+        current: false,
+        children: [
+          { name: 'Dashboard', href: '/admin/experience/dashboard', route: 'admin.experience.dashboard', current: false },
+          { name: 'Experiences', href: '/admin/experience/experiences', route: 'admin.experience.experiences', current: false },
+          { name: 'Pending Approvals', href: '/admin/experience/pending', route: 'admin.experience.pending', current: false },
+          { name: 'Categories & Tags', href: '/admin/experience/categories', route: 'admin.experience.categories', current: false },
+          { name: 'Slots', href: '/admin/experience/slots', route: 'admin.experience.slots', current: false },
+          { name: 'Add-ons', href: '/admin/experience/addons', route: 'admin.experience.addons', current: false },
+          { name: 'Policies', href: '/admin/experience/policies', route: 'admin.experience.policies', current: false },
+          { name: 'Bookings', href: '/admin/experience/bookings', route: 'admin.experience.bookings', current: false },
+          { name: 'Tickets (QR)', href: '/admin/experience/tickets', route: 'admin.experience.tickets', current: false },
+          { name: 'Experience Types', href: '/admin/experience/types', route: 'admin.experience.types', current: false },
+          { name: 'Vibes', href: '/admin/experience/vibes', route: 'admin.experience.vibes', current: false },
+          {
+            name: 'Table Management',
+            href: '#',
+            current: false,
+            children: [
+              { name: 'Venues', href: '/admin/experience/table-management/venues', route: 'admin.experience.table.venues', current: false },
+              { name: 'Tables', href: '/admin/experience/table-management/tables', route: 'admin.experience.table.tables', current: false },
+              { name: 'Slot Inventory', href: '/admin/experience/table-management/slot-inventory', route: 'admin.experience.table.slot-inventory', current: false },
+              { name: 'Table Holds', href: '/admin/experience/table-management/table-holds', route: 'admin.experience.table.holds', current: false },
+              { name: 'Booking Tables', href: '/admin/experience/table-management/booking-tables', route: 'admin.experience.table.booking-tables', current: false }
+            ]
+          },
+          { name: 'Preference Questions', href: '/admin/experience/preferences/questions', route: 'admin.experience.preferences.questions', current: false },
+          { name: 'Preference Options', href: '/admin/experience/preferences/options', route: 'admin.experience.preferences.options', current: false },
+          { name: 'Preference Answers', href: '/admin/experience/preferences/answers', route: 'admin.experience.preferences.answers', current: false }
+        ]
+      },
+      {
+        name: 'Media Library',
+        href: '/admin/media',
+        route: 'admin.media',
+        icon: PhotoIcon,
+        current: false
+      },
+      {
+        name: 'Toonga Stock',
+        href: '/admin/toonga-stock',
+        route: 'admin.toonga-stock',
+        icon: CubeIcon,
+        current: false
       },
       {
         name: 'Orders & Sales',
@@ -422,6 +504,13 @@ export default {
         name: 'Payments & Commissions',
         href: '/admin/payments',
         route: 'admin.payments',
+        icon: CreditCardIcon,
+        current: false
+      },
+      {
+        name: 'Payment Testing',
+        href: '/admin/tools/momo-test',
+        route: 'admin.momo-test',
         icon: CreditCardIcon,
         current: false
       },
@@ -497,9 +586,25 @@ export default {
         if (item.children) {
           item.children.forEach(child => {
             const childKey = child.route || child.name
-            child.current = childKey === key
-            if (child.current) {
-              childActive = true
+            if (child.children) {
+              let grandChildActive = false
+              child.children.forEach(sub => {
+                const subKey = sub.route || sub.name
+                sub.current = subKey === key
+                if (sub.current) {
+                  grandChildActive = true
+                }
+              })
+              child.current = grandChildActive
+              if (grandChildActive) {
+                expandedGroups.value[childGroupKey(item.name, child.name)] = true
+                childActive = true
+              }
+            } else {
+              child.current = childKey === key
+              if (child.current) {
+                childActive = true
+              }
             }
           })
         }
@@ -520,6 +625,7 @@ export default {
       const normalizedPath =
         path.startsWith('/admin/categories/') ? '/admin/categories' :
         path.startsWith('/admin/products/') ? (path.startsWith('/admin/products/approval') ? '/admin/products/approval' : '/admin/products') :
+        path.startsWith('/admin/experience/') ? path :
         path.startsWith('/admin/offers/') ? '/admin/offers' :
         path.startsWith('/admin/ads/') ? '/admin/ads' :
         path.startsWith('/admin/partners/') ? '/admin/partners' :
@@ -532,7 +638,13 @@ export default {
         }
         if (item.children?.length) {
           item.children.forEach(child => {
-            if (child.href && child.href !== '#') {
+            if (child.children?.length) {
+              child.children.forEach(sub => {
+                if (sub.href && sub.href !== '#') {
+                  candidates.push({ href: sub.href, key: sub.route || sub.name })
+                }
+              })
+            } else if (child.href && child.href !== '#') {
               candidates.push({ href: child.href, key: child.route || child.name })
             }
           })
@@ -627,7 +739,8 @@ export default {
       navigateToPage,
       handleLogout,
       toggleGroup,
-      isGroupOpen
+      isGroupOpen,
+      childGroupKey
     }
   }
 }

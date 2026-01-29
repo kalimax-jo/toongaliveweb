@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliveryReconciliationReport;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\DeliveryAssignmentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Schema;
 
 class DeliveryDeskController extends Controller
@@ -71,6 +75,264 @@ class DeliveryDeskController extends Controller
             'summary' => $summary,
             'orders' => $orders->map(fn (Order $order) => $this->transformOrder($order)),
         ]);
+    }
+
+    public function reconciliation(Request $request)
+    {
+        return response()->json($this->buildReconciliationData($request));
+    }
+
+    public function reconciliationHistory(Request $request)
+    {
+        $limit = min(50, max(5, (int) $request->get('limit', 20)));
+        $downloadBase = $this->reconciliationDownloadBase($request);
+
+        $reports = DeliveryReconciliationReport::query()
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get()
+            ->map(function (DeliveryReconciliationReport $report) {
+                return [
+                    'id' => $report->id,
+                    'period_label' => $report->period_label,
+                    'start_date' => $report->start_date?->toDateString(),
+                    'end_date' => $report->end_date?->toDateString(),
+                    'deliveries_count' => (int) $report->deliveries_count,
+                    'bonus_total' => (float) $report->bonus_total,
+                    'pay_total' => (float) $report->pay_total,
+                    'total_earned' => (float) $report->total_earned,
+                    'generated_role' => $report->generated_role,
+                    'generated_by' => $report->generated_by,
+                    'created_at' => $report->created_at,
+                    'download_url' => url("{$downloadBase}/deliveries/reconciliation/{$report->id}/download"),
+                ];
+            });
+
+        return response()->json([
+            'reports' => $reports,
+        ]);
+    }
+
+    public function exportReconciliation(Request $request)
+    {
+        $data = $this->buildReconciliationData($request);
+        $title = 'Delivery reconciliation report';
+        $generatedAt = now();
+
+        $rows = $this->buildReconciliationRows($data);
+        $headers = empty($rows) ? ['message'] : array_keys($rows[0]);
+
+        $html = View::make('exports.reconciliation', [
+            'title' => $title,
+            'generatedAt' => $generatedAt,
+            'range' => [
+                'start' => $data['range']['start'] ?? null,
+                'end' => $data['range']['end'] ?? null,
+            ],
+            'summary' => $data['summary'],
+            'drivers' => $data['drivers'],
+            'deliveries' => $data['deliveries'],
+            'headers' => $headers,
+            'rows' => $rows,
+        ])->render();
+
+        Storage::disk('local')->makeDirectory('reconciliations');
+        $filename = sprintf('delivery-reconciliation-%s.pdf', now()->format('Ymd_His'));
+        $path = "reconciliations/{$filename}";
+
+        $this->writePdf($path, $html);
+
+        $actor = $request->user();
+        $periodLabel = $this->resolvePeriodLabel($data['range']['start'] ?? null, $data['range']['end'] ?? null);
+        $report = DeliveryReconciliationReport::create([
+            'generated_by' => $actor?->id,
+            'generated_role' => $actor?->role,
+            'start_date' => $data['range']['start'] ?? null,
+            'end_date' => $data['range']['end'] ?? null,
+            'period_label' => $periodLabel,
+            'deliveries_count' => (int) ($data['summary']['deliveries'] ?? 0),
+            'bonus_total' => (float) ($data['summary']['bonus_total'] ?? 0),
+            'pay_total' => (float) ($data['summary']['pay_total'] ?? 0),
+            'total_earned' => (float) ($data['summary']['total_earned'] ?? 0),
+            'file_path' => $path,
+        ]);
+
+        $downloadBase = $this->reconciliationDownloadBase($request);
+
+        return response()->json([
+            'message' => 'Reconciliation report generated.',
+            'report' => [
+                'id' => $report->id,
+                'period_label' => $report->period_label,
+                'start_date' => $report->start_date?->toDateString(),
+                'end_date' => $report->end_date?->toDateString(),
+                'deliveries_count' => (int) $report->deliveries_count,
+                'bonus_total' => (float) $report->bonus_total,
+                'pay_total' => (float) $report->pay_total,
+                'total_earned' => (float) $report->total_earned,
+                'created_at' => $report->created_at,
+                'download_url' => url("{$downloadBase}/deliveries/reconciliation/{$report->id}/download"),
+            ],
+        ]);
+    }
+
+    public function downloadReconciliation(DeliveryReconciliationReport $report)
+    {
+        $path = Storage::disk('local')->path($report->file_path);
+        if (!file_exists($path)) {
+            abort(404, 'Report not found.');
+        }
+
+        return response()->download($path, basename($path), [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    protected function buildReconciliationData(Request $request): array
+    {
+        $start = $request->get('start_date');
+        $end = $request->get('end_date');
+
+        $query = Order::query()
+            ->with(['driver:id,name,email,phone', 'vendor:id,business_name'])
+            ->whereNotNull('delivery_confirmed_at')
+            ->orderByDesc('delivery_confirmed_at');
+
+        $range = [
+            'start' => null,
+            'end' => null,
+        ];
+
+        if ($start) {
+            $startDate = Carbon::parse($start)->startOfDay();
+            $range['start'] = $startDate->toDateString();
+            $query->where('delivery_confirmed_at', '>=', $startDate);
+        }
+
+        if ($end) {
+            $endDate = Carbon::parse($end)->endOfDay();
+            $range['end'] = $endDate->toDateString();
+            $query->where('delivery_confirmed_at', '<=', $endDate);
+        }
+
+        $orders = $query->get();
+
+        $deliveries = $orders->map(function (Order $order) {
+            $confirmedById = (int) ($order->delivery_confirmed_by ?? $order->driver_id ?? 0);
+            $driver = $order->driver;
+
+            if ($confirmedById > 0 && (!$driver || (int) $driver->id !== $confirmedById)) {
+                $driver = User::select('id', 'name', 'email', 'phone')->find($confirmedById);
+            }
+
+            $bonus = $order->delivery_bonus_final !== null ? (float) $order->delivery_bonus_final : 0.0;
+            $pay = $order->delivery_pay_final !== null ? (float) $order->delivery_pay_final : 0.0;
+
+            return [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'delivered_at' => $order->delivery_confirmed_at,
+                'destination' => $this->formatAddress($order->shipping_address),
+                'total_amount' => (float) ($order->total_amount ?? 0),
+                'delivery_bonus_final' => $bonus,
+                'delivery_pay_final' => $pay,
+                'driver' => $driver ? [
+                    'id' => $driver->id,
+                    'name' => $driver->name,
+                    'email' => $driver->email,
+                    'phone' => $driver->phone,
+                ] : null,
+                'vendor' => $order->vendor ? [
+                    'id' => $order->vendor->id,
+                    'name' => $order->vendor->business_name,
+                ] : null,
+            ];
+        });
+
+        $driverTotals = $deliveries
+            ->filter(fn ($delivery) => !empty($delivery['driver']))
+            ->groupBy(fn ($delivery) => $delivery['driver']['id'])
+            ->map(function ($items) {
+                $first = $items->first();
+                $bonusTotal = $items->sum('delivery_bonus_final');
+                $payTotal = $items->sum('delivery_pay_final');
+                return [
+                    'driver' => $first['driver'],
+                    'deliveries' => $items->count(),
+                    'bonus_total' => (float) $bonusTotal,
+                    'pay_total' => (float) $payTotal,
+                    'total_earned' => (float) ($bonusTotal + $payTotal),
+                ];
+            })
+            ->values();
+
+        return [
+            'range' => $range,
+            'deliveries' => $deliveries,
+            'drivers' => $driverTotals,
+            'summary' => [
+                'deliveries' => $deliveries->count(),
+                'bonus_total' => (float) $deliveries->sum('delivery_bonus_final'),
+                'pay_total' => (float) $deliveries->sum('delivery_pay_final'),
+                'total_earned' => (float) ($deliveries->sum('delivery_bonus_final') + $deliveries->sum('delivery_pay_final')),
+            ],
+        ];
+    }
+
+    protected function buildReconciliationRows(array $data): array
+    {
+        if (empty($data['deliveries'])) {
+            return [['message' => 'No deliveries found for this period.']];
+        }
+
+        return collect($data['deliveries'])->map(function ($delivery) {
+            $driverName = $delivery['driver']['name'] ?? 'Unknown';
+            return [
+                'order_number' => $delivery['order_number'] ?: $delivery['id'],
+                'delivered_at' => $delivery['delivered_at'] ? Carbon::parse($delivery['delivered_at'])->toDateTimeString() : '',
+                'destination' => $delivery['destination'] ?? '',
+                'driver' => $driverName,
+                'delivery_pay' => (float) ($delivery['delivery_pay_final'] ?? 0),
+                'delivery_bonus' => (float) ($delivery['delivery_bonus_final'] ?? 0),
+                'total_earned' => (float) (($delivery['delivery_pay_final'] ?? 0) + ($delivery['delivery_bonus_final'] ?? 0)),
+            ];
+        })->toArray();
+    }
+
+    protected function writePdf(string $path, string $html): void
+    {
+        $options = new \Dompdf\Options();
+        $options->set('isRemoteEnabled', true);
+        $options->set('defaultFont', 'DejaVu Sans');
+
+        $dompdf = new \Dompdf\Dompdf($options);
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        Storage::disk('local')->put($path, $dompdf->output());
+    }
+
+    protected function resolvePeriodLabel(?string $start, ?string $end): string
+    {
+        if ($start && $end) {
+            return "{$start} to {$end}";
+        }
+        if ($start) {
+            return "From {$start}";
+        }
+        if ($end) {
+            return "Up to {$end}";
+        }
+        return 'All deliveries';
+    }
+
+    protected function reconciliationDownloadBase(Request $request): string
+    {
+        if ($request->is('api/sales/*')) {
+            return '/api/sales';
+        }
+        return '/api/admin';
     }
 
     public function drivers(Request $request)
@@ -208,6 +470,14 @@ class DeliveryDeskController extends Controller
 
     protected function transformOrder(Order $order): array
     {
+        $confirmedDriver = null;
+        $confirmedById = (int) ($order->delivery_confirmed_by ?? 0);
+        if ($confirmedById > 0) {
+            $confirmedDriver = $order->driver && (int) $order->driver->id === $confirmedById
+                ? $order->driver
+                : User::select('id', 'name', 'email', 'phone')->find($confirmedById);
+        }
+
         return [
             'id' => $order->id,
             'order_number' => $order->order_number,
@@ -222,6 +492,10 @@ class DeliveryDeskController extends Controller
             'delivery_assigned_at' => $order->delivery_assigned_at,
             'pickup_status' => $order->pickup_status,
             'pickup_status_label' => $this->pickupStatusLabel($order->pickup_status),
+            'delivery_confirmed_at' => $order->delivery_confirmed_at,
+            'delivery_confirmed_by' => $order->delivery_confirmed_by,
+            'delivery_bonus_final' => $order->delivery_bonus_final !== null ? (float) $order->delivery_bonus_final : null,
+            'delivery_pay_final' => $order->delivery_pay_final !== null ? (float) $order->delivery_pay_final : null,
             'created_at' => $order->created_at,
             'items_count' => $order->order_items_count ?? null,
             'customer' => [
@@ -236,6 +510,12 @@ class DeliveryDeskController extends Controller
                 'phone' => $order->driver->phone,
                 'is_active' => (bool) $order->driver->is_active,
                 'last_login_at' => $order->driver->last_login_at,
+            ] : null,
+            'confirmed_driver' => $confirmedDriver ? [
+                'id' => $confirmedDriver->id,
+                'name' => $confirmedDriver->name,
+                'email' => $confirmedDriver->email,
+                'phone' => $confirmedDriver->phone,
             ] : null,
             'vendor' => $order->vendor ? [
                 'id' => $order->vendor->id,

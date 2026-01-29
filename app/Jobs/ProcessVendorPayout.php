@@ -7,6 +7,7 @@ use App\Events\VendorPayoutFailed;
 use App\Models\Payment;
 use App\Models\PaymentTransaction;
 use App\Services\Momo\DisbursementClient;
+use App\Support\Msisdn;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -82,12 +83,12 @@ class ProcessVendorPayout implements ShouldQueue
             $payment->markAsProcessing();
 
             $payload = [
-                'amount' => number_format($payment->amount, 2, '.', ''),
+                'amount' => $this->formatAmountForCurrency((float) $payment->amount, $payment->currency),
                 'currency' => $payment->currency,
                 'externalId' => 'PAYOUT-' . ($payment->order_id ?? $payment->id),
                 'payee' => [
                     'partyIdType' => 'MSISDN',
-                    'partyId' => $this->sanitizePhone($msisdn),
+                    'partyId' => $msisdn,
                 ],
                 'payerMessage' => 'Vendor commission payout',
                 'payeeNote' => 'Thank you for selling on Toonga',
@@ -187,27 +188,21 @@ class ProcessVendorPayout implements ShouldQueue
         if (!$phone) {
             return null;
         }
-        $digits = $this->sanitizePhone($phone);
-        if (!$digits) {
-            return null;
-        }
-
-        // Convert 9 digit numbers to local format (07xxxxxxx)
-        if (strlen($digits) === 9 && str_starts_with($digits, '7')) {
-            $digits = '0' . $digits;
-        }
-
-        // Convert international format 2507xxxxxxx to 07xxxxxxx
-        if (strlen($digits) === 12 && str_starts_with($digits, '2507')) {
-            $digits = '0' . substr($digits, 3);
-        }
-
-        return $digits;
+        return Msisdn::normalizeRwanda($phone);
     }
 
     private function sanitizePhone(string $phone): string
     {
         return preg_replace('/\D+/', '', $phone) ?? $phone;
+    }
+
+    private function formatAmountForCurrency(float $amount, string $currency): string
+    {
+        if (strtoupper($currency) === 'RWF') {
+            return number_format($amount, 0, '.', '');
+        }
+
+        return number_format($amount, 2, '.', '');
     }
 
     private function maskPhone(string $phone): string

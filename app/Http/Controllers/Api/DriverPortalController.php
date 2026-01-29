@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\SalesTicket;
 use App\Models\SalesTicketComment;
+use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
@@ -101,8 +104,10 @@ class DriverPortalController extends Controller
 
         $orders = $query->get();
 
+        $bonusDefaults = $this->bonusDefaults();
+
         return response()->json([
-            'orders' => $orders->map(fn ($order) => $this->transformOrder($order)),
+            'orders' => $orders->map(fn ($order) => $this->transformOrder($order, $bonusDefaults)),
             'summary' => [
                 'total' => $totalCount,
                 'picked_up' => $pickedUpCount,
@@ -129,17 +134,20 @@ class DriverPortalController extends Controller
             return response()->json(['message' => 'This delivery is not assigned to you.'], 403);
         }
 
+        $bonusDefaults = $this->bonusDefaults();
+        $this->applyBonusDefaultsToOrder($order, $bonusDefaults);
+
         if ($order->delivery_confirmed_at) {
             return response()->json([
                 'message' => 'Delivery already confirmed.',
-                'order' => $this->transformOrder($order),
+                'order' => $this->transformOrder($order, $bonusDefaults),
             ]);
         }
 
         if ($order->picked_up_at) {
             return response()->json([
                 'message' => 'Pickup already confirmed.',
-                'order' => $this->transformOrder($order),
+                'order' => $this->transformOrder($order, $bonusDefaults),
             ]);
         }
 
@@ -152,7 +160,7 @@ class DriverPortalController extends Controller
 
         return response()->json([
             'message' => 'Pickup confirmed successfully.',
-            'order' => $this->transformOrder($order->fresh()),
+            'order' => $this->transformOrder($order->fresh(), $bonusDefaults),
         ]);
     }
 
@@ -164,10 +172,13 @@ class DriverPortalController extends Controller
             return response()->json(['message' => 'This delivery is not assigned to you.'], 403);
         }
 
+        $bonusDefaults = $this->bonusDefaults();
+        $this->applyBonusDefaultsToOrder($order, $bonusDefaults);
+
         if ($order->delivery_confirmed_at) {
             return response()->json([
                 'message' => 'Delivery already confirmed.',
-                'order' => $this->transformOrder($order),
+                'order' => $this->transformOrder($order, $bonusDefaults),
             ]);
         }
 
@@ -175,15 +186,30 @@ class DriverPortalController extends Controller
             return response()->json(['message' => 'Pickup must be confirmed first.'], 422);
         }
 
+        $bonus = $this->calculateBonus($order, $bonusDefaults);
+        $payBase = (float) ($order->delivery_pay_base ?? $bonusDefaults['pay_base_amount']);
         $order->delivery_confirmed_at = now();
+        if (Schema::hasColumn('orders', 'delivery_confirmed_by')) {
+            $order->delivery_confirmed_by = $driverId;
+        }
         $order->pickup_status = 'delivered';
         $order->status = 'delivered';
         $order->delivered_at = $order->delivered_at ?? now();
+        $order->delivery_bonus_final = $bonus['current_amount'];
+        $order->delivery_bonus_deductions = $bonus['deductions'];
+        if (Schema::hasColumn('orders', 'delivery_pay_base') && $order->delivery_pay_base === null) {
+            $order->delivery_pay_base = $payBase;
+        }
+        if (Schema::hasColumn('orders', 'delivery_pay_final')) {
+            $order->delivery_pay_final = $payBase;
+        }
         $order->save();
+
+        $this->creditDriverBonus($order, (float) $bonus['current_amount']);
 
         return response()->json([
             'message' => 'Delivery confirmed successfully.',
-            'order' => $this->transformOrder($order->fresh()),
+            'order' => $this->transformOrder($order->fresh(), $bonusDefaults),
         ]);
     }
 
@@ -284,8 +310,10 @@ class DriverPortalController extends Controller
         ]);
     }
 
-    protected function transformOrder(Order $order): array
+    protected function transformOrder(Order $order, array $bonusDefaults = []): array
     {
+        $bonus = $this->calculateBonus($order, $bonusDefaults ?: $this->bonusDefaults());
+
         return [
             'id' => $order->id,
             'order_number' => $order->order_number,
@@ -299,6 +327,7 @@ class DriverPortalController extends Controller
             'delivery_confirmed_at' => $order->delivery_confirmed_at,
             'delivery_qr_token' => $order->delivery_qr_token,
             'created_at' => $order->created_at,
+            'delivery_bonus' => $bonus,
             'shipping_address' => $this->formatAddress($order->shipping_address),
             'customer_phone' => $order->user?->phone,
             'items' => $order->orderItems?->map(function ($item) {
@@ -322,6 +351,121 @@ class DriverPortalController extends Controller
 
         $normalized = strtolower((string) $status);
         return $map[$normalized] ?? ucfirst($normalized ?: 'awaiting pickup');
+    }
+
+    protected function bonusDefaults(): array
+    {
+        $settings = Setting::getByCategory('delivery_bonus')->toArray();
+
+        return [
+            'pay_base_amount' => (float) ($settings['delivery_pay_base_amount'] ?? 0),
+            'base_amount' => (float) ($settings['delivery_bonus_base_amount'] ?? 0),
+            'max_minutes' => (int) ($settings['delivery_bonus_max_minutes'] ?? 0),
+            'deduct_interval_minutes' => (int) ($settings['delivery_bonus_deduct_interval_minutes'] ?? 10),
+            'deduct_amount' => (float) ($settings['delivery_bonus_deduct_amount'] ?? 0),
+        ];
+    }
+
+    protected function calculateBonus(Order $order, array $defaults): array
+    {
+        $baseAmount = $order->delivery_bonus_base ?? $defaults['base_amount'];
+        $maxMinutes = $order->delivery_bonus_max_minutes ?? $defaults['max_minutes'];
+        $intervalMinutes = $order->delivery_bonus_deduct_interval_minutes ?? $defaults['deduct_interval_minutes'];
+        $deductAmount = $order->delivery_bonus_deduct_amount ?? $defaults['deduct_amount'];
+
+        $createdAt = $order->created_at ? $order->created_at->copy() : now();
+        $elapsedMinutes = max(0, $createdAt->diffInMinutes(now()));
+        $deductions = 0;
+        $deductionStartAt = $createdAt->copy()->addMinutes($maxMinutes);
+
+        if ($intervalMinutes > 0 && $elapsedMinutes > $maxMinutes) {
+            $overMinutes = $elapsedMinutes - $maxMinutes;
+            $deductions = (int) floor($overMinutes / $intervalMinutes);
+        }
+
+        $currentAmount = max(0, (float) $baseAmount - ($deductions * (float) $deductAmount));
+        $nextDeductionAt = null;
+        if ($intervalMinutes > 0) {
+            $nextDeductionAt = $deductionStartAt->copy()->addMinutes($intervalMinutes * ($deductions + 1));
+        }
+
+        return [
+            'base_amount' => (float) $baseAmount,
+            'current_amount' => (float) $currentAmount,
+            'final_amount' => $order->delivery_bonus_final ? (float) $order->delivery_bonus_final : null,
+            'max_minutes' => (int) $maxMinutes,
+            'deduct_interval_minutes' => (int) $intervalMinutes,
+            'deduct_amount' => (float) $deductAmount,
+            'deductions' => (int) $deductions,
+            'deduction_start_at' => $deductionStartAt->toDateTimeString(),
+            'next_deduction_at' => $nextDeductionAt?->toDateTimeString(),
+        ];
+    }
+
+    protected function applyBonusDefaultsToOrder(Order $order, array $defaults): void
+    {
+        if ($order->delivery_bonus_base === null) {
+            $order->delivery_bonus_base = $defaults['base_amount'];
+        }
+        if ($order->delivery_bonus_max_minutes === null) {
+            $order->delivery_bonus_max_minutes = $defaults['max_minutes'];
+        }
+        if ($order->delivery_bonus_deduct_interval_minutes === null) {
+            $order->delivery_bonus_deduct_interval_minutes = $defaults['deduct_interval_minutes'];
+        }
+        if ($order->delivery_bonus_deduct_amount === null) {
+            $order->delivery_bonus_deduct_amount = $defaults['deduct_amount'];
+        }
+        if ($order->delivery_bonus_deductions === null) {
+            $order->delivery_bonus_deductions = 0;
+        }
+        if (Schema::hasColumn('orders', 'delivery_pay_base') && $order->delivery_pay_base === null) {
+            $order->delivery_pay_base = $defaults['pay_base_amount'];
+        }
+    }
+
+    protected function creditDriverBonus(Order $order, float $amount): void
+    {
+        if ($amount <= 0) {
+            return;
+        }
+
+        $driverId = (int) ($order->driver_id ?? 0);
+        if ($driverId <= 0) {
+            return;
+        }
+
+        DB::transaction(function () use ($order, $driverId, $amount) {
+            $exists = DB::table('driver_bonus_transactions')
+                ->where('user_id', $driverId)
+                ->where('order_id', $order->id)
+                ->where('type', 'delivery_bonus')
+                ->exists();
+
+            if ($exists) {
+                return;
+            }
+
+            DB::table('driver_bonus_transactions')->insert([
+                'user_id' => $driverId,
+                'order_id' => $order->id,
+                'amount' => $amount,
+                'type' => 'delivery_bonus',
+                'status' => 'earned',
+                'notes' => 'Delivery confirmed bonus',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            if (Schema::hasColumn('users', 'driver_bonus_balance')) {
+                DB::table('users')
+                    ->where('id', $driverId)
+                    ->update([
+                        'driver_bonus_balance' => DB::raw('driver_bonus_balance + ' . $amount),
+                        'updated_at' => now(),
+                    ]);
+            }
+        });
     }
 
     protected function formatAddress($address): ?array

@@ -790,13 +790,20 @@ export default {
     const getCategories = async () => {
       try {
         // Try these endpoints in order until one works
-        const endpoints = [
-          '/api/product-categories', // Our new dedicated endpoint
-          '/api/direct-categories',
-          '/api/admin/categories',
-          '/api/categories',
-          '/api/debug/categories'
-        ];
+        const endpoints = props.vendorMode
+          ? [
+              '/api/product-categories', // optional if available
+              '/api/direct-categories',
+              '/api/categories',
+              '/api/debug/categories'
+            ]
+          : [
+              '/api/product-categories', // Our new dedicated endpoint
+              '/api/direct-categories',
+              '/api/admin/categories',
+              '/api/categories',
+              '/api/debug/categories'
+            ];
         
         let categoriesLoaded = false;
         
@@ -844,7 +851,8 @@ export default {
     const getSubcategories = async (categoryId) => {
       try {
         if (!categoryId) { subcategories.value = []; return }
-        const r = await axios.get('/api/admin/subcategories', { params: { category_id: categoryId } })
+        const endpoint = props.vendorMode ? '/api/vendor/subcategories' : '/api/admin/subcategories'
+        const r = await axios.get(endpoint, { params: { category_id: categoryId } })
         subcategories.value = Array.isArray(r.data) ? r.data : (r.data.subcategories || r.data.data || [])
       } catch (e) { subcategories.value = []; console.error(e) }
     }
@@ -855,7 +863,8 @@ export default {
         if (subcategoryId) params.subcategory_id = subcategoryId
         else if (productForm.category_id) params.category_id = productForm.category_id
         else { attributes.value = []; attributeValues.value = {}; activeAttributes.value = {}; return }
-        const r = await axios.get('/api/admin/attributes', { params })
+        const endpoint = props.vendorMode ? '/api/vendor/attributes' : '/api/admin/attributes'
+        const r = await axios.get(endpoint, { params })
         const list = Array.isArray(r.data) ? r.data : (r.data.attributes || r.data.data || [])
         attributes.value = list
         attributeValues.value = syncAttributeValueShape(list, attributeValues.value)

@@ -94,7 +94,9 @@ class VendorPortalController extends Controller
             'vendor' => $vendor->only([
                 'id','business_name','contact_name','email','phone','address','description','website','logo',
                 'commission_rate','reward_type','bank_details'
-            ])
+            ]) + [
+                'restaurant_enabled' => (bool) ($vendor->restaurant_enabled ?? false),
+            ]
         ]);
     }
 

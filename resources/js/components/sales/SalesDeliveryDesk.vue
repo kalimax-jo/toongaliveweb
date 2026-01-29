@@ -1,6 +1,6 @@
 <template>
   <SalesLayout pageTitle="Delivery Desk" pageDescription="Track delivery status and assignments">
-    <DeliveryDesk apiBase="/api/sales/deliveries" />
+    <DeliveryDesk apiBase="/api/sales/deliveries" settingsBase="/api/sales/delivery-bonus-settings" />
   </SalesLayout>
 </template>
 

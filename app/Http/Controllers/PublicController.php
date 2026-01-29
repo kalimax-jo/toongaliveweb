@@ -281,6 +281,13 @@ class PublicController extends Controller
 
         $products = $query->paginate(12)->appends($request->query());
 
+        $products->each(function (Product $product) {
+            $resolved = $this->resolveProductImageFromRelations($product);
+            if ($resolved) {
+                $product->featured_image_url = $resolved;
+            }
+        });
+
         // Get the miles conversion rate from settings
         $milesConversionRate = \App\Models\Setting::where('key', 'miles_conversion_rate')
             ->where('category', 'rewards')
@@ -522,8 +529,8 @@ class PublicController extends Controller
             'price' => $product->price !== null ? (float) $product->price : null,
             'sale_price' => $product->sale_price !== null ? (float) $product->sale_price : null,
             'currency_code' => $product->currency?->code ?? 'RWF',
-            'featured_image_url' => $product->featured_image_url,
-            'image' => $product->featured_image_url,
+            'featured_image_url' => $product->featured_image_url ?: $this->resolveProductImageFromRelations($product),
+            'image' => $product->featured_image_url ?: $this->resolveProductImageFromRelations($product),
             'vendor_name' => $product->vendor?->business_name,
             'vendor_id' => $product->vendor_id,
             'category_id' => $product->category_id,
@@ -540,6 +547,36 @@ class PublicController extends Controller
             'cashback_percentage' => $product->cashback_percentage !== null ? (float) $product->cashback_percentage : null,
             'attribute_values' => $attributeValues,
         ];
+    }
+
+    protected function resolveProductImageFromRelations(Product $product): ?string
+    {
+        $image = $product->images()->orderBy('sort_order')->orderBy('id')->first();
+        $path = $product->featured_image
+            ?? ($image?->path ?? null)
+            ?? ($image?->url ?? null)
+            ?? null;
+
+        if (!$path) {
+            return null;
+        }
+
+        if (preg_match('/^https?:\/\//i', $path)) {
+            return $path;
+        }
+
+        $path = ltrim($path, '/');
+        if (Str::startsWith($path, 'public/')) {
+            $path = Str::after($path, 'public/');
+        }
+        if (Str::startsWith($path, 'storage/')) {
+            return '/' . $path;
+        }
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+            return \Illuminate\Support\Facades\Storage::url($path);
+        }
+
+        return '/' . $path;
     }
 
     /**

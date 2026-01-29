@@ -6,6 +6,22 @@
     $status = strtolower((string)($product->status ?? ''));
     $isOut = $status === 'out of stock' || $status === 'out' || $status === 'soldout' || (isset($product->stock_quantity) && (int)$product->stock_quantity === 0);
     $brand = $product->brand ?? $product->vendor_name ?? null;
+    $resolveImage = function ($path) {
+        if (!$path) return '';
+        if (preg_match('/^https?:\/\//i', $path)) return $path;
+        $normalized = ltrim($path, '/');
+        if (\Illuminate\Support\Str::startsWith($normalized, 'public/')) {
+            $normalized = \Illuminate\Support\Str::after($normalized, 'public/');
+        }
+        if (\Illuminate\Support\Str::startsWith($normalized, 'storage/')) {
+            return '/' . $normalized;
+        }
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($normalized)) {
+            return \Illuminate\Support\Facades\Storage::url($normalized);
+        }
+        return '/' . $normalized;
+    };
+    $productImage = $resolveImage($product->featured_image ?? optional($product->images->first())->path ?? optional($product->images->first())->url ?? null);
 @endphp
 <div class="group">
     <article class="card-lux relative flex flex-col overflow-hidden rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-offset-0 {{ $isOut ? 'opacity-60' : '' }}"
@@ -17,7 +33,7 @@
                  originalPrice: {{ $price }},
                  hasDiscount: {{ $hasDiscount ? 'true' : 'false' }},
                  discount: {{ $activeDiscount }},
-                 image: {{ json_encode($product->featured_image_url) }},
+                 image: {{ json_encode($productImage) }},
                  description: {{ json_encode($product->description ?? 'No description available.') }},
                  isOut: {{ $isOut ? 'true' : 'false' }},
                  milesReward: {{ $product->miles_reward ?? 0 }}
@@ -37,7 +53,7 @@
         @endif
 
         <div class="relative w-full h-36" style="background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%);">
-            <img src="{{ $product->featured_image_url }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
+            <img src="{{ $productImage }}" alt="{{ $product->name }}" loading="lazy" class="h-full w-full object-contain object-center p-2 transition-transform duration-500 group-hover:scale-105"
                  onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22300%22><rect fill=%22%23000000%22 width=%22200%22 height=%22300%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%239CA3AF%22 font-size=%2214%22>No Image</text></svg>'">
             @if($isOut)
                 <div class="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-gray-200 backdrop-blur-sm">Out of Stock</div>

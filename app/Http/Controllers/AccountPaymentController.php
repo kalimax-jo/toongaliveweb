@@ -7,6 +7,7 @@ use App\Models\UserPaymentMethod;
 use App\Models\UserMomoAccount;
 use App\Models\UserCard;
 use Illuminate\Support\Facades\Log;
+use App\Support\Msisdn;
 class AccountPaymentController extends Controller
 {
     /**
@@ -57,9 +58,9 @@ class AccountPaymentController extends Controller
                 'account_number' => [
                     'required_without:phone',
                     'nullable',
-                    'regex:/^(?:\+?2507|07)\d{7,8}$/'
+                    'regex:/^(?:\+?2507\d{8}|07\d{8}|7\d{8})$/'
                 ],
-                'phone' => 'sometimes|required_without:account_number|nullable|regex:/^(?:\+?2507|07)\d{7,8}$/',
+                'phone' => 'sometimes|required_without:account_number|nullable|regex:/^(?:\+?2507\d{8}|07\d{8}|7\d{8})$/',
             ];
         } else { // card
             $rules = [
@@ -78,15 +79,30 @@ class AccountPaymentController extends Controller
         // Step 4: process and save into the specific table for the type
         $accountName = $request->input('account_name', $request->input('name'));
         $isDefault = (bool) $request->input('is_default', false);
+        $cashbackDefault = (bool) $request->input('cashback_default', false);
 
         if ($base['type'] === 'mobile_money') {
             // accept account_number or phone field from the request
             $phone = $data['account_number'] ?? $request->input('phone') ?? null;
+            $phone = Msisdn::normalizeRwanda($phone) ?? $phone;
             $digits = preg_replace('/\D+/', '', $phone ?? '');
             $last4 = strlen($digits) >= 4 ? substr($digits, -4) : null;
+            if (!$accountName) {
+                $labelProvider = $data['provider'] ?? 'Mobile Money';
+                $accountName = trim(($labelProvider ? strtoupper($labelProvider) : 'MOMO') . ' ' . ($phone ?? ''));
+            }
 
             if ($isDefault) {
                 UserMomoAccount::where('user_id', $user->id)->update(['is_default' => false]);
+            }
+            if ($cashbackDefault) {
+                $accounts = UserMomoAccount::where('user_id', $user->id)->get();
+                foreach ($accounts as $acct) {
+                    $meta = is_array($acct->meta) ? $acct->meta : [];
+                    $meta['cashback_default'] = false;
+                    $acct->meta = $meta;
+                    $acct->save();
+                }
             }
 
             $method = UserMomoAccount::create([
@@ -96,7 +112,9 @@ class AccountPaymentController extends Controller
                 'phone' => $phone,
                 'last4' => $last4,
                 'is_default' => $isDefault,
-                'meta' => $request->input('meta', null),
+                'meta' => [
+                    'cashback_default' => $cashbackDefault,
+                ],
             ]);
         } else { // card
             // Card can be tokenized (token present) or supplied as last-4 digits
@@ -167,6 +185,33 @@ class AccountPaymentController extends Controller
         }
 
         return back()->with('success', 'Default payment method updated.');
+    }
+
+    /**
+     * Set a mobile money account as the default cashback destination.
+     */
+    public function setCashbackDefault(Request $request, int $id)
+    {
+        $user = $request->user();
+        $method = UserMomoAccount::where('user_id', $user->id)->find($id);
+
+        if (!$method) {
+            abort(404);
+        }
+
+        $accounts = UserMomoAccount::where('user_id', $user->id)->get();
+        foreach ($accounts as $account) {
+            $meta = is_array($account->meta) ? $account->meta : [];
+            $meta['cashback_default'] = $account->id === $method->id;
+            $account->meta = $meta;
+            $account->save();
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return back()->with('success', 'Cashback default updated.');
     }
 
     /**

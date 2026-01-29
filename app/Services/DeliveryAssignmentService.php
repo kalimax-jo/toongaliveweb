@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\User;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -64,6 +65,7 @@ class DeliveryAssignmentService
         ?string $note = null,
         bool $autoAssign = true
     ): Order {
+        $this->applyBonusDefaults($order);
         $order->delivery_request_status = 'pending';
         $order->delivery_requested_at = now();
         $order->delivery_requested_by = $requestedById;
@@ -84,6 +86,47 @@ class DeliveryAssignmentService
         $this->notifyNewRequest($order, $driver);
 
         return $order->fresh(['driver']);
+    }
+
+    protected function applyBonusDefaults(Order $order): void
+    {
+        if (!Schema::hasColumn('orders', 'delivery_bonus_base')) {
+            return;
+        }
+
+        $defaults = $this->bonusDefaults();
+        if ($order->delivery_bonus_base === null) {
+            $order->delivery_bonus_base = $defaults['base_amount'];
+        }
+        if ($order->delivery_bonus_max_minutes === null) {
+            $order->delivery_bonus_max_minutes = $defaults['max_minutes'];
+        }
+        if ($order->delivery_bonus_deduct_interval_minutes === null) {
+            $order->delivery_bonus_deduct_interval_minutes = $defaults['deduct_interval_minutes'];
+        }
+        if ($order->delivery_bonus_deduct_amount === null) {
+            $order->delivery_bonus_deduct_amount = $defaults['deduct_amount'];
+        }
+        if ($order->delivery_bonus_deductions === null) {
+            $order->delivery_bonus_deductions = 0;
+        }
+
+        if (Schema::hasColumn('orders', 'delivery_pay_base') && $order->delivery_pay_base === null) {
+            $order->delivery_pay_base = $defaults['pay_base_amount'];
+        }
+    }
+
+    protected function bonusDefaults(): array
+    {
+        $settings = Setting::getByCategory('delivery_bonus')->toArray();
+
+        return [
+            'pay_base_amount' => (float) ($settings['delivery_pay_base_amount'] ?? 0),
+            'base_amount' => (float) ($settings['delivery_bonus_base_amount'] ?? 0),
+            'max_minutes' => (int) ($settings['delivery_bonus_max_minutes'] ?? 0),
+            'deduct_interval_minutes' => (int) ($settings['delivery_bonus_deduct_interval_minutes'] ?? 10),
+            'deduct_amount' => (float) ($settings['delivery_bonus_deduct_amount'] ?? 0),
+        ];
     }
 
     public function notifyNewRequest(Order $order, ?User $driver = null): void

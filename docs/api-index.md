@@ -192,3 +192,6 @@ Misc
   - GET `/api/debug/products`
   - GET `/api/debug/categories`
   - GET `/api/test/admin-products`
+
+Experience (public/mobile/web)
+- See `docs/experience-public-api.md` (draft)

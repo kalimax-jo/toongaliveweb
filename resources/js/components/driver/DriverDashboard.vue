@@ -23,6 +23,28 @@
         </button>
       </div>
     </div>
+    <div
+      v-if="bonusAlerts.length"
+      class="fixed top-20 right-4 z-50 w-[min(92vw,420px)] space-y-2"
+    >
+      <div
+        v-for="alert in bonusAlerts"
+        :key="alert.id"
+        class="rounded-2xl border border-admin-green/60 bg-admin-black px-4 py-3 text-white shadow-2xl"
+        :class="alert.type === 'success' ? 'border-emerald-300/70' : ''"
+      >
+        <div class="flex items-start justify-between gap-4">
+          <p class="text-sm font-semibold">{{ alert.message }}</p>
+          <button
+            class="rounded-lg border border-white/20 px-3 py-1 text-xs font-semibold text-white hover:bg-white/10"
+            type="button"
+            @click="removeBonusAlert(alert.id)"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
     <section id="profile" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-6">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="flex items-center gap-4">
@@ -163,6 +185,9 @@
                 <p class="text-sm font-medium text-slate-900">{{ order.pickup_status_label }}</p>
                 <p class="text-xs text-slate-500" v-if="order.delivery_confirmed_at">Delivered {{ formatDate(order.delivery_confirmed_at) }}</p>
                 <p class="text-xs text-slate-500" v-else-if="order.picked_up_at">Picked up {{ formatDate(order.picked_up_at) }}</p>
+                <p v-if="getBonusSnapshot(order)" class="text-xs text-slate-500">
+                  Bonus: {{ formatMoney(getBonusSnapshot(order).currentAmount) }}
+                </p>
               </td>
               <td class="px-6 py-4">
                 <button
@@ -256,6 +281,10 @@ export default {
       },
       pendingAlertInterval: null,
       pendingAlertVisible: false,
+      bonusAlertInterval: null,
+      bonusNoticeState: {},
+      bonusAlerts: [],
+      bonusAlertId: 0,
       confirmModal: {
         visible: false,
         type: '',
@@ -311,9 +340,11 @@ export default {
     this.loadOrders()
     this.loadProfile()
     this.startPendingAlert()
+    this.startBonusAlerts()
   },
   beforeUnmount() {
     this.stopPendingAlert()
+    this.stopBonusAlerts()
   },
   methods: {
     async loadProfile() {
@@ -340,6 +371,7 @@ export default {
           this.summary = data.summary
         }
         this.checkPendingAlert()
+        this.checkBonusAlerts()
       } catch (error) {
         console.error('Failed to load driver orders', error)
         this.error = error.response?.data?.message || 'Failed to load deliveries'
@@ -359,6 +391,18 @@ export default {
         this.pendingAlertInterval = null
       }
     },
+    startBonusAlerts() {
+      if (this.bonusAlertInterval) return
+      this.bonusAlertInterval = setInterval(() => {
+        this.checkBonusAlerts()
+      }, 60000)
+    },
+    stopBonusAlerts() {
+      if (this.bonusAlertInterval) {
+        clearInterval(this.bonusAlertInterval)
+        this.bonusAlertInterval = null
+      }
+    },
     hasPendingDeliveries() {
       return this.orders.some((order) => {
         if (order.delivery_confirmed_at) return false
@@ -375,23 +419,89 @@ export default {
       this.playBeep()
     },
     playBeep() {
-      try {
-        const AudioContext = window.AudioContext || window.webkitAudioContext
-        if (!AudioContext) return
-        const context = new AudioContext()
-        const oscillator = context.createOscillator()
-        const gain = context.createGain()
-        oscillator.type = 'sine'
-        oscillator.frequency.value = 440
-        gain.gain.value = 0.05
-        oscillator.connect(gain)
-        gain.connect(context.destination)
-        oscillator.start()
-        oscillator.stop(context.currentTime + 0.25)
-        oscillator.onended = () => context.close()
-      } catch (error) {
-        console.warn('Beep failed', error)
+      return
+    },
+    pushBonusAlert(message, type = 'warning') {
+      this.bonusAlerts.unshift({
+        id: this.bonusAlertId++,
+        message,
+        type
+      })
+    },
+    removeBonusAlert(id) {
+      this.bonusAlerts = this.bonusAlerts.filter((alert) => alert.id !== id)
+    },
+    getBonusConfig(order) {
+      return order?.delivery_bonus || null
+    },
+    getBonusSnapshot(order) {
+      if (order?.delivery_confirmed_at) return null
+      const config = this.getBonusConfig(order)
+      if (!config) return null
+      const baseAmount = Number(config.base_amount || 0)
+      const maxMinutes = Number(config.max_minutes || 0)
+      const intervalMinutes = Number(config.deduct_interval_minutes || 0)
+      const deductAmount = Number(config.deduct_amount || 0)
+      if (!order.created_at) return null
+
+      const createdAt = new Date(order.created_at)
+      const elapsedMinutes = Math.max(0, (Date.now() - createdAt.getTime()) / 60000)
+      let deductions = 0
+      if (intervalMinutes > 0 && elapsedMinutes > maxMinutes) {
+        const overMinutes = elapsedMinutes - maxMinutes
+        deductions = Math.floor(overMinutes / intervalMinutes)
       }
+      const currentAmount = Math.max(0, baseAmount - deductions * deductAmount)
+      const timeToFirstDeduction = Math.max(0, maxMinutes - elapsedMinutes)
+      const timeSinceStart = Math.max(0, elapsedMinutes - maxMinutes)
+      const timeToNextDeduction = intervalMinutes > 0
+        ? intervalMinutes - (timeSinceStart % intervalMinutes)
+        : null
+
+      return {
+        baseAmount,
+        maxMinutes,
+        intervalMinutes,
+        deductAmount,
+        deductions,
+        currentAmount,
+        timeToFirstDeduction,
+        timeToNextDeduction,
+      }
+    },
+    checkBonusAlerts() {
+      this.orders.forEach((order) => {
+        if (order.delivery_confirmed_at) return
+        const snapshot = this.getBonusSnapshot(order)
+        if (!snapshot) return
+
+        const state = this.bonusNoticeState[order.id] || { lastDeduction: 0, warned: false }
+        if (snapshot.timeToFirstDeduction > 0 && snapshot.timeToFirstDeduction <= 5 && !state.warned) {
+          const minutesLeft = Math.ceil(snapshot.timeToFirstDeduction)
+          this.pushBonusAlert(
+            `Bonus deduction starts in ${minutesLeft} minute(s) for order #${order.order_number || order.id}.`,
+            'warning'
+          )
+          state.warned = true
+        }
+
+        if (snapshot.deductions > state.lastDeduction) {
+          const totalDeducted = (snapshot.deductions - state.lastDeduction) * snapshot.deductAmount
+          this.pushBonusAlert(
+            `Bonus deducted by ${this.formatMoney(totalDeducted)}. Current bonus: ${this.formatMoney(snapshot.currentAmount)} (Order #${order.order_number || order.id}).`,
+            'warning'
+          )
+          state.lastDeduction = snapshot.deductions
+        }
+
+        this.bonusNoticeState[order.id] = state
+      })
+    },
+    formatMoney(value) {
+      if (value === null || value === undefined) return '0'
+      const numeric = Number(value)
+      if (Number.isNaN(numeric)) return '0'
+      return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(numeric)
     },
     formatDate(value) {
       if (!value) return '�'
@@ -440,6 +550,15 @@ export default {
         const { data } = await axios.post(`/api/driver/orders/${order.id}/confirm-delivery`, {}, { withCredentials: true })
         if (data?.order) {
           this.mergeOrder(data.order)
+          const finalAmount = data.order?.delivery_bonus?.final_amount
+          if (finalAmount !== null && finalAmount !== undefined) {
+            this.pushBonusAlert(
+              `Delivery completed. Bonus earned: ${this.formatMoney(finalAmount)}.`,
+              'success'
+            )
+          } else {
+            this.pushBonusAlert('Delivery completed.', 'success')
+          }
         }
       } catch (error) {
         console.error('Failed to confirm delivery', error)

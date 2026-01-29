@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\PaymentTransaction;
 use App\Models\UserMomoAccount;
 use App\Services\Momo\DisbursementClient;
+use App\Support\Msisdn;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -84,12 +85,12 @@ class ProcessCashbackPayout implements ShouldQueue
             $payment->markAsProcessing();
 
             $payload = [
-                'amount' => number_format($payment->amount, 2, '.', ''),
+                'amount' => $this->formatAmountForCurrency((float) $payment->amount, $payment->currency),
                 'currency' => $payment->currency,
                 'externalId' => 'CASHBACK-' . ($payment->order_id ?? $payment->id),
                 'payee' => [
                     'partyIdType' => 'MSISDN',
-                    'partyId' => $this->sanitizePhone($msisdn),
+                    'partyId' => $msisdn,
                 ],
                 'payerMessage' => 'Order cashback reward',
                 'payeeNote' => 'Toonga cashback',
@@ -157,29 +158,60 @@ class ProcessCashbackPayout implements ShouldQueue
 
     private function resolveUserMsisdn(int $userId, ?string $userPhone, ?string $billingPhone): ?string
     {
-        $account = UserMomoAccount::where('user_id', $userId)
-            ->orderByDesc('is_default')
+        $accounts = UserMomoAccount::where('user_id', $userId)
             ->orderByDesc('id')
-            ->first();
+            ->get();
 
-        if ($account && !empty($account->phone)) {
-            return preg_replace('/\D+/', '', $account->phone);
+        $cashbackAccount = $accounts->first(function ($acct) {
+            $meta = is_array($acct->meta) ? $acct->meta : [];
+            return !empty($meta['cashback_default']);
+        });
+
+        $defaultAccount = $accounts->firstWhere('is_default', true);
+        $singleAccount = $accounts->count() === 1 ? $accounts->first() : null;
+
+        $preferredAccount = $cashbackAccount ?? $singleAccount ?? $defaultAccount ?? $accounts->first();
+
+        if ($preferredAccount && !empty($preferredAccount->phone)) {
+            return $this->normalizeMsisdn($preferredAccount->phone);
         }
 
-        if (!empty($billingPhone)) {
-            return preg_replace('/\D+/', '', $billingPhone);
-        }
+        $candidates = array_filter([
+            $preferredAccount?->phone,
+            $billingPhone,
+            $userPhone,
+        ]);
 
-        if (!empty($userPhone)) {
-            return preg_replace('/\D+/', '', $userPhone);
+        foreach ($candidates as $candidate) {
+            $normalized = $this->normalizeMsisdn($candidate);
+            if ($normalized) {
+                return $normalized;
+            }
         }
 
         return null;
     }
 
+    private function normalizeMsisdn(?string $phone): ?string
+    {
+        if (!$phone) {
+            return null;
+        }
+        return Msisdn::normalizeRwanda($phone);
+    }
+
     private function sanitizePhone(string $phone): string
     {
         return preg_replace('/\D+/', '', $phone) ?? $phone;
+    }
+
+    private function formatAmountForCurrency(float $amount, string $currency): string
+    {
+        if (strtoupper($currency) === 'RWF') {
+            return number_format($amount, 0, '.', '');
+        }
+
+        return number_format($amount, 2, '.', '');
     }
 
     private function maskPhone(string $phone): string
